@@ -235,7 +235,7 @@ button{border:0;border-radius:8px;padding:10px 13px;background:#76aef3;color:#08
 button.secondary{background:#354357;color:#edf2f9}button.danger{background:#a94b55;color:white}
 button:disabled{opacity:.5;cursor:wait}
 input,textarea{width:100%;background:#0e1520;color:#fff;border:1px solid #435168;border-radius:8px;padding:10px;font:inherit}
-textarea{min-height:85px;resize:vertical}.line{display:flex;gap:8px}.line input{flex:1;min-width:0}.composer{align-items:center}.composer .mic-button{flex:0 0 44px;padding:10px 8px;font-size:1.05rem}.composer input{min-width:0}
+textarea{min-height:85px;resize:vertical}.line{display:flex;gap:8px}.line input{flex:1;min-width:0}.composer{align-items:stretch;gap:8px}.composer button,.composer input{border-radius:0;height:44px}.composer .mic-button{flex:0 0 44px;padding:10px 8px;font-size:1.05rem}.composer input{min-width:0}
 #chat{height:260px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
 .bubble{padding:10px 12px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;background:#263244}
 .user{align-self:flex-end;background:#315f9f}.assistant{align-self:flex-start}
