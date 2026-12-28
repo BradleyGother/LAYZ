@@ -73,3 +73,7 @@ def test_wrong_gpu_is_not_reported_as_pass():
     }
     log = 'time=... level=INFO msg="inference compute" library=ROCm description="AMD Radeon RX 9060 XT"'
     assert gpu.classify_test(result, log) == "INCONCLUSIVE"
+
+def test_amd_rocm_remains_testable_without_vulkan_devices():
+    plan = gpu.build_test_plan("amd", [], True)
+    assert [x["key"] for x in plan] == ["AMD_ROCm"]
