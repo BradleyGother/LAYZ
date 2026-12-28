@@ -213,7 +213,7 @@ button{border:0;border-radius:8px;padding:10px 13px;background:#76aef3;color:#08
 button.secondary{background:#354357;color:#edf2f9}button.danger{background:#a94b55;color:white}
 button:disabled{opacity:.5;cursor:wait}
 input,textarea{width:100%;background:#0e1520;color:#fff;border:1px solid #435168;border-radius:8px;padding:10px;font:inherit}
-textarea{min-height:85px;resize:vertical}.line{display:flex;gap:8px}.line input{flex:1;min-width:0}
+textarea{min-height:85px;resize:vertical}.line{display:flex;gap:8px}.line input{flex:1;min-width:0}.composer{align-items:center}.composer .mic-button{flex:0 0 44px;padding:10px 8px;font-size:1.05rem}.composer input{min-width:0}
 #chat{height:260px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
 .bubble{padding:10px 12px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;background:#263244}
 .user{align-self:flex-end;background:#315f9f}.assistant{align-self:flex-start}
@@ -252,12 +252,9 @@ textarea{min-height:85px;resize:vertical}.line{display:flex;gap:8px}.line input{
 <aside class="panel">
 <h2>Talk to LAZY</h2>
 <div id="chat" aria-live="polite"><div class="bubble assistant">Hi! I can chat, show your screen when you enable preview, and help with basic desktop tasks.</div></div>
-<div class="line"><input id="message" placeholder="Ask LAZY something…"><button id="send">Send</button></div>
-<div class="actions">
-<button id="voiceInput" class="secondary">🎙 Start listening</button>
-<button id="voiceOutput" class="secondary">🔊 Voice replies: on</button>
-</div>
-<p id="voiceStatus" class="muted">Offline microphone listening uses Vosk. Spoken replies use your PC's Windows voice.</p>
+<div class="line composer"><button id="voiceInput" class="secondary mic-button" title="Start dictation" aria-label="Start dictation">🎙</button><input id="message" placeholder="Ask LAZY something…"><button id="send">Send</button></div>
+<div class="actions"><button id="voiceOutput" class="secondary">🔊 Voice replies: on</button></div>
+<p id="voiceStatus" class="muted">Press the microphone to dictate. Your words will appear in the message box for review before sending.</p>
 <h2 style="margin-top:22px">Ask about your screen</h2>
 <textarea id="screenQuestion" placeholder="For example: What application is open?"></textarea>
 <div class="actions"><button id="askScreen">Capture and analyse screen</button></div>
@@ -321,14 +318,20 @@ async function updateVoiceStatus(){
  try{
   const d=await api('/api/voice/status');
   $('voiceStatus').textContent=d.message||d.state;
-  if(d.transcript && d.state==='recognized' && d.transcript!==lastTranscript){
-   lastTranscript=d.transcript;
-   $('message').value=d.transcript;
-   $('voiceStatus').textContent='Recognised: '+d.transcript;
-   sendChat();
+  if(d.state==='recognized' && d.transcript){
+   if(d.transcript!==lastTranscript){
+    lastTranscript=d.transcript;
+    $('message').value=d.transcript;
+   }
+   $('voiceStatus').textContent='Dictation ready — review or edit your message, then press Send.';
+  } else {
+   $('voiceStatus').textContent=d.message||d.state;
   }
-  if(d.state==='listening'){ $('voiceInput').textContent='⏹ Stop listening'; listening=true; }
-  else { $('voiceInput').textContent='🎙 Start listening'; listening=false; }
+  if(d.state==='listening'){
+   $('voiceInput').textContent='⏹';$('voiceInput').title='Stop dictation';$('voiceInput').setAttribute('aria-label','Stop dictation');listening=true;
+  } else {
+   $('voiceInput').textContent='🎙';$('voiceInput').title='Start dictation';$('voiceInput').setAttribute('aria-label','Start dictation');listening=false;
+  }
  }catch(e){$('voiceStatus').textContent='Voice engine: '+e.message;}
 }
 $('voiceInput').onclick=async()=>{
