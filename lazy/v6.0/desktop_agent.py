@@ -29,7 +29,7 @@ def capture_screen(max_width: int = 1440) -> str:
 
 def execute_action(action: dict[str, Any]) -> dict[str, Any]:
     """Execute one strictly validated action. No shell, scripts, paths or arbitrary commands."""
-    if not isinstance(action, dict) or set(action) - {"type", "application", "x", "y", "button", "text", "key", "amount", "seconds"}:
+    if not isinstance(action, dict) or set(action) - {"type", "application", "x", "y", "x1", "y1", "x2", "y2", "button", "text", "key", "amount", "seconds"}:
         raise ValueError("Action contains unsupported fields.")
     kind = action.get("type")
     if kind == "launch":
@@ -53,6 +53,21 @@ def execute_action(action: dict[str, Any]) -> dict[str, Any]:
         time.sleep(0.8)
         pyautogui.press("enter")
         return {"status":"search_launched","application":name}
+    if kind == "move":
+        x,y=action.get("x"),action.get("y")
+        size=screen_size()
+        if type(x) is not int or type(y) is not int or not (0<=x<size["width"] and 0<=y<size["height"]):
+            raise ValueError("Move coordinates must be integers within the screen.")
+        pyautogui.moveTo(x,y,duration=0.2)
+        return {"status":"moved","x":x,"y":y}
+    if kind == "drag":
+        x1,y1,x2,y2=(action.get(k) for k in ("x1","y1","x2","y2"))
+        size=screen_size()
+        if any(type(v) is not int for v in (x1,y1,x2,y2)) or not all(0<=x<size["width"] and 0<=y<size["height"] for x,y in ((x1,y1),(x2,y2))):
+            raise ValueError("Drag coordinates must be integers within the screen.")
+        pyautogui.moveTo(x1,y1,duration=0.15)
+        pyautogui.dragTo(x2,y2,duration=0.45,button="left")
+        return {"status":"dragged","from":[x1,y1],"to":[x2,y2]}
     if kind == "click":
         x, y = action.get("x"), action.get("y")
         if type(x) is not int or type(y) is not int:
