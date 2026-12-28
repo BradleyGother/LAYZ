@@ -40,6 +40,29 @@ jobs:
         run: python -m py_compile compatibility/benchmark.py compatibility/gpu_benchmark.py
 
 
+      - name: Verify benchmark ZIP extracts on Windows
+        shell: pwsh
+        run: |
+          $archive = Resolve-Path "compatibility/LAZY-benchmark-package.zip"
+          $destination = Join-Path $env:RUNNER_TEMP "lazy-benchmark-package-check"
+          Expand-Archive -LiteralPath $archive -DestinationPath $destination -Force
+          $expected = @(
+            "compatibility/benchmark.py",
+            "compatibility/gpu_benchmark.py",
+            "compatibility/run_benchmark_windows.bat",
+            "compatibility/run_gpu_benchmark_windows.bat",
+            "compatibility/LOCAL-BENCHMARK.md",
+            "compatibility/update_benchmark_package.bat",
+            "compatibility/update_benchmark_package.ps1"
+          )
+          foreach ($relative in $expected) {
+            $path = Join-Path $destination ($relative -replace "/", "\")
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+              throw "ZIP extraction is missing: $relative"
+            }
+          }
+          Write-Host "Benchmark ZIP extracted successfully and all seven files are present."
+
       - name: Test isolated AMD and Intel GPU benchmark planning
         run: python -m pytest compatibility/test_gpu_benchmark.py -q
 
