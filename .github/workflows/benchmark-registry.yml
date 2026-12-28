@@ -1,7 +1,7 @@
 name: Validate and publish LAZY benchmark website
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/community-benchmark-website]
     paths:
       - "benchmark-results/**"
       - "benchmark-site/**"
