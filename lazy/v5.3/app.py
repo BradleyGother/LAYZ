@@ -1,0 +1,290 @@
+"""LAZY 5.3 — local AI chat with opt-in desktop preview and controls."""
+from __future__ import annotations
+
+import os
+from typing import Literal
+
+import httpx
+from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import HTMLResponse
+
+from desktop_agent import (
+    capture_screen, click_screen, launch_app, screen_size, scroll_screen, type_text,
+)
+
+load_dotenv()
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
+VISION_MODEL = os.getenv("VISION_MODEL", "qwen2.5vl:3b")
+MAX_HISTORY = max(1, int(os.getenv("MAX_HISTORY", "20")))
+
+app = FastAPI(title="LAZY Desktop Assistant", version="5.3.0")
+
+
+def require_local(request: Request) -> None:
+    host = request.client.host if request.client else ""
+    if host not in {"127.0.0.1", "::1", "localhost", "testclient"}:
+        raise HTTPException(status_code=403, detail="LAZY desktop access is local-PC only.")
+
+
+async def ollama_chat(model: str, messages: list[dict]) -> str:
+    try:
+        async with httpx.AsyncClient(timeout=150.0) as client:
+            response = await client.post(
+                f"{OLLAMA_URL}/api/chat",
+                json={"model": model, "messages": messages, "stream": False},
+            )
+            response.raise_for_status()
+            data = response.json()
+    except httpx.TimeoutException as exc:
+        raise HTTPException(status_code=504, detail="Ollama timed out.") from exc
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Ollama returned HTTP {exc.response.status_code}.",
+        ) from exc
+    except (httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="Cannot reach Ollama. Check that it is running.",
+        ) from exc
+    answer = data.get("message", {}).get("content")
+    if not isinstance(answer, str):
+        raise HTTPException(status_code=502, detail="Unexpected Ollama response.")
+    return answer
+
+
+@app.get("/health")
+async def health() -> dict[str, str]:
+    return {"status": "ok", "version": app.version}
+
+
+@app.get("/", response_class=HTMLResponse)
+async def home() -> str:
+    return HTML_PAGE
+
+
+@app.post("/api/chat")
+async def chat(payload: dict) -> dict[str, str]:
+    message = payload.get("message")
+    history = payload.get("history", [])
+    if not isinstance(message, str) or not message.strip() or len(message) > 20000:
+        raise HTTPException(status_code=422, detail="Enter a message up to 20,000 characters.")
+    safe_history = []
+    if isinstance(history, list):
+        for item in history[-MAX_HISTORY:]:
+            if (
+                isinstance(item, dict)
+                and item.get("role") in {"user", "assistant"}
+                and isinstance(item.get("content"), str)
+            ):
+                safe_history.append({"role": item["role"], "content": item["content"][:20000]})
+    safe_history.append({"role": "user", "content": message})
+    return {"response": await ollama_chat(OLLAMA_MODEL, safe_history)}
+
+
+@app.get("/api/desktop/status")
+async def desktop_status(request: Request) -> dict:
+    require_local(request)
+    try:
+        return {"available": True, "screen": screen_size(), "apps": [
+            "notepad", "calculator", "file explorer", "paint"
+        ]}
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Desktop unavailable: {exc}") from exc
+
+
+@app.get("/api/desktop/screen")
+async def desktop_screen(request: Request) -> dict[str, str]:
+    require_local(request)
+    try:
+        return {"image": capture_screen(), "format": "jpeg"}
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Screen capture failed: {exc}") from exc
+
+
+@app.post("/api/desktop/launch")
+async def desktop_launch(request: Request, payload: dict) -> dict:
+    require_local(request)
+    try:
+        return launch_app(str(payload.get("application", "")))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Could not open application: {exc}") from exc
+
+
+@app.post("/api/desktop/click")
+async def desktop_click(request: Request, payload: dict) -> dict:
+    require_local(request)
+    try:
+        x, y = int(payload["x"]), int(payload["y"])
+        return click_screen(x, y, str(payload.get("button", "left")))
+    except (KeyError, TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/desktop/type")
+async def desktop_type(request: Request, payload: dict) -> dict:
+    require_local(request)
+    try:
+        return type_text(str(payload.get("text", "")))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/desktop/scroll")
+async def desktop_scroll(request: Request, payload: dict) -> dict:
+    require_local(request)
+    try:
+        return scroll_screen(int(payload["amount"]))
+    except (KeyError, TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/desktop/ask-screen")
+async def ask_screen(request: Request, payload: dict) -> dict[str, str]:
+    """Send a one-time screen image to the configured local vision model."""
+    require_local(request)
+    question = payload.get("question", "Describe what is visible on my screen.")
+    if not isinstance(question, str) or not question.strip() or len(question) > 1000:
+        raise HTTPException(status_code=422, detail="Enter a question up to 1,000 characters.")
+    image = capture_screen()
+    answer = await ollama_chat(
+        VISION_MODEL,
+        [{"role": "user", "content": question, "images": [image]}],
+    )
+    return {"response": answer}
+
+
+HTML_PAGE = r"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LAZY Desktop Assistant 5.3</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#0d1118;color:#edf2f9}
+*{box-sizing:border-box}body{margin:0;padding:18px}header{max-width:1400px;margin:0 auto 16px}
+h1{margin:0;font-size:1.6rem}header p,.muted{color:#9eacbf}
+.layout{max-width:1400px;margin:auto;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,.8fr);gap:16px}
+.panel{background:#171e29;border:1px solid #303c4d;border-radius:14px;padding:16px;min-width:0}
+h2{font-size:1.05rem;margin:0 0 12px}.screen{width:100%;min-height:180px;background:#080b10;border-radius:9px;display:block;object-fit:contain;cursor:crosshair}
+.actions,.apps{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+button{border:0;border-radius:8px;padding:10px 13px;background:#76aef3;color:#081321;font-weight:650;cursor:pointer}
+button.secondary{background:#354357;color:#edf2f9}button.danger{background:#a94b55;color:white}
+button:disabled{opacity:.5;cursor:wait}
+input,textarea{width:100%;background:#0e1520;color:#fff;border:1px solid #435168;border-radius:8px;padding:10px;font:inherit}
+textarea{min-height:85px;resize:vertical}.line{display:flex;gap:8px}.line input{flex:1;min-width:0}
+#chat{height:260px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.bubble{padding:10px 12px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;background:#263244}
+.user{align-self:flex-end;background:#315f9f}.assistant{align-self:flex-start}
+#status{font-size:.88rem;color:#a9b7c9;margin-top:8px}.notice{font-size:.85rem;color:#e8c98b}
+@media(max-width:850px){.layout{grid-template-columns:1fr}body{padding:10px}}
+</style></head>
+<body>
+<header><h1>LAZY Desktop Assistant <span class="muted">5.3</span></h1>
+<p>Your local AI assistant. Screen preview is off until you start it.</p></header>
+<div class="layout">
+<section class="panel">
+<h2>Live desktop preview</h2>
+<img id="screen" class="screen" alt="Your screen preview will appear here">
+<div class="actions">
+<button id="start">Start screen preview</button>
+<button id="pause" class="secondary" disabled>Pause preview</button>
+<button id="refresh" class="secondary">Refresh once</button>
+</div>
+<div class="notice">Screen images stay on this PC and are not sent to the AI unless you choose “Ask about screen”.</div>
+<p id="screenStatus" class="muted">Screen preview is off.</p>
+<h2>Desktop controls</h2>
+<div class="apps">
+<button data-app="notepad">Open Notepad</button>
+<button data-app="calculator">Open Calculator</button>
+<button data-app="file explorer">Open File Explorer</button>
+<button data-app="paint">Open Paint</button>
+</div>
+<p class="muted">Click a position in the preview to click that location on your PC.</p>
+<div class="line"><input id="typeText" maxlength="500" placeholder="Type into the active application…">
+<button id="typeButton">Type</button></div>
+<div class="actions">
+<button id="scrollUp" class="secondary">Scroll up</button>
+<button id="scrollDown" class="secondary">Scroll down</button>
+</div>
+</section>
+<aside class="panel">
+<h2>Talk to LAZY</h2>
+<div id="chat" aria-live="polite"><div class="bubble assistant">Hi! I can chat, show your screen when you enable preview, and help with basic desktop tasks.</div></div>
+<div class="line"><input id="message" placeholder="Ask LAZY something…"><button id="send">Send</button></div>
+<h2 style="margin-top:22px">Ask about your screen</h2>
+<textarea id="screenQuestion" placeholder="For example: What application is open?"></textarea>
+<div class="actions"><button id="askScreen">Capture and analyse screen</button></div>
+<p class="muted">This sends one screenshot to your local Qwen vision model through Ollama.</p>
+</aside>
+</div>
+<p id="status" class="muted" style="max-width:1400px;margin:14px auto">Starting…</p>
+<script>
+const $=id=>document.getElementById(id);
+let previewTimer=null, screenSize={width:1,height:1};
+async function api(path,body){
+ const r=await fetch(path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+ const d=await r.json();if(!r.ok)throw new Error(d.detail||'Request failed');return d;
+}
+function status(t){$('status').textContent=t}
+async function refreshScreen(){
+ try{
+  const d=await api('/api/desktop/screen');
+  $('screen').src='data:image/jpeg;base64,'+d.image;
+  $('screenStatus').textContent='Preview active — refreshed '+new Date().toLocaleTimeString();
+ }catch(e){$('screenStatus').textContent=e.message;stopPreview()}
+}
+function startPreview(){
+ if(previewTimer)return;
+ $('start').disabled=true;$('pause').disabled=false;
+ refreshScreen();previewTimer=setInterval(refreshScreen,1200);
+ $('screenStatus').textContent='Screen preview active.';
+}
+function stopPreview(){
+ if(previewTimer)clearInterval(previewTimer);
+ previewTimer=null;$('start').disabled=false;$('pause').disabled=true;
+ $('screenStatus').textContent='Screen preview paused.';
+}
+$('start').onclick=startPreview;$('pause').onclick=stopPreview;
+$('refresh').onclick=refreshScreen;
+$('screen').addEventListener('click',async e=>{
+ if(!previewTimer){status('Start the screen preview before clicking the desktop.');return}
+ const r=e.target.getBoundingClientRect();
+ const x=Math.round((e.clientX-r.left)/r.width*screenSize.width);
+ const y=Math.round((e.clientY-r.top)/r.height*screenSize.height);
+ try{await api('/api/desktop/click',{x,y});status('Desktop click sent.')}catch(err){status(err.message)}
+});
+document.querySelectorAll('[data-app]').forEach(b=>b.onclick=async()=>{
+ try{await api('/api/desktop/launch',{application:b.dataset.app});status('Opened '+b.dataset.app);setTimeout(refreshScreen,700)}
+ catch(e){status(e.message)}
+});
+$('typeButton').onclick=async()=>{
+ try{await api('/api/desktop/type',{text:$('typeText').value});$('typeText').value='';status('Text typed into the active application.')}
+ catch(e){status(e.message)}
+};
+$('scrollUp').onclick=()=>api('/api/desktop/scroll',{amount:5}).then(()=>status('Scrolled up')).catch(e=>status(e.message));
+$('scrollDown').onclick=()=>api('/api/desktop/scroll',{amount:-5}).then(()=>status('Scrolled down')).catch(e=>status(e.message));
+const chatHistory=[];
+function bubble(text,role){const n=document.createElement('div');n.className='bubble '+role;n.textContent=text;$('chat').appendChild(n);$('chat').scrollTop=$('chat').scrollHeight}
+async function sendChat(){
+ const message=$('message').value.trim();if(!message)return;
+ bubble(message,'user');$('message').value='';$('send').disabled=true;
+ try{const d=await api('/api/chat',{message,history:chatHistory});bubble(d.response,'assistant');chatHistory.push({role:'user',content:message},{role:'assistant',content:d.response});while(chatHistory.length>40)chatHistory.shift()}
+ catch(e){bubble('Error: '+e.message,'assistant')}finally{$('send').disabled=false}
+}
+$('send').onclick=sendChat;$('message').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
+$('askScreen').onclick=async()=>{
+ $('askScreen').disabled=true;
+ try{const d=await api('/api/desktop/ask-screen',{question:$('screenQuestion').value||'Describe what is visible on my screen.'});bubble('Screen analysis: '+d.response,'assistant')}
+ catch(e){bubble('Screen analysis failed: '+e.message,'assistant')}
+ finally{$('askScreen').disabled=false}
+};
+(async()=>{
+ try{const d=await api('/api/desktop/status');screenSize=d.screen;status('Desktop agent ready. Screen: '+d.screen.width+' × '+d.screen.height+'. Preview is off.')}
+ catch(e){status('Desktop agent unavailable: '+e.message)}
+})();
+window.addEventListener('beforeunload',stopPreview);
+</script></body></html>"""
