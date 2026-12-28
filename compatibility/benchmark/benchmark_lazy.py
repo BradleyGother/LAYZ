@@ -112,6 +112,7 @@ def main():
         else: raise RuntimeError(f"LAZY did not become ready; see {log_path}")
         print(f"LAZY: {health}; Python: {python_version(exe)}")
         print(f"Ollama: {version.get('version')} at {ollama}; models: {available}")
+        metrics_before=system_metrics()
         print("Warming up text model (excluded from timings)...")
         post_json(base+"/api/chat",{"message":"Reply with exactly: LAZY benchmark ready."})
         text_result=measure("Text",a.runs,lambda:post_json(base+"/api/chat",{
@@ -123,7 +124,6 @@ def main():
             post_json(base+"/api/desktop/ask-screen",{"question":"Briefly describe the main visible content."})
             vision_result=measure("Vision",a.runs,lambda:post_json(base+"/api/desktop/ask-screen",{
                 "question":"Briefly describe the main visible content."}))
-        metrics_before=system_metrics()
         metrics_after=system_metrics()
         result={
             "label":a.label,"timestamp_utc":datetime.now(timezone.utc).isoformat(),
