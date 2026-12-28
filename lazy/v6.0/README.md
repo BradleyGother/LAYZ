@@ -30,7 +30,7 @@ The version uses port 8766, separate from LAZY 5.4's port 8765. Keep this develo
 - This is an early development prototype, not a finished general-purpose PC operator.
 - Notepad, Calculator, File Explorer and Paint have direct launch entries. A small exact-name allowlist of common applications (Chrome, Edge, Firefox, VS Code, Word, Excel and PowerPoint) can be searched through the Windows Start menu. Arbitrary search terms and unlisted applications are rejected; this avoids relying on a bypassable blocklist for system utilities.
 - Desktop actions are limited and validated. LAZY does not execute arbitrary shell commands or scripts.
-- The model is instructed not to perform consequential actions such as deleting, sending, purchasing or installing. The keyboard allowlist also excludes Delete and paste shortcuts. Those consequential actions must remain manual.
+- The model is instructed not to perform consequential actions such as deleting, sending, purchasing or installing. The keyboard allowlist also excludes Delete, paste and save shortcuts. Form submission, file saving, deletion, installation and other consequential actions must remain manual until an explicit confirmation workflow is implemented.
 - Voice recognition is push-to-talk, not an always-on wake-word listener. Audio is processed locally.
 - Screen capture is used during an active task and can be refreshed manually in the UI. It is not a hidden background recorder.
 - Stop is checked between model planning and desktop actions. If local model inference is in progress, the UI may take time to report the stopped state; no new action is issued after the pending inference returns.
