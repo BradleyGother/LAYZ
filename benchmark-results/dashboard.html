@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LAZY Community Benchmark Dashboard</title>
+<style>
+:root{color-scheme:light dark;font:15px/1.5 system-ui,sans-serif}body{max-width:1100px;margin:2rem auto;padding:0 1rem}h1{margin-bottom:.2rem}p,small{color:GrayText}.panel{border:1px solid color-mix(in srgb,CanvasText 18%,transparent);border-radius:12px;padding:1rem;margin:1rem 0}canvas{width:100%;height:340px;display:block}table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;padding:.55rem;border-bottom:1px solid color-mix(in srgb,CanvasText 15%,transparent)}select{padding:.45rem;border-radius:6px} .tag{display:inline-block;padding:.1rem .45rem;border:1px solid currentColor;border-radius:20px;font-size:.8rem}
+</style></head><body>
+<h1>LAZY Community Benchmark</h1><p>Community-submitted local inference results. Compare only records with matching models and benchmark conditions.</p>
+<div class="panel"><label>Repository branch: <select id="branch"><option value="main">main</option><option value="testing/5.5-compatibility-python314-ollama-qwen-vosk">compatibility testing</option></select></label>
+<label style="margin-left:1rem">Metric: <select id="metric"><option value="speed">Text generation (tokens/second)</option><option value="latency">Text response time (seconds)</option><option value="vision">Vision smoke-test time (seconds)</option></select></label>
+<p id="status">Loading benchmark records…</p><canvas id="chart" width="1000" height="340" aria-label="Benchmark comparison chart"></canvas><small>Bars are grouped by submitted GPU test. Results with different models or software versions are not directly equivalent.</small></div>
+<div class="panel"><h2>Benchmark records</h2><div style="overflow-x:auto"><table><thead><tr><th>Record</th><th>CPU</th><th>GPU / backend</th><th>Ollama</th><th>Model</th><th>Text tok/s</th><th>Text sec</th><th>Vision sec</th><th>Review</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+<script>
+const owner="BradleyGother",repo="LAYZ";
+const params=new URLSearchParams(location.search);
+const initial=params.get("ref")||"main";
+const branch=document.getElementById("branch"),metric=document.getElementById("metric");
+if([...branch.options].some(o=>o.value===initial))branch.value=initial;
+let records=[];
+async function load(){
+  const ref=branch.value;
+  document.getElementById("status").textContent="Loading records from "+ref+"…";
+  const paths=["benchmark-results/baselines","benchmark-results/submissions"];
+  const files=[];
+  for(const path of paths){
+    const url="https://api.github.com/repos/"+owner+"/"+repo+"/contents/"+path+"?ref="+encodeURIComponent(ref);
+    const response=await fetch(url,{headers:{Accept:"application/vnd.github+json"}});
+    if(response.status===404)continue;
+    if(!response.ok)throw new Error("GitHub API returned "+response.status+" for "+path);
+    const items=await response.json();
+    for(const item of items)if(item.type==="file"&&item.name.endsWith(".json"))files.push(item.download_url);
+  }
+  const loaded=await Promise.all(files.map(async url=>{const r=await fetch(url);if(!r.ok)throw new Error("Could not load "+url);return r.json()}));
+  records=loaded;render();
+}
+function render(){
+  const rows=document.getElementById("rows");rows.replaceChildren();
+  const plotted=[];
+  for(const record of records){
+    for(const d of record.device_results||[]){
+      const tr=document.createElement("tr");
+      const values=[record.record_id,record.hardware?.cpu?.model||"Unknown",d.device+" / "+d.backend,record.software?.ollama_version||"—",d.text?.model||"—",
+        d.text?.average_generation_tokens_per_second??"—",d.text?.average_wall_seconds??"—",d.vision?.average_wall_seconds??"—",record.verification?.status||"unknown"];
+      for(const value of values){const td=document.createElement("td");td.textContent=String(value);tr.append(td)}
+      rows.append(tr);
+      const value=metric.value==="speed"?d.text?.average_generation_tokens_per_second:metric.value==="latency"?d.text?.average_wall_seconds:d.vision?.average_wall_seconds;
+      if(typeof value==="number"&&d.status==="PASS")plotted.push({label:d.device+" ("+record.record_id+")",value});
+    }
+  }
+  draw(plotted);
+  document.getElementById("status").textContent=records.length+" record(s) loaded. Only PASS device runs are plotted.";
+}
+function draw(items){
+  const canvas=document.getElementById("chart"),ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height;
+  ctx.clearRect(0,0,w,h);if(!items.length){ctx.fillText("No verified results for this metric yet.",30,45);return}
+  const left=250,right=35,top=25,bottom=35,max=Math.max(...items.map(x=>x.value))*1.12||1,barH=Math.min(34,(h-top-bottom)/items.length-8),gap=8;
+  ctx.font="14px system-ui";ctx.fillStyle=getComputedStyle(document.body).color;
+  items.forEach((item,i)=>{const y=top+i*(barH+gap);ctx.fillText(item.label.slice(0,34),8,y+barH*.72);ctx.fillRect(left,y,(w-left-right)*item.value/max,barH);ctx.fillText(item.value.toFixed(2),left+(w-left-right)*item.value/max+6,y+barH*.72)});
+  ctx.fillText(metric.value==="speed"?"Tokens per second": "Seconds",left,h-8);
+}
+branch.addEventListener("change",()=>load().catch(showError));
+metric.addEventListener("change",render);
+function showError(e){document.getElementById("status").textContent="Could not load records: "+e.message+". Check the branch and GitHub API availability."}
+load().catch(showError);
+</script></body></html>
