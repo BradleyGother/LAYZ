@@ -39,6 +39,19 @@ jobs:
       - name: Validate local benchmark script syntax
         run: python -m py_compile compatibility/benchmark.py compatibility/gpu_benchmark.py
 
+
+      - name: Validate PowerShell benchmark updater syntax
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path "compatibility/update_benchmark_package.ps1"), [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_ }
+            exit 1
+          }
+          Write-Host "PowerShell updater syntax is valid."
+
       - name: Run existing LAZY unit tests
         working-directory: lazy/v5.4
         run: python -m pytest tests -q
