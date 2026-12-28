@@ -38,7 +38,7 @@ Qwen3.5 is a unified text-and-vision model family. The 4B tag is the primary can
 
 ## Python compatibility checks
 
-The isolated `lazy-6-upgrade-candidates.yml` workflow tests Windows x64 dependency installation, module imports, Python compilation and LAZY 6.0 unit/API tests separately on Python 3.14.11 and 3.15.3. The candidate requirements are not shared with the production environment. If a package lacks a compatible wheel or a test fails, that Python version is HOLD/BLOCKED until resolved.
+The isolated `lazy-6-upgrade-candidates.yml` workflow tests Windows x64 dependency installation, compilation and LAZY 6.0 unit/API tests separately on Python 3.14.11 and 3.15.3 using the candidate Pillow 13 profile. A separate job also tests Python 3.14.11 against the unmodified `lazy/v6.0/requirements.txt` constraints (including Pillow<12). Python 3.15 with the existing Pillow<12 constraint is not yet approved; it needs its own pinned-dependency compatibility result before any production use. Candidate requirements are not shared with the production environment. If a package lacks a compatible wheel or a test fails, that Python version is HOLD/BLOCKED until resolved.
 
 For the same checks on the user's PC, install the official [Python 3.14.11](https://www.python.org/downloads/release/python-31411/) and [Python 3.15.3](https://www.python.org/downloads/release/python-3153/) x64 runtimes side-by-side, then run `test_candidate_python_windows.bat`. It creates separate virtual environments under `.upgrade-test\\` and does not change the normal LAZY environment.
 
