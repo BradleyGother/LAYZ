@@ -312,7 +312,7 @@ $('scrollUp').onclick=()=>api('/api/desktop/scroll',{amount:5}).then(()=>status(
 $('scrollDown').onclick=()=>api('/api/desktop/scroll',{amount:-5}).then(()=>status('Scrolled down')).catch(e=>status(e.message));
 
 const chatHistory=[];
-let speakReplies=true, listening=false;
+let speakReplies=true, listening=false, lastTranscript='';
 function bubble(text,role){
  const n=document.createElement('div');n.className='bubble '+role;n.textContent=text;
  $('chat').appendChild(n);$('chat').scrollTop=$('chat').scrollHeight;
@@ -321,7 +321,8 @@ async function updateVoiceStatus(){
  try{
   const d=await api('/api/voice/status');
   $('voiceStatus').textContent=d.message||d.state;
-  if(d.transcript && d.state==='recognized'){
+  if(d.transcript && d.state==='recognized' && d.transcript!==lastTranscript){
+   lastTranscript=d.transcript;
    $('message').value=d.transcript;
    $('voiceStatus').textContent='Recognised: '+d.transcript;
    sendChat();
