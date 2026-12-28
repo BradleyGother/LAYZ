@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "last_updated": "2026-12-29T01:20:00+02:00",
+  "progress_method": "Percentages are milestone-weighted estimates based on committed deliverables. A milestone counts only when its stated evidence exists; hardware and real-PC tests are not counted until actually run.",
+  "projects": [
+    {
+      "id": "lazy-6",
+      "name": "LAZY 6.0 — Autonomous Assistant",
+      "category": "Core development",
+      "percent": 40,
+      "status": "active",
+      "status_label": "Prototype and automated tests",
+      "summary": "The separate 6.0 development branch contains the voice, vision and bounded desktop-action prototype. It is not a production release.",
+      "branch": "development/lazy-6.0-autonomous-assistant",
+      "link": "https://github.com/BradleyGother/LAYZ/tree/development/lazy-6.0-autonomous-assistant/lazy/v6.0",
+      "milestones": [
+        {
+          "name": "Separate version skeleton and launch path",
+          "percent": 100,
+          "weight": 10,
+          "state": "complete",
+          "evidence": "Separate lazy/v6.0 folder and Windows launchers."
+        },
+        {
+          "name": "Voice, vision and bounded desktop-action prototype",
+          "percent": 100,
+          "weight": 20,
+          "state": "complete",
+          "evidence": "Offline push-to-talk, local Qwen vision planning and bounded desktop actions are implemented."
+        },
+        {
+          "name": "Automated tests and Windows CI",
+          "percent": 67,
+          "weight": 15,
+          "state": "active",
+          "evidence": "Test suite and Windows workflow exist; latest recorded branch run passed. Further coverage remains."
+        },
+        {
+          "name": "Real Windows PC and Ollama acceptance tests",
+          "percent": 0,
+          "weight": 25,
+          "state": "pending",
+          "evidence": "Requires testing on the target PC; not yet verified."
+        },
+        {
+          "name": "Safety, stop responsiveness and usability hardening",
+          "percent": 0,
+          "weight": 15,
+          "state": "pending",
+          "evidence": "Additional hardening and user acceptance remain."
+        },
+        {
+          "name": "Packaging and release readiness",
+          "percent": 0,
+          "weight": 15,
+          "state": "pending",
+          "evidence": "No production release; LAZY 5.4.1 remains unchanged."
+        }
+      ],
+      "next": "Run and review the full test suite, then complete real-PC acceptance testing and improve stop responsiveness.",
+      "updated": "2026-12-29"
+    },
+    {
+      "id": "upgrade-track",
+      "name": "Software Upgrade Comparison",
+      "category": "Isolated compatibility testing",
+      "percent": 15,
+      "status": "active",
+      "status_label": "Candidate test harness prepared",
+      "summary": "A separate branch contains isolated Python and Ollama candidate profiles plus a benchmark runner. No production software has been upgraded.",
+      "branch": "testing/lazy-6.0-upgrade-candidates",
+      "link": "https://github.com/BradleyGother/LAYZ/tree/testing/lazy-6.0-upgrade-candidates/lazy/v6.0-upgrade-candidates",
+      "milestones": [
+        {
+          "name": "Isolated candidate branch and environment layout",
+          "percent": 100,
+          "weight": 15,
+          "state": "complete",
+          "evidence": "Candidate files are separate from the stable installation."
+        },
+        {
+          "name": "Verify candidate release assets, model tags and Windows compatibility",
+          "percent": 0,
+          "weight": 20,
+          "state": "pending",
+          "evidence": "Exact candidates still require independent verification."
+        },
+        {
+          "name": "Run Python dependency and application tests",
+          "percent": 0,
+          "weight": 20,
+          "state": "pending",
+          "evidence": "No candidate CI or local Windows result recorded yet."
+        },
+        {
+          "name": "Run baseline-versus-candidate GPU benchmarks",
+          "percent": 0,
+          "weight": 30,
+          "state": "pending",
+          "evidence": "Requires the user's Windows PC and GPU; no benchmark comparison has been run."
+        },
+        {
+          "name": "Review results and obtain upgrade approval",
+          "percent": 0,
+          "weight": 15,
+          "state": "pending",
+          "evidence": "No upgrade is approved or published."
+        }
+      ],
+      "next": "Verify the candidate releases and model tags, then run the isolated test matrix and same-hardware benchmarks.",
+      "updated": "2026-12-29"
+    },
+    {
+      "id": "benchmark-site",
+      "name": "Community Benchmark Website",
+      "category": "Published project",
+      "percent": 100,
+      "status": "complete",
+      "status_label": "Published baseline",
+      "summary": "The public benchmark website, registry, filters, comparison charts and contribution guidance are published. This development dashboard is an additional feature being added.",
+      "branch": "main",
+      "link": "https://bradleygother.github.io/LAYZ/",
+      "milestones": [
+        {
+          "name": "Public benchmark website and registry",
+          "percent": 100,
+          "weight": 60,
+          "state": "complete",
+          "evidence": "Website and registry are deployed from the main branch."
+        },
+        {
+          "name": "Search, filters, comparisons and contribution guidance",
+          "percent": 100,
+          "weight": 40,
+          "state": "complete",
+          "evidence": "Existing site includes comparison UI and community submission guidance."
+        }
+      ],
+      "next": "Add the development dashboard and keep its project status data updated as milestones change.",
+      "updated": "2026-12-29"
+    }
+  ]
+}
