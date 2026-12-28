@@ -57,3 +57,31 @@ def test_click_coordinates_keep_native_scale_on_standard_display():
 def test_non_click_action_is_not_scaled():
     action = {"type": "type", "text": "hello"}
     assert agent_runtime.scale_click_action(action, {"width": 2880, "height": 1800}) is action
+
+def test_agent_run_executes_validated_action_then_finishes(monkeypatch):
+    monkeypatch.setattr(agent_runtime, "capture_screen", lambda: "fake-image")
+    executed=[]
+    monkeypatch.setattr(agent_runtime, "execute_action", lambda action: executed.append(action) or {"status":"typed","characters":2})
+    controller=agent_runtime.AgentController("http://127.0.0.1:11434","qwen2.5vl:3b")
+    plans=iter([
+        {"action":{"type":"type","text":"hi"},"reason":"Enter a short test string."},
+        {"action":{"type":"finish"},"reason":"The task is complete."},
+    ])
+    monkeypatch.setattr(controller,"_plan",lambda screenshot: next(plans))
+    controller._run()
+    assert executed==[{"type":"type","text":"hi"}]
+    assert controller.status()["state"]=="completed"
+    assert controller.status()["steps"]==1
+
+def test_agent_run_does_not_act_after_stop_during_planning(monkeypatch):
+    monkeypatch.setattr(agent_runtime, "capture_screen", lambda: "fake-image")
+    executed=[]
+    monkeypatch.setattr(agent_runtime, "execute_action", lambda action: executed.append(action))
+    controller=agent_runtime.AgentController("http://127.0.0.1:11434","qwen2.5vl:3b")
+    def stop_during_plan(screenshot):
+        controller._stop.set()
+        return {"action":{"type":"type","text":"should not type"},"reason":"Test stop."}
+    monkeypatch.setattr(controller,"_plan",stop_during_plan)
+    controller._run()
+    assert executed==[]
+    assert controller.status()["state"]=="stopped"
