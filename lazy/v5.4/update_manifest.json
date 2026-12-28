@@ -1,0 +1,14 @@
+{
+  "version": "5.4.1",
+  "notes": "Adds in-app update checking and a protected Windows updater. Your settings, Python environment, and voice model are preserved.",
+  "files": [
+    {
+      "name": "app.py",
+      "git_blob_sha": "00589905f7651726cb491c546fc0f6aca261115f"
+    },
+    {
+      "name": "update_manager.py",
+      "git_blob_sha": "2cf2e3c2d7ae4008c10fe0218e36d6eea95fb662"
+    }
+  ]
+}
