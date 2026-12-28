@@ -11,7 +11,7 @@ OLLAMA_URL=os.getenv("OLLAMA_URL","http://127.0.0.1:11434").rstrip("/")
 VISION_MODEL=os.getenv("VISION_MODEL","qwen2.5vl:3b")
 app=FastAPI(title="LAZY 6.0 Autonomous Assistant",version="6.0.0-dev")
 agent=AgentController(OLLAMA_URL,VISION_MODEL)
-voice=VoiceEngine()
+voice=VoiceEngine(on_stop=agent.stop)
 
 def require_local(request: Request):
     host=request.client.host if request.client else ""
