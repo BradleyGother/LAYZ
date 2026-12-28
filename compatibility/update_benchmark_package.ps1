@@ -1,3 +1,5 @@
+param([Parameter(Mandatory=$true)][string]$InstallRoot)
+
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
@@ -41,8 +43,7 @@ function Get-VerifiedFile([string] $Path, [string] $CommitSha, [hashtable] $Tree
     if ($Bytes.Length -eq 0) { throw "Downloaded file is empty: $Path" }
 }
 
-$ScriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
-$PackageRoot = Split-Path -Parent $ScriptRoot
+$PackageRoot = (Resolve-Path -LiteralPath $InstallRoot).Path
 $StageRoot = Join-Path $env:TEMP ("LAZY_Benchmark_Update_" + [Guid]::NewGuid().ToString('N'))
 $Stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
 $BackupRoot = Join-Path $ScriptRoot ".benchmark_update\backups\$Stamp"
@@ -99,7 +100,7 @@ try {
     New-Item -ItemType Directory -Force -Path $BackupRoot | Out-Null
 
     foreach ($RelativePath in $PackageFiles) {
-        $TargetPath = Join-Path $PackageRoot ($RelativePath -replace '^compatibility/', '')
+        $TargetPath = Join-Path $PackageRoot [IO.Path]::GetFileName($RelativePath)
         $TargetDirectory = Split-Path -Parent $TargetPath
         New-Item -ItemType Directory -Force -Path $TargetDirectory | Out-Null
 
@@ -128,7 +129,8 @@ catch {
     Write-Host "UPDATE FAILED: $($_.Exception.Message)" -ForegroundColor Red
     if ($Installed.Count -gt 0) {
         Write-Host 'Rolling back files changed during this update...' -ForegroundColor Yellow
-        foreach ($TargetPath in ($Installed | Select-Object -Reverse)) {
+        for ($RollbackIndex = $Installed.Count - 1; $RollbackIndex -ge 0; $RollbackIndex--) {
+            $TargetPath = $Installed[$RollbackIndex]
             try {
                 $BackupPath = $Originals[$TargetPath]
                 if ($BackupPath -and (Test-Path -LiteralPath $BackupPath -PathType Leaf)) {
