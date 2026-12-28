@@ -108,6 +108,12 @@ async def voice_stop(request: Request) -> dict:
     return voice.stop_listening()
 
 
+@app.post("/api/voice/cancel")
+async def voice_cancel(request: Request) -> dict:
+    require_local(request)
+    return voice.cancel_listening()
+
+
 @app.post("/api/voice/speak")
 async def voice_speak(request: Request, payload: dict) -> dict:
     require_local(request)
@@ -235,7 +241,26 @@ button{border:0;border-radius:8px;padding:10px 13px;background:#76aef3;color:#08
 button.secondary{background:#354357;color:#edf2f9}button.danger{background:#a94b55;color:white}
 button:disabled{opacity:.5;cursor:wait}
 input,textarea{width:100%;background:#0e1520;color:#fff;border:1px solid #435168;border-radius:8px;padding:10px;font:inherit}
-textarea{min-height:85px;resize:vertical}.line{display:flex;gap:8px}.line input{flex:1;min-width:0}.composer{align-items:stretch;gap:8px}.composer button,.composer input{border-radius:0;height:44px}.composer .mic-button{flex:0 0 44px;padding:10px 8px;font-size:1.05rem}.composer input{min-width:0}
+textarea{min-height:85px;resize:vertical}.line{display:flex;gap:8px}.line input{flex:1;min-width:0}
+.composer-shell{position:relative;display:flex;align-items:center;gap:9px;min-height:56px;padding:7px 8px 7px 12px;background:#252a31;border:1px solid #454b55;border-radius:28px;box-shadow:0 1px 2px #0003}
+.composer-shell:focus-within{border-color:#737d8c}
+.composer-shell input{flex:1;min-width:0;height:40px;padding:8px 2px;background:transparent;border:0;border-radius:0;outline:0;box-shadow:none;font-size:.98rem}
+.composer-shell input:focus{border:0;box-shadow:none}
+.composer-button{display:inline-flex;align-items:center;justify-content:center;flex:0 0 40px;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:#3b414a;color:#f5f6f8}
+.composer-button:hover{background:#505762}.composer-button:disabled{opacity:.45}
+.composer-button svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.composer-send{background:#f5f5f5;color:#17191d}.composer-send:hover{background:#dfe2e6}
+.composer-recording{display:none;flex:1;align-items:center;gap:10px;min-width:0}
+.composer-recording .recording-label{font-size:.92rem;color:#e8ebef;white-space:nowrap}
+.waveform{display:flex;align-items:center;justify-content:center;gap:3px;height:30px;flex:1;min-width:20px}
+.waveform i{display:block;width:3px;height:8px;border-radius:4px;background:#e9edf3;animation:wave .8s ease-in-out infinite alternate}
+.waveform i:nth-child(2n){animation-delay:.12s}.waveform i:nth-child(3n){animation-delay:.24s}.waveform i:nth-child(4n){animation-delay:.36s}
+@keyframes wave{to{height:25px;opacity:.55}}
+.composer-shell.is-recording #message,.composer-shell.is-recording #micButton,.composer-shell.is-recording #sendButton{display:none}
+.composer-shell.is-recording .composer-recording{display:flex}
+.composer-cancel{background:#3b414a;color:#fff}.composer-stop{background:#f5f5f5;color:#17191d}
+.composer-shell button{margin:0}
+@media(max-width:480px){.composer-shell{gap:6px;padding-left:10px}.composer-button{width:38px;height:38px;flex-basis:38px}.composer-recording .recording-label{font-size:.82rem}}
 #chat{height:260px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
 .bubble{padding:10px 12px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;background:#263244}
 .user{align-self:flex-end;background:#315f9f}.assistant{align-self:flex-start}
@@ -274,7 +299,25 @@ textarea{min-height:85px;resize:vertical}.line{display:flex;gap:8px}.line input{
 <aside class="panel">
 <h2>Talk to LAZY</h2>
 <div id="chat" aria-live="polite"><div class="bubble assistant">Hi! I can chat, show your screen when you enable preview, and help with basic desktop tasks.</div></div>
-<div class="line composer"><button id="voiceInput" class="secondary mic-button" title="Start dictation" aria-label="Start dictation">🎙</button><input id="message" placeholder="Ask LAZY something…"><button id="send">Send</button></div>
+<div id="composer" class="composer-shell">
+ <input id="message" placeholder="Message LAZY" aria-label="Message LAZY" autocomplete="off">
+ <button id="micButton" class="composer-button" title="Dictate message" aria-label="Dictate message">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"></rect><path d="M5.5 10.5v1a6.5 6.5 0 0 0 13 0v-1M12 18v3M8.5 21h7"></path></svg>
+ </button>
+ <button id="sendButton" class="composer-button composer-send" title="Send message" aria-label="Send message">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"></path></svg>
+ </button>
+ <div class="composer-recording" aria-live="polite">
+  <button id="cancelDictation" class="composer-button composer-cancel" title="Cancel dictation" aria-label="Cancel dictation">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
+  </button>
+  <span class="recording-label">Listening</span>
+  <span class="waveform" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+  <button id="stopDictation" class="composer-button composer-stop" title="Finish dictation" aria-label="Finish dictation">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"></rect></svg>
+  </button>
+ </div>
+</div>
 <div class="actions"><button id="voiceOutput" class="secondary">🔊 Voice replies: on</button></div>
 <p id="voiceStatus" class="muted">Press the microphone to dictate. Your words will appear in the message box for review before sending.</p>
 <h2 style="margin-top:22px">Ask about your screen</h2>
@@ -356,32 +399,58 @@ function bubble(text,role){
  const n=document.createElement('div');n.className='bubble '+role;n.textContent=text;
  $('chat').appendChild(n);$('chat').scrollTop=$('chat').scrollHeight;
 }
+function setRecordingUI(active){
+ $('composer').classList.toggle('is-recording',active);
+ $('micButton').disabled=active;
+ listening=active;
+}
 async function updateVoiceStatus(){
  try{
   const d=await api('/api/voice/status');
-  $('voiceStatus').textContent=d.message||d.state;
   if(d.state==='recognized' && d.transcript){
    if(d.transcript!==lastTranscript){
     lastTranscript=d.transcript;
     $('message').value=d.transcript;
    }
-   $('voiceStatus').textContent='Dictation ready — review or edit your message, then press Send.';
+   $('voiceStatus').textContent='Dictation ready — review or edit your message, then send.';
   } else {
    $('voiceStatus').textContent=d.message||d.state;
   }
   if(d.state==='listening' || d.state==='stopping'){
-   $('voiceInput').textContent='⏹';$('voiceInput').title=d.state==='stopping'?'Finishing dictation':'Stop dictation';$('voiceInput').setAttribute('aria-label',d.state==='stopping'?'Finishing dictation':'Stop dictation');$('voiceInput').disabled=d.state==='stopping';listening=true;
+   setRecordingUI(true);
+   $('stopDictation').disabled=d.state==='stopping';
+   $('voiceStatus').textContent=d.state==='stopping'?'Finishing your last words…':'Listening. Select the stop button when you are finished.';
   } else {
-   $('voiceInput').textContent='🎙';$('voiceInput').title='Start dictation';$('voiceInput').setAttribute('aria-label','Start dictation');$('voiceInput').disabled=false;listening=false;
+   setRecordingUI(false);
+   $('stopDictation').disabled=false;
   }
  }catch(e){$('voiceStatus').textContent='Voice engine: '+e.message;}
 }
-$('voiceInput').onclick=async()=>{
+$('micButton').onclick=async()=>{
  try{
-  if(listening){await api('/api/voice/stop',{});listening=false;}
-  else {lastTranscript='';await api('/api/voice/start',{});listening=true;}
-  await updateVoiceStatus();
+  lastTranscript='';
+  await api('/api/voice/start',{});
+  setRecordingUI(true);
+  $('voiceStatus').textContent='Listening. Select the stop button when you are finished.';
  }catch(e){$('voiceStatus').textContent=e.message;}
+};
+$('stopDictation').onclick=async()=>{
+ $('stopDictation').disabled=true;
+ try{
+  await api('/api/voice/stop',{});
+  await updateVoiceStatus();
+ }catch(e){$('voiceStatus').textContent=e.message;$('stopDictation').disabled=false;}
+};
+$('cancelDictation').onclick=async()=>{
+ $('cancelDictation').disabled=true;
+ try{
+  await api('/api/voice/cancel',{});
+  $('message').value='';
+  lastTranscript='';
+  setRecordingUI(false);
+  $('voiceStatus').textContent='Dictation cancelled.';
+ }catch(e){$('voiceStatus').textContent='Could not cancel dictation: '+e.message;}
+ finally{$('cancelDictation').disabled=false;}
 };
 $('voiceOutput').onclick=()=>{
  speakReplies=!speakReplies;
@@ -389,11 +458,11 @@ $('voiceOutput').onclick=()=>{
 };
 async function sendChat(){
  const message=$('message').value.trim();if(!message)return;
- bubble(message,'user');$('message').value='';$('send').disabled=true;
+ bubble(message,'user');$('message').value='';$('sendButton').disabled=true;
  try{const d=await api('/api/chat',{message,history:chatHistory});bubble(d.response,'assistant');if(speakReplies){try{await api('/api/voice/speak',{text:d.response.slice(0,5000)})}catch(voiceError){$('voiceStatus').textContent='Reply generated; speech unavailable: '+voiceError.message}}chatHistory.push({role:'user',content:message},{role:'assistant',content:d.response});while(chatHistory.length>40)chatHistory.shift()}
- catch(e){bubble('Error: '+e.message,'assistant')}finally{$('send').disabled=false}
+ catch(e){bubble('Error: '+e.message,'assistant')}finally{$('sendButton').disabled=false}
 }
-$('send').onclick=sendChat;$('message').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
+$('sendButton').onclick=sendChat;$('message').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat()}});
 $('askScreen').onclick=async()=>{
  $('askScreen').disabled=true;
  try{const d=await api('/api/desktop/ask-screen',{question:$('screenQuestion').value||'Describe what is visible on my screen.'});bubble('Screen analysis: '+d.response,'assistant')}
