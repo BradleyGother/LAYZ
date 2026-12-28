@@ -32,3 +32,18 @@ def test_press_rejects_delete_key():
 def test_hotkey_rejects_paste_shortcut():
     with pytest.raises(ValueError):
         desktop_agent.execute_action({"type":"hotkey","text":"ctrl+v"})
+
+def test_launch_search_uses_start_menu_without_shell(monkeypatch):
+    calls=[]
+    monkeypatch.setattr(desktop_agent.pyautogui,"press",lambda key:calls.append(("press",key)))
+    monkeypatch.setattr(desktop_agent.pyautogui,"write",lambda text,interval:calls.append(("write",text)))
+    monkeypatch.setattr(desktop_agent.time,"sleep",lambda seconds:None)
+    result=desktop_agent.execute_action({"type":"launch_search","application":"Google Chrome"})
+    assert result["status"]=="search_launched"
+    assert ("write","Google Chrome") in calls
+    assert calls[0]==("press","win")
+
+@pytest.mark.parametrize("name",["cmd","PowerShell","Windows Terminal","Registry Editor","Task Manager","Settings"])
+def test_launch_search_blocks_system_and_command_tools(name):
+    with pytest.raises(ValueError):
+        desktop_agent.execute_action({"type":"launch_search","application":name})
