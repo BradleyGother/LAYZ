@@ -14,6 +14,17 @@ ALLOWED_APPS = {
     "file explorer": ["explorer.exe"],
     "paint": ["mspaint.exe"],
 }
+# Exact, reviewed end-user application names only; arbitrary Start-menu queries
+# can resolve to administrative utilities through aliases.
+ALLOWED_SEARCH_APPS = {
+    "google chrome": "Google Chrome",
+    "microsoft edge": "Microsoft Edge",
+    "mozilla firefox": "Mozilla Firefox",
+    "visual studio code": "Visual Studio Code",
+    "word": "Word",
+    "excel": "Excel",
+    "powerpoint": "PowerPoint",
+}
 
 def screen_size() -> dict[str, int]:
     w, h = pyautogui.size()
@@ -44,15 +55,15 @@ def execute_action(action: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(name,str) or not name.strip() or len(name)>80:
             raise ValueError("Application search must contain 1–80 characters.")
         normalized=" ".join(name.lower().split())
-        blocked=("cmd","command prompt","powershell","terminal","windows terminal","regedit","registry editor","task manager","services","task scheduler","disk management","disk cleanup","windows security","control panel","settings","device manager","event viewer","computer management","group policy","local security policy","credential manager","windows update","system configuration","system information","firewall","uninstaller","installer","package manager")
-        if any(term in normalized for term in blocked):
-            raise ValueError("This system or command-line application cannot be launched by the autonomous agent.")
+        approved=ALLOWED_SEARCH_APPS.get(normalized)
+        if not approved:
+            raise ValueError("Application is not on the approved Start-menu search list.")
         pyautogui.press("win")
         time.sleep(0.35)
-        pyautogui.write(name,interval=0.04)
+        pyautogui.write(approved,interval=0.04)
         time.sleep(0.8)
         pyautogui.press("enter")
-        return {"status":"search_launched","application":name}
+        return {"status":"search_launched","application":approved}
     if kind == "move":
         x,y=action.get("x"),action.get("y")
         size=screen_size()
