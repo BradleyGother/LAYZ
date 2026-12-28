@@ -1,6 +1,6 @@
 # LAZY local performance benchmark
 
-This benchmark exists only on the isolated testing branch. It does not change production, the existing LAZY installation, dependencies, Ollama installation, or model files.
+This is an isolated candidate benchmark utility stored on main for versioned access. It does not change the supported LAZY 5.4.1 release, the existing LAZY installation, dependencies, Ollama installation, or model files.
 
 ## Measurements
 
