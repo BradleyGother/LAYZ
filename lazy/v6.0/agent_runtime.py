@@ -11,8 +11,8 @@ Allowed actions:
 {"type":"launch","application":"notepad|calculator|file explorer|paint"}
 {"type":"click","x":integer,"y":integer,"button":"left|right|middle"}
 {"type":"type","text":"up to 500 ASCII characters"}
-{"type":"press","key":"enter|tab|esc|space|backspace|delete|up|down|left|right|home|end"}
-{"type":"hotkey","text":"ctrl+c|ctrl+v|ctrl+x|ctrl+a|ctrl+f|ctrl+s|alt+tab|win+e"}
+{"type":"press","key":"enter|tab|esc|space|backspace|up|down|left|right|home|end"}
+{"type":"hotkey","text":"ctrl+c|ctrl+a|ctrl+f|ctrl+s|alt+tab|win+e"}
 {"type":"scroll","amount":integer from -8 to 8, not zero}
 {"type":"wait","seconds":number from 0 to 3}
 {"type":"finish"}
