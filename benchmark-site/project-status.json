@@ -7,10 +7,10 @@
       "id": "lazy-6",
       "name": "LAZY 6.0 — Autonomous Assistant",
       "category": "Core development",
-      "percent": 40,
+      "percent": 42,
       "status": "active",
-      "status_label": "Prototype and automated tests",
-      "summary": "The separate 6.0 development branch contains the voice, vision and bounded desktop-action prototype. It is not a production release.",
+      "status_label": "Prototype with passing Windows CI",
+      "summary": "The separate 6.0 branch contains the voice, vision and bounded desktop-action prototype. The latest Windows CI passes, including coordinate scaling tests for click, move and drag. It is not a production release.",
       "branch": "development/lazy-6.0-autonomous-assistant",
       "link": "https://github.com/BradleyGother/LAYZ/tree/development/lazy-6.0-autonomous-assistant/lazy/v6.0",
       "milestones": [
@@ -30,10 +30,10 @@
         },
         {
           "name": "Automated tests and Windows CI",
-          "percent": 67,
+          "percent": 80,
           "weight": 15,
           "state": "active",
-          "evidence": "Test suite and Windows workflow exist; latest recorded branch run passed. Further coverage remains."
+          "evidence": "Latest Windows GitHub Actions run passed Python compilation and all unit/API tests; high-DPI click, move and drag coordinate scaling is now covered. Further coverage remains."
         },
         {
           "name": "Real Windows PC and Ollama acceptance tests",
@@ -57,17 +57,17 @@
           "evidence": "No production release; LAZY 5.4.1 remains unchanged."
         }
       ],
-      "next": "Run and review the full test suite, then complete real-PC acceptance testing and improve stop responsiveness.",
+      "next": "Expand safety and stop-response tests, then complete real-PC acceptance testing with the user's Windows PC and local Ollama.",
       "updated": "2026-12-29"
     },
     {
       "id": "upgrade-track",
       "name": "Software Upgrade Comparison",
       "category": "Isolated compatibility testing",
-      "percent": 15,
+      "percent": 27,
       "status": "active",
-      "status_label": "Candidate test harness prepared",
-      "summary": "A separate branch contains isolated Python and Ollama candidate profiles plus a benchmark runner. No production software has been upgraded.",
+      "status_label": "Official candidates verified; Windows CI running",
+      "summary": "Official Python 3.14.11/3.15.3 releases, Ollama 0.40.26 Windows x64 archive and SHA-256, and Qwen3.5 model tags have been verified. Isolated Windows dependency/API tests are running; no production software has been upgraded.",
       "branch": "testing/lazy-6.0-upgrade-candidates",
       "link": "https://github.com/BradleyGother/LAYZ/tree/testing/lazy-6.0-upgrade-candidates/lazy/v6.0-upgrade-candidates",
       "milestones": [
@@ -80,10 +80,10 @@
         },
         {
           "name": "Verify candidate release assets, model tags and Windows compatibility",
-          "percent": 0,
+          "percent": 60,
           "weight": 20,
-          "state": "pending",
-          "evidence": "Exact candidates still require independent verification."
+          "state": "active",
+          "evidence": "Official Python release pages, Ollama v0.40.26 Windows x64 asset and SHA-256, and Ollama Qwen3.5:4b tag are verified. Windows dependency and LAZY test matrix is in progress."
         },
         {
           "name": "Run Python dependency and application tests",
@@ -107,7 +107,7 @@
           "evidence": "No upgrade is approved or published."
         }
       ],
-      "next": "Verify the candidate releases and model tags, then run the isolated test matrix and same-hardware benchmarks.",
+      "next": "Complete the Python 3.14.11/3.15.3 Windows CI matrix, then run same-machine Ollama/model comparisons and review GPU allocation.",
       "updated": "2026-12-29"
     },
     {
