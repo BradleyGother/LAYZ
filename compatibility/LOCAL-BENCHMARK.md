@@ -4,35 +4,35 @@ The original `benchmark.py` records the CPU-only and automatic baseline. It inve
 
 ## Separate GPU tests
 
-Use `run_gpu_benchmark_windows.bat` to diagnose and benchmark each Vulkan device separately. This is the next step when the original CPU-only and automatic tests both report 100% CPU.
+Use \`run_gpu_benchmark_windows.bat\` to test the AMD Radeon and Intel UHD graphics adapters independently. The launcher offers three choices: AMD only, Intel only, or both in separate isolated runs.
 
-The GPU diagnostic:
+The updated GPU diagnostic uses explicit Ollama backend selection, not just a device visibility variable:
 
-- Locates the installed Ollama executable and its bundled Vulkan backend without replacing it.
-- Runs the bundled `llama-server.exe --list-devices` to enumerate Vulkan devices. It records the exact listing, so device numbering can be mapped to the hardware names.
-- Enables Ollama's integrated-GPU discovery setting and requests one Vulkan device index at a time using `GGML_VK_VISIBLE_DEVICES`.
-- Starts a temporary Ollama server on a free localhost port for each device. It uses the already-installed model directory and tests the configured text and vision models independently.
-- Records the temporary server logs, selected device, `ollama ps` output, text/vision timings, and any errors.
-- Writes a JSON report plus one Ollama log per device under `compatibility/benchmark-results/`.
+- **AMD ROCm:** tests the installed \`rocm_v7_1\` backend by itself, with Vulkan disabled for that run. This captures errors such as a missing ROCm Tensile library.
+- **AMD Vulkan:** tests only the AMD adapter exposed by Vulkan, using \`OLLAMA_LLM_LIBRARY=vulkan\` and the AMD Vulkan device index.
+- **Intel Vulkan:** tests only the Intel UHD 730 adapter exposed by Vulkan, using \`OLLAMA_LLM_LIBRARY=vulkan\`, \`OLLAMA_IGPU_ENABLE=1\`, and the Intel Vulkan device index.
+- The Vulkan indexes are discovered from the actual Ollama device listing; the script does not assume Windows adapter order or hard-code AMD as index 0 and Intel as index 1.
+- Each backend test starts a temporary Ollama server on its own localhost port, runs the existing text and vision models, captures \`ollama ps\` and debug logs, then terminates that temporary server before the next test.
+- Separate JSON reports and log files are saved under \`compatibility/benchmark-results/\`. Filenames identify the selected GPU/backend.
 
-The script does not install or update Ollama, Python, drivers, packages or models; does not change persistent Windows environment variables; does not edit LAZY configuration; does not stop the normal Ollama server; and does not upload any data. Temporary test servers are terminated when each device test finishes. The existing Ollama model store is reused so no model download is required.
+The diagnostic checks the actual \`inference compute\` log evidence for the expected backend and adapter, in addition to the \`ollama ps\` GPU allocation report. A completed response alone is not treated as proof that the requested GPU was used. Each test is classified as PASS, INCONCLUSIVE or FAIL.
 
 ### Before running the GPU test
 
-1. Confirm `qwen2.5:3b` and `qwen2.5vl:3b` are already installed.
+1. Confirm \`qwen2.5:3b\` and \`qwen2.5vl:3b\` are already installed.
 2. Close LAZY and other GPU-heavy applications.
-3. If you have just run `benchmark.py`, allow its models to unload (or wait several minutes) before starting isolated GPU tests, to avoid VRAM contention.
+3. Allow any previous Ollama model sessions to unload before starting the isolated tests.
 4. Keep the PC on the same Windows power mode used for the baseline.
-5. Double-click `run_gpu_benchmark_windows.bat`.
+5. Double-click \`run_gpu_benchmark_windows.bat\` and choose AMD or Intel. You can run them separately and upload each report/log set before proceeding to the other adapter.
 
-The GPU diagnostic expects the standard Windows Ollama installation layout, including `lib/ollama/llama-server.exe` and `lib/ollama/vulkan/ggml-vulkan.dll`. If those files are absent, it records that and stops rather than changing or downloading anything. It also requires the model directory used by the existing Ollama installation to be available.
+The script expects the standard Windows Ollama installation layout. It does not install or update Ollama, Python, drivers, packages or models; does not change persistent Windows environment variables; does not edit LAZY configuration; does not stop the normal Ollama server; and does not upload data. It reuses the existing Ollama model store.
 
 ### How to interpret results
 
-- A device is only considered successfully tested when the isolated server starts, the inference requests complete, and the server's `ollama ps` / debug logs show actual GPU allocation. Merely setting a device-selection variable is not proof of acceleration.
-- The device list's Vulkan index is not assumed to match Windows adapter order. Always use the exact device label in the diagnostic output.
-- If a device is absent from `--list-devices`, the report and logs help distinguish a missing backend, driver/device enumeration failure, or unsupported adapter.
-- If a test runs but `ollama ps` reports CPU, the device was not actually used. If it reports a CPU/GPU split, record that as partial offload rather than full GPU acceleration.
+- **PASS:** the test completed and its Ollama debug log identifies the expected backend and exact adapter, while \`ollama ps\` reports GPU allocation.
+- **INCONCLUSIVE:** inference completed, but the log and allocation evidence did not prove that the requested adapter was used.
+- **FAIL:** the isolated server or inference test failed. The per-test log should contain the underlying error.
+- AMD ROCm and AMD Vulkan are separate tests. A ROCm failure does not automatically mean AMD Vulkan is unusable.
 - The diagnostic is an inference benchmark, not a synthetic GPU stress test. It tests text and vision inference, not microphone capture, Vosk, TTS or browser shutdown.
 
 ## One-click package updater
