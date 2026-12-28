@@ -7,6 +7,7 @@ LAZY 6.0 is a local-first Windows assistant prototype. It accepts offline voice 
 ## Current prototype
 
 - Offline push-to-talk voice recognition through Vosk; recognised tasks are started after dictation is finished.
+- Spoken task completion/status feedback through the Windows speech engine, with a Voice replies toggle.
 - Local screen capture and Qwen vision planning through Ollama.
 - Mouse clicks, typing, a limited keyboard/shortcut set, scrolling, short waits and a small approved application launch list.
 - Observe → plan one action → act → capture again, up to 18 actions per task.
