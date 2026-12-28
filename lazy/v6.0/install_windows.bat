@@ -9,7 +9,9 @@ python -m pip install --upgrade pip
 if errorlevel 1 goto failed
 pip install -r requirements.txt
 if errorlevel 1 goto failed
-echo LAZY 6.0 development dependencies installed.
+python download_voice_model.py
+if errorlevel 1 goto failed
+echo LAZY 6.0 development dependencies and offline voice model installed.
 echo Ensure Ollama is running with qwen2.5vl:3b before starting.
 pause
 exit /b 0
