@@ -40,23 +40,27 @@ def test_start_prevents_concurrent_tasks(monkeypatch):
     with pytest.raises(RuntimeError): controller.start("Open Notepad")
 
 
-def test_click_coordinates_scale_to_native_display():
-    action = agent_runtime.scale_click_action(
-        {"type": "click", "x": 500, "y": 300},
-        {"width": 2880, "height": 1800},
-    )
-    assert (action["x"], action["y"]) == (1000, 600)
+@pytest.mark.parametrize("kind,coordinates,expected", [
+    ("click", {"x": 500, "y": 300}, {"x": 1000, "y": 600}),
+    ("move", {"x": 500, "y": 300}, {"x": 1000, "y": 600}),
+    ("drag", {"x1": 100, "y1": 200, "x2": 500, "y2": 600},
+     {"x1": 200, "y1": 400, "x2": 1000, "y2": 1200}),
+])
+def test_pointer_coordinates_scale_to_native_display(kind, coordinates, expected):
+    action = agent_runtime.scale_action({"type": kind, **coordinates},
+                                        {"width": 2880, "height": 1800})
+    assert {key: action[key] for key in expected} == expected
 
-def test_click_coordinates_keep_native_scale_on_standard_display():
-    action = agent_runtime.scale_click_action(
-        {"type": "click", "x": 500, "y": 300},
+def test_pointer_coordinates_keep_native_scale_on_standard_display():
+    action = agent_runtime.scale_action(
+        {"type": "move", "x": 500, "y": 300},
         {"width": 1280, "height": 720},
     )
     assert (action["x"], action["y"]) == (500, 300)
 
-def test_non_click_action_is_not_scaled():
+def test_non_pointer_action_is_not_scaled():
     action = {"type": "type", "text": "hello"}
-    assert agent_runtime.scale_click_action(action, {"width": 2880, "height": 1800}) is action
+    assert agent_runtime.scale_action(action, {"width": 2880, "height": 1800}) is action
 
 def test_agent_run_executes_validated_action_then_finishes(monkeypatch):
     monkeypatch.setattr(agent_runtime, "capture_screen", lambda: "fake-image")
