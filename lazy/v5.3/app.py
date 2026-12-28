@@ -162,7 +162,7 @@ HTML_PAGE = r"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LAZY Desktop Assistant 5.3</title>
+<title>LAZY Desktop Assistant 5.3.1</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,sans-serif;background:#0d1118;color:#edf2f9}
 *{box-sizing:border-box}body{margin:0;padding:18px}header{max-width:1400px;margin:0 auto 16px}
@@ -183,7 +183,7 @@ textarea{min-height:85px;resize:vertical}.line{display:flex;gap:8px}.line input{
 @media(max-width:850px){.layout{grid-template-columns:1fr}body{padding:10px}}
 </style></head>
 <body>
-<header><h1>LAZY Desktop Assistant <span class="muted">5.3</span></h1>
+<header><h1>LAZY Desktop Assistant <span class="muted">5.3.1</span></h1>
 <p>Your local AI assistant. Screen preview is off until you start it.</p></header>
 <div class="layout">
 <section class="panel">
@@ -215,6 +215,11 @@ textarea{min-height:85px;resize:vertical}.line{display:flex;gap:8px}.line input{
 <h2>Talk to LAZY</h2>
 <div id="chat" aria-live="polite"><div class="bubble assistant">Hi! I can chat, show your screen when you enable preview, and help with basic desktop tasks.</div></div>
 <div class="line"><input id="message" placeholder="Ask LAZY something…"><button id="send">Send</button></div>
+<div class="actions">
+<button id="voiceInput" class="secondary">🎙 Start voice input</button>
+<button id="voiceOutput" class="secondary">🔊 Voice replies: on</button>
+</div>
+<p id="voiceStatus" class="muted">Voice input uses your browser's speech recognition. Allow microphone access when prompted.</p>
 <h2 style="margin-top:22px">Ask about your screen</h2>
 <textarea id="screenQuestion" placeholder="For example: What application is open?"></textarea>
 <div class="actions"><button id="askScreen">Capture and analyse screen</button></div>
@@ -268,7 +273,50 @@ $('typeButton').onclick=async()=>{
 $('scrollUp').onclick=()=>api('/api/desktop/scroll',{amount:5}).then(()=>status('Scrolled up')).catch(e=>status(e.message));
 $('scrollDown').onclick=()=>api('/api/desktop/scroll',{amount:-5}).then(()=>status('Scrolled down')).catch(e=>status(e.message));
 const chatHistory=[];
-function bubble(text,role){const n=document.createElement('div');n.className='bubble '+role;n.textContent=text;$('chat').appendChild(n);$('chat').scrollTop=$('chat').scrollHeight}
+let speakReplies=true, recognition=null, listening=false;
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+function speak(text){
+ if(!speakReplies||!('speechSynthesis' in window))return;
+ window.speechSynthesis.cancel();
+ const utterance=new SpeechSynthesisUtterance(text);
+ utterance.lang='en-ZA';
+ window.speechSynthesis.speak(utterance);
+}
+function bubble(text,role){
+ const n=document.createElement('div');n.className='bubble '+role;n.textContent=text;
+ $('chat').appendChild(n);$('chat').scrollTop=$('chat').scrollHeight;
+ if(role==='assistant')speak(text);
+}
+function stopListening(){
+ if(recognition&&listening){recognition.stop();}
+ listening=false;
+ $('voiceInput').textContent='🎙 Start voice input';
+}
+if(SpeechRecognition){
+ recognition=new SpeechRecognition();
+ recognition.lang='en-ZA';
+ recognition.continuous=false;
+ recognition.interimResults=true;
+ recognition.onstart=()=>{listening=true;$('voiceInput').textContent='⏹ Stop listening';$('voiceStatus').textContent='Listening… speak now.'};
+ recognition.onresult=event=>{
+  let finalText='';
+  for(let i=event.resultIndex;i<event.results.length;i++){
+   if(event.results[i].isFinal)finalText+=event.results[i][0].transcript;
+  }
+  if(finalText){$('message').value=finalText.trim();$('voiceStatus').textContent='Recognised: '+finalText.trim();sendChat();}
+ };
+ recognition.onerror=event=>{$('voiceStatus').textContent='Microphone error: '+event.error+'. Check browser microphone permission.';stopListening()};
+ recognition.onend=()=>{listening=false;$('voiceInput').textContent='🎙 Start voice input'};
+ $('voiceInput').onclick=()=>{if(listening){stopListening();return}try{recognition.start()}catch(e){$('voiceStatus').textContent='Could not start microphone: '+e.message}};
+}else{
+ $('voiceInput').disabled=true;
+ $('voiceStatus').textContent='Voice input is not supported in this browser. Try the latest Google Chrome or Microsoft Edge.';
+}
+$('voiceOutput').onclick=()=>{
+ speakReplies=!speakReplies;
+ $('voiceOutput').textContent=speakReplies?'🔊 Voice replies: on':'🔇 Voice replies: off';
+ if(!speakReplies&&'speechSynthesis' in window)window.speechSynthesis.cancel();
+};
 async function sendChat(){
  const message=$('message').value.trim();if(!message)return;
  bubble(message,'user');$('message').value='';$('send').disabled=true;
