@@ -49,6 +49,7 @@ def test_pass_requires_expected_backend_device_and_gpu_allocation():
         "backend": "Vulkan",
         "expected_device": "Intel(R) UHD Graphics 730",
         "text": {},
+        "vision": {},
         "ollama_ps": {"stdout": "qwen2.5:3b  2.2 GB  100% GPU"},
     }
     log = 'time=... level=INFO msg="inference compute" library=Vulkan description="Intel(R) UHD Graphics 730"'
@@ -77,3 +78,13 @@ def test_wrong_gpu_is_not_reported_as_pass():
 def test_amd_rocm_remains_testable_without_vulkan_devices():
     plan = gpu.build_test_plan("amd", [], True)
     assert [x["key"] for x in plan] == ["AMD_ROCm"]
+
+def test_text_only_success_cannot_pass_full_gpu_benchmark():
+    result = {
+        "backend": "Vulkan",
+        "expected_device": "Intel(R) UHD Graphics 730",
+        "text": {},
+        "ollama_ps": {"stdout": "qwen2.5:3b  2.2 GB  100% GPU"},
+    }
+    log = 'time=... level=INFO msg="inference compute" library=Vulkan description="Intel(R) UHD Graphics 730"'
+    assert gpu.classify_test(result, log) == "INCONCLUSIVE"
