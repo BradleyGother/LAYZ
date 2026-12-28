@@ -12,7 +12,7 @@ Allowed actions:
 {"type":"click","x":integer,"y":integer,"button":"left|right|middle"}\n{"type":"move","x":integer,"y":integer}\n{"type":"drag","x1":integer,"y1":integer,"x2":integer,"y2":integer}
 {"type":"type","text":"up to 500 ASCII characters"}
 {"type":"press","key":"enter|tab|esc|space|backspace|up|down|left|right|home|end"}
-{"type":"hotkey","text":"ctrl+c|ctrl+a|ctrl+f|ctrl+s|alt+tab|win+e"}
+{"type":"hotkey","text":"ctrl+c|ctrl+a|ctrl+f|alt+tab|win+e"}
 {"type":"scroll","amount":integer from -8 to 8, not zero}
 {"type":"wait","seconds":number from 0 to 3}
 {"type":"finish"}
