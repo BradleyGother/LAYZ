@@ -37,4 +37,5 @@ jobs:
           python -c "import fastapi, uvicorn, httpx, dotenv, pydantic, pyautogui, PIL, pytest, sounddevice, vosk, pyttsx3; print('All required imports succeeded')"
 
       - name: Run existing LAZY unit tests
-        run: python -m pytest lazy/v5.4/tests -q
+        working-directory: lazy/v5.4
+        run: python -m pytest tests -q
