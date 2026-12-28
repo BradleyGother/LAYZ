@@ -21,6 +21,7 @@ class VoiceEngine:
         self._thread = None
         self._lock = threading.Lock()
         self._speaking_lock = threading.Lock()
+        self._discard_result = False
 
     def status(self):
         with self._lock:
@@ -36,6 +37,7 @@ class VoiceEngine:
         if not MODEL_PATH.exists():
             raise RuntimeError(f"Vosk speech model is missing: {MODEL_PATH}. Run install_windows.bat again.")
         self._stop.clear()
+        self._discard_result = False
         self._set("listening", "Listening through your microphone…", "")
         self._thread = threading.Thread(target=self._listen_worker, daemon=True)
         self._thread.start()
@@ -53,6 +55,16 @@ class VoiceEngine:
         elif self.status()["state"] == "listening":
             self._set("ready", "Listening stopped. No speech was recognised.")
         return {"status": "stopped", **self.status()}
+
+    def cancel_listening(self):
+        """Stop capture and discard any partial transcript."""
+        self._discard_result = True
+        self._stop.set()
+        worker = self._thread
+        if worker and worker.is_alive() and worker is not threading.current_thread():
+            worker.join(timeout=4.0)
+        self._set("ready", "Dictation cancelled.")
+        return {"status": "cancelled", **self.status()}
 
     def _listen_worker(self):
         try:
@@ -103,7 +115,9 @@ class VoiceEngine:
                     segments.append(final_phrase)
 
             transcript = " ".join(segments).strip()
-            if transcript:
+            if self._discard_result:
+                self._set("ready", "Dictation cancelled.")
+            elif transcript:
                 self._set("recognized", "Speech recognised — review or edit before sending.", transcript)
             else:
                 self._set("ready", "No speech detected. Press the microphone and try again.")
