@@ -39,7 +39,7 @@ The script expects the standard Windows Ollama installation layout. It does not 
 
 Keep the benchmark folder in place after extracting it once. To update the benchmark scripts later, close any running benchmark and double-click `update_benchmark_package.bat` in this folder.
 
-The updater retrieves the latest approved files from the `testing/5.5-compatibility-python314-ollama-qwen-vosk` branch. It resolves a single branch commit, downloads files from that immutable commit, and verifies each file against the GitHub Git-blob SHA-1 before installing anything. It validates both Python scripts with `py -3 -m py_compile` and checks both launchers before replacing the package.
+The updater retrieves the latest approved files from the `main` branch. It resolves a single branch commit, downloads files from that immutable commit, and verifies each file against the GitHub Git-blob SHA-1 before installing anything. It validates both Python scripts with `py -3 -m py_compile` and checks both launchers before replacing the package.
 
 Before replacement it backs up the existing benchmark scripts, launchers and documentation to `.benchmark_update/backups/<timestamp>/`. Files are staged first and replaced individually; if an installation step fails, already-replaced files are restored from the backup. The updater itself is a small bootstrap launcher which fetches and verifies the current PowerShell updater script each time it runs.
 
