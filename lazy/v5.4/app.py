@@ -334,7 +334,7 @@ async function updateVoiceStatus(){
 $('voiceInput').onclick=async()=>{
  try{
   if(listening){await api('/api/voice/stop',{});listening=false;}
-  else {await api('/api/voice/start',{});listening=true;}
+  else {lastTranscript='';await api('/api/voice/start',{});listening=true;}
   await updateVoiceStatus();
  }catch(e){$('voiceStatus').textContent=e.message;}
 };
