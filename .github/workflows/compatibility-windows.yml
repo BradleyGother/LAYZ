@@ -46,7 +46,6 @@ jobs:
     timeout-minutes: 90
     env:
       OLLAMA_HOST: 127.0.0.1:11434
-      OLLAMA_MODELS: ${{ runner.temp }}\ollama-models
       OLLAMA_KEEP_ALIVE: "0"
     steps:
       - name: Check out candidate branch
