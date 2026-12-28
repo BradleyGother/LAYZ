@@ -22,6 +22,7 @@ class VoiceEngine:
         self._lock = threading.Lock()
         self._speaking_lock = threading.Lock()
         self._discard_result = False
+        self._speech_engine = None
 
     def status(self):
         with self._lock:
@@ -65,6 +66,20 @@ class VoiceEngine:
             worker.join(timeout=4.0)
         self._set("ready", "Dictation cancelled.")
         return {"status": "cancelled", **self.status()}
+
+    def stop_speaking(self):
+        """Ask an active Windows speech engine to stop speaking immediately."""
+        engine = self._speech_engine
+        if engine is not None:
+            try:
+                engine.stop()
+            except Exception:
+                pass
+
+    def shutdown(self):
+        """Stop microphone capture and any active text-to-speech playback."""
+        self.cancel_listening()
+        self.stop_speaking()
 
     def _listen_worker(self):
         try:
@@ -129,10 +144,13 @@ class VoiceEngine:
             import pyttsx3
             with self._speaking_lock:
                 engine = pyttsx3.init()
+                self._speech_engine = engine
                 engine.setProperty("rate", 178)
                 engine.setProperty("volume", 1.0)
                 engine.say(text)
                 engine.runAndWait()
                 engine.stop()
+                self._speech_engine = None
         except Exception as exc:
+            self._speech_engine = None
             raise RuntimeError(f"Windows text-to-speech failed: {exc}") from exc
