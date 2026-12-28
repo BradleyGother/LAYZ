@@ -6,7 +6,7 @@ Set-StrictMode -Version Latest
 
 $Owner = 'BradleyGother'
 $Repo = 'LAYZ'
-$Branch = 'testing/5.5-compatibility-python314-ollama-qwen-vosk'
+$Branch = 'main'
 $ApiRoot = "https://api.github.com/repos/$Owner/$Repo"
 $RawRoot = "https://raw.githubusercontent.com/$Owner/$Repo"
 $PackageFiles = @(
@@ -32,7 +32,7 @@ function Get-GitBlobSha1([byte[]] $Bytes) {
 }
 
 function Get-VerifiedFile([string] $Path, [string] $CommitSha, [hashtable] $TreeFiles, [string] $Destination) {
-    if (-not $TreeFiles.ContainsKey($Path)) { throw "The approved testing branch does not contain $Path." }
+    if (-not $TreeFiles.ContainsKey($Path)) { throw "The approved main branch does not contain $Path." }
     $ExpectedSha = [string]$TreeFiles[$Path].sha
     $Url = "$RawRoot/$CommitSha/$Path"
     Invoke-WebRequest -Uri $Url -OutFile $Destination -UseBasicParsing
@@ -55,13 +55,13 @@ $Success = $false
 try {
     Write-Host ''
     Write-Host 'LAZY benchmark package updater' -ForegroundColor Cyan
-    Write-Host 'Checking the latest approved testing-branch files...'
+    Write-Host 'Checking the latest approved main-branch files...'
     New-Item -ItemType Directory -Force -Path $StageRoot | Out-Null
 
     $Headers = @{ 'User-Agent' = 'LAZY-Benchmark-Updater'; 'Accept' = 'application/vnd.github+json' }
     $Branches = Invoke-RestMethod -Uri "$ApiRoot/branches?per_page=100" -Headers $Headers
     $BranchInfo = $Branches | Where-Object { $_.name -eq $Branch } | Select-Object -First 1
-    if (-not $BranchInfo) { throw "Testing branch '$Branch' was not found on GitHub." }
+    if (-not $BranchInfo) { throw "Main branch '$Branch' was not found on GitHub." }
 
     $CommitSha = [string]$BranchInfo.commit.sha
     $TreeSha = [string]$BranchInfo.commit.commit.tree.sha
