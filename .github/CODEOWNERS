@@ -4,3 +4,4 @@
 # "Require review from Code Owners" for the main branch in GitHub rulesets.
 
 * @BradleyGother
+/.github/CODEOWNERS @BradleyGother
