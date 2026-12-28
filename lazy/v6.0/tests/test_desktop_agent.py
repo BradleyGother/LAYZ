@@ -70,3 +70,7 @@ def test_launch_search_normalizes_spacing_for_approved_name(monkeypatch):
 def test_hotkey_rejects_save_shortcut_pending_confirmation_flow():
     with pytest.raises(ValueError):
         desktop_agent.execute_action({"type":"hotkey","text":"ctrl+s"})
+
+def test_action_rejects_fields_not_valid_for_its_action_type():
+    with pytest.raises(ValueError):
+        desktop_agent.execute_action({"type":"type","text":"hello","x":100,"y":100})
