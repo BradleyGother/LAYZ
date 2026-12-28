@@ -11,6 +11,9 @@ A Windows ZIP package is built and published through GitHub Actions:
 
 The ZIP contains the LAZY application source, dependency list, example settings, and Windows install/run scripts. Python, Ollama, and the AI models are separate prerequisites; the installer installs Python packages and the offline voice model.
 
+## Supporting applications and offline packages
+The separate [LAZY Supporting Applications repository](https://github.com/BradleyGother/LAZY-Supporting-Applications) will catalogue and distribute approved Windows support installers, offline model packages, checksums, and the separate online/offline installer assets. Supporting-software versions are not upgraded until compatibility with LAZY's pinned dependencies, models, Windows requirements, and install/update scripts has been checked and approved. Large binaries will be hosted as versioned GitHub Release assets rather than added to normal Git history.
+
 ## Direct source-file download
 - [Download LAZY 5.4.1 app.py](https://raw.githubusercontent.com/BradleyGother/LAYZ/main/lazy/v5.4/app.py)
 - [View app.py on GitHub](https://github.com/BradleyGother/LAYZ/blob/main/lazy/v5.4/app.py)
