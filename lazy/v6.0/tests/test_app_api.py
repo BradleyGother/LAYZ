@@ -46,6 +46,8 @@ def test_voice_stop_phrase_stops_agent(monkeypatch):
     class FakeVoice:
         def stop(self,cancel=False):
             return {"state":"recognized","transcript":"stop task"}
+        def shutdown(self):
+            pass
     class FakeAgent:
         def __init__(self): self.called=False
         def stop(self):
