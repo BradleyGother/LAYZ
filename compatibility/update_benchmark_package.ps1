@@ -46,7 +46,7 @@ function Get-VerifiedFile([string] $Path, [string] $CommitSha, [hashtable] $Tree
 $PackageRoot = (Resolve-Path -LiteralPath $InstallRoot).Path
 $StageRoot = Join-Path $env:TEMP ("LAZY_Benchmark_Update_" + [Guid]::NewGuid().ToString('N'))
 $Stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
-$BackupRoot = Join-Path $ScriptRoot ".benchmark_update\backups\$Stamp"
+$BackupRoot = Join-Path $PackageRoot ".benchmark_update\backups\$Stamp"
 $Originals = @{}
 $Installed = New-Object System.Collections.Generic.List[string]
 $Success = $false
@@ -100,7 +100,7 @@ try {
     New-Item -ItemType Directory -Force -Path $BackupRoot | Out-Null
 
     foreach ($RelativePath in $PackageFiles) {
-        $TargetPath = Join-Path $PackageRoot [IO.Path]::GetFileName($RelativePath)
+        $TargetPath = Join-Path $PackageRoot ([IO.Path]::GetFileName($RelativePath))
         $TargetDirectory = Split-Path -Parent $TargetPath
         New-Item -ItemType Directory -Force -Path $TargetDirectory | Out-Null
 
