@@ -86,7 +86,7 @@ class AgentController:
                 plan=self._plan(screenshot)
                 if self._stop.is_set(): break
                 action=plan["action"]
-                if action.get("type")=="click":
+                if action.get("type") in {"click","move","drag"}:
                     action=scale_action(action,screen_size())
                 if action.get("type")=="finish":
                     with self._lock: self._last_reason=plan["reason"]; self._state="completed"
