@@ -41,3 +41,23 @@ jobs:
       - name: Run LAZY 6.0 unit and API tests
         working-directory: lazy/v6.0
         run: python -m pytest tests -q
+
+  baseline-pinned-python314:
+    name: Existing LAZY 6.0 dependency pins on Python 3.14.11
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14.11"
+          architecture: x64
+          cache: pip
+          cache-dependency-path: lazy/v6.0/requirements.txt
+      - name: Install the unmodified LAZY 6.0 dependency constraints
+        run: python -m pip install -r lazy/v6.0/requirements.txt
+      - name: Compile LAZY 6.0 modules
+        run: python -m compileall -q lazy/v6.0
+      - name: Run LAZY 6.0 unit and API tests
+        working-directory: lazy/v6.0
+        run: python -m pytest tests -q
