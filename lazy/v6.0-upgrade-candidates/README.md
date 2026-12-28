@@ -20,6 +20,10 @@ Python 3.15.3 is the newest stable Python maintenance release identified for thi
 
 Ollama 0.40.26 is pinned to the official [Windows x64 standalone ZIP](https://github.com/ollama/ollama/releases/download/v0.40.26/ollama-windows-amd64.zip), SHA-256 `29af00634c3e9122d0c48bc4973b96b5a1fd62ce359b0a25043c36c522bfc891`, verified against the official GitHub release metadata. It is isolated on port 11435 and uses a separate model store. The old installed Ollama server remains on its normal port.
 
+### GPU backend compatibility gate
+
+The target PC uses Windows 11 with an AMD Radeon RX 9060 XT and Intel UHD 730. Ollama's current official GPU support page lists the RX 9060 XT for Linux ROCm, but does **not** list it under Windows ROCm support. Windows Vulkan is the supported fallback and is enabled by default. Therefore this candidate track uses the standard Windows x64 Ollama archive and tests Vulkan selection; it deliberately does not install the Windows ROCm package or change AMD drivers. The user's existing Vulkan benchmark already demonstrated successful AMD GPU inference. Revisit ROCm only if Ollama's official Windows support list adds the RX 9060 XT and a separate compatibility review confirms the driver requirements.
+
 Qwen3.5 is a unified text-and-vision model family. The 4B tag is the primary candidate for this PC. The 9B tag is an optional higher-quality / higher-memory test. Qwen4 35B is deliberately not in the test matrix: its listed 37 GB model size is beyond this PC's 16 GB VRAM and 24 GB system RAM, so it is not a sensible local candidate without a different memory/offload plan.
 
 ## Test steps
