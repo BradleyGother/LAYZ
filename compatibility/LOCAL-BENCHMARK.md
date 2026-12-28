@@ -54,3 +54,8 @@ This updater follows the compatibility-testing branch only. It does not publish 
 ## Comparison protocol
 
 Keep the original JSON report as the CPU/automatic baseline. Keep model tags, prompts, run count, Windows power mode and background applications consistent. Test each physical GPU independently before evaluating a supporting-software upgrade. Do not replace production software or models solely because a benchmark result looks faster; follow the LAZY compatibility approval gate.
+
+
+## Public benchmark registry and community submissions
+
+After running a benchmark, keep the original JSON report privately and prepare a sanitized record for the [LAZY community benchmark registry](../benchmark-results/README.md). Follow the [contribution guide](../benchmark-results/CONTRIBUTING.md). Do not upload raw reports or logs without checking for Windows usernames, personal paths, PNP device IDs, serial numbers, or other identifying information. Automated validation checks structure and privacy fields; a maintainer must review device/backend evidence before a result is marked verified.
