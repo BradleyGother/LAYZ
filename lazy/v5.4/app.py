@@ -26,6 +26,19 @@ MAX_HISTORY = max(1, int(os.getenv("MAX_HISTORY", "20")))
 
 app = FastAPI(title="LAZY Desktop Assistant", version="5.4.1")
 voice = VoiceEngine()
+_uvicorn_server = None
+
+
+def register_server(server) -> None:
+    """Register the Uvicorn server so the local UI can request graceful shutdown."""
+    global _uvicorn_server
+    _uvicorn_server = server
+
+
+def _request_server_shutdown() -> None:
+    server = _uvicorn_server
+    if server is not None:
+        server.should_exit = True
 
 
 def require_local(request: Request) -> None:
@@ -85,6 +98,21 @@ async def update_install(request: Request) -> dict:
         return result
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Could not prepare the update: {exc}") from exc
+
+
+@app.post("/api/shutdown")
+async def shutdown_app(request: Request) -> dict:
+    """Stop voice capture/playback and gracefully stop the local Uvicorn service."""
+    require_local(request)
+    voice.shutdown()
+    if _uvicorn_server is not None:
+        threading.Timer(0.35, _request_server_shutdown).start()
+    return {"status": "shutting_down", "message": "LAZY is closing."}
+
+
+@app.on_event("shutdown")
+def shutdown_voice_engine() -> None:
+    voice.shutdown()
 
 
 @app.get("/api/voice/status")
@@ -269,7 +297,7 @@ textarea{min-height:85px;resize:vertical}.line{display:flex;gap:8px}.line input{
 </style></head>
 <body>
 <header><h1>LAZY Desktop Assistant <span class="muted">5.4</span></h1>
-<p>Your local AI assistant with offline voice controls. Screen preview is off until you start it.</p><div class="actions"><button id="checkUpdates" class="secondary">Check for updates</button><button id="installUpdate" disabled>Install update &amp; restart</button><span id="updateStatus" class="muted">Updates are checked manually.</span></div></header>
+<p>Your local AI assistant with offline voice controls. Screen preview is off until you start it.</p><div class="actions"><button id="checkUpdates" class="secondary">Check for updates</button><button id="installUpdate" disabled>Install update &amp; restart</button><button id="closeLazy" class="danger">Close LAZY</button><span id="updateStatus" class="muted">Updates are checked manually.</span></div></header>
 <div class="layout">
 <section class="panel">
 <h2>Live desktop preview</h2>
@@ -473,6 +501,21 @@ $('askScreen').onclick=async()=>{
  try{const d=await api('/api/desktop/status');screenSize=d.screen;status('Desktop agent ready. Screen: '+d.screen.width+' × '+d.screen.height+'. Preview is off.')}
  catch(e){status('Desktop agent unavailable: '+e.message)}
 })();
-window.addEventListener('beforeunload',stopPreview);
+let shutdownRequested=false;
+async function closeLazy(){
+ if(shutdownRequested)return;
+ shutdownRequested=true;stopPreview();
+ $('closeLazy').disabled=true;$('closeLazy').textContent='Closing LAZY…';
+ try{await api('/api/shutdown',{});$('status').textContent='LAZY has stopped. You can close this browser tab.'}
+ catch(e){shutdownRequested=false;$('closeLazy').disabled=false;$('closeLazy').textContent='Close LAZY';status('Could not stop LAZY: '+e.message)}
+}
+$('closeLazy').onclick=closeLazy;
+window.addEventListener('beforeunload',()=>{
+ stopPreview();
+ if(!shutdownRequested){
+  shutdownRequested=true;
+  try{navigator.sendBeacon('/api/shutdown',new Blob([], {type:'application/octet-stream'}));}catch(e){}
+ }
+});
 setInterval(updateVoiceStatus,700);updateVoiceStatus();
 </script></body></html>"""

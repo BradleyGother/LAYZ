@@ -22,6 +22,8 @@ class VoiceEngine:
         self._lock = threading.Lock()
         self._speaking_lock = threading.Lock()
         self._discard_result = False
+        self._speech_engine = None
+        self._shutdown_event = threading.Event()
 
     def status(self):
         with self._lock:
@@ -32,6 +34,8 @@ class VoiceEngine:
             self._state, self._message, self._transcript = state, message, transcript
 
     def start_listening(self):
+        if self._shutdown_event.is_set():
+            raise RuntimeError("LAZY is shutting down.")
         if self._thread and self._thread.is_alive():
             return {"status": "already_listening"}
         if not MODEL_PATH.exists():
@@ -65,6 +69,21 @@ class VoiceEngine:
             worker.join(timeout=4.0)
         self._set("ready", "Dictation cancelled.")
         return {"status": "cancelled", **self.status()}
+
+    def stop_speaking(self):
+        """Ask an active Windows speech engine to stop speaking immediately."""
+        engine = self._speech_engine
+        if engine is not None:
+            try:
+                engine.stop()
+            except Exception:
+                pass
+
+    def shutdown(self):
+        """Stop microphone capture and any active text-to-speech playback."""
+        self._shutdown_event.set()
+        self.cancel_listening()
+        self.stop_speaking()
 
     def _listen_worker(self):
         try:
@@ -127,12 +146,19 @@ class VoiceEngine:
     def speak(self, text):
         try:
             import pyttsx3
+            if self._shutdown_event.is_set():
+                raise RuntimeError("LAZY is shutting down.")
             with self._speaking_lock:
+                if self._shutdown_event.is_set():
+                    raise RuntimeError("LAZY is shutting down.")
                 engine = pyttsx3.init()
+                self._speech_engine = engine
                 engine.setProperty("rate", 178)
                 engine.setProperty("volume", 1.0)
                 engine.say(text)
                 engine.runAndWait()
                 engine.stop()
+                self._speech_engine = None
         except Exception as exc:
+            self._speech_engine = None
             raise RuntimeError(f"Windows text-to-speech failed: {exc}") from exc

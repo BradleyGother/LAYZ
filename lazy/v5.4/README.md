@@ -15,6 +15,8 @@ LAZY 5.4 keeps the 5.3 local desktop preview and bounded controls, and adds an o
 4. Run \`run_windows.bat\`.
 5. Open http://127.0.0.1:8765.
 
+LAZY now stops its local server and voice activity when you close its browser tab. You can also use **Close LAZY** in the page. The Windows Command Prompt launcher exits automatically when the service stops; it no longer waits at a `pause` prompt.
+
 ## Upgrade an existing 5.4 installation once
 If LAZY 5.4 is already installed, you do not need a new ZIP or a reinstall:
 1. Stop LAZY in its black Command Prompt window with **Ctrl+C**.
@@ -34,7 +36,7 @@ This one-time setup replaces only `app.py` and adds `update_manager.py`. It make
 - Press the microphone button beside the chat message box to dictate; press it again to stop listening.
 - Vosk performs speech recognition locally and places the recognized words in the message box so you can review or edit them before pressing **Send**.
 - Typed and dictated messages use the same **Send** button.
-- LAZY speaks replies through the Windows installed speech voice using pyttsx3.
+- LAZY speaks replies through the Windows installed speech voice using pyttsx3. Closing LAZY stops active speech and microphone capture.
 - **Voice replies: on/off** controls spoken responses.
 - Voice is push-to-talk, not an always-on wake-word listener. No audio is uploaded to a cloud speech service.
 - If Windows blocks microphone access, enable microphone access for desktop apps in Windows Privacy settings.
