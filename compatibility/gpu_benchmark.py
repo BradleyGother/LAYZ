@@ -143,7 +143,7 @@ def main():
                             except subprocess.TimeoutExpired: proc.kill(); proc.wait(timeout=10)
                     try:
                         logtext=log_path.read_text(encoding="utf-8",errors="replace")
-                        result["compute_log_lines"]=[ln for ln in logtext.splitlines() if "inference compute" in ln.lower() or "vulkan" in ln.lower() or "error" in ln.lower() or "failed" in ln.lower()][-100:]
+                        result["compute_log_lines"]=[ln for ln in logtext.splitlines() if "inference compute" in ln.lower() or "vulkan" in ln.lower() or "error" in ln.lower() or "failed" in ln.lower() or "integrated" in ln.lower() or "dropping" in ln.lower()][-100:]
                     except Exception as exc: result["log_read_error"]=str(exc)
                     report["device_tests"][f"Vulkan{idx}"]=result
     out=Path(args.output_dir); out.mkdir(parents=True,exist_ok=True)
