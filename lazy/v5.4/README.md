@@ -15,6 +15,15 @@ LAZY 5.4 keeps the 5.3 local desktop preview and bounded controls, and adds an o
 4. Run \`run_windows.bat\`.
 5. Open http://127.0.0.1:8765.
 
+## Upgrade an existing 5.4 installation once
+If LAZY 5.4 is already installed, you do not need a new ZIP or a reinstall:
+1. Stop LAZY in its black Command Prompt window with **Ctrl+C**.
+2. Save `enable_updates_windows.bat` into the existing `lazy\\v5.4` folder (the same folder that contains `app.py` and `run_windows.bat`).
+3. Double-click `enable_updates_windows.bat` and follow the prompt.
+4. Double-click `run_windows.bat` to start LAZY. The **Check for updates** controls will now be in the application.
+
+This one-time setup replaces only `app.py` and adds `update_manager.py`. It makes a backup under `.lazy_update\\bootstrap_backup`. Keep `.env`, `.venv`, and `models` as they are.
+
 ## In-app updates
 - Use **Check for updates** in the LAZY window to check the official LAZY 5.4 update manifest on GitHub.
 - If an update is available, choose **Install update & restart**. LAZY downloads only explicitly allowlisted application source files, verifies their Git blob checksums, installs them after the current server exits, and restarts using `run_windows.bat`.
