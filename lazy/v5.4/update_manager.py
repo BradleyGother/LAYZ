@@ -75,7 +75,7 @@ def _download_and_stage(root: Path, data: dict[str, Any]) -> Path:
         seen.add(name)
         url = f"https://raw.githubusercontent.com/BradleyGother/LAYZ/main/lazy/v5.4/{name}"
         payload = _read_url(url)
-        blob = hashlib.sha1(f"blob {len(payload)}\\0".encode("ascii") + payload).hexdigest()
+        blob = hashlib.sha1(f"blob {len(payload)}\0".encode("ascii") + payload).hexdigest()
         if blob.lower() != digest.lower():
             raise ValueError(f"Integrity check failed for {name}; nothing was installed.")
         (stage / name).write_bytes(payload)
