@@ -44,7 +44,7 @@ def execute_action(action: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(name,str) or not name.strip() or len(name)>80:
             raise ValueError("Application search must contain 1–80 characters.")
         normalized=" ".join(name.lower().split())
-        blocked=("cmd","command prompt","powershell","terminal","windows terminal","regedit","registry editor","task manager","services","task scheduler","disk management","windows security","control panel","settings")
+        blocked=("cmd","command prompt","powershell","terminal","windows terminal","regedit","registry editor","task manager","services","task scheduler","disk management","disk cleanup","windows security","control panel","settings","device manager","event viewer","computer management","group policy","local security policy","credential manager","windows update","system configuration","system information","firewall","uninstaller","installer","package manager")
         if any(term in normalized for term in blocked):
             raise ValueError("This system or command-line application cannot be launched by the autonomous agent.")
         pyautogui.press("win")
