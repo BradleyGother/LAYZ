@@ -6,7 +6,6 @@ import json
 import os
 import subprocess
 import sys
-import tempfile
 import time
 import urllib.request
 from pathlib import Path
@@ -68,15 +67,16 @@ def _download_and_stage(root: Path, data: dict[str, Any]) -> Path:
         if not isinstance(item, dict):
             raise ValueError("An update file entry is invalid.")
         name = item.get("name")
-        digest = item.get("sha256")
+        digest = item.get("git_blob_sha")
         if name not in ALLOWED_FILES or name in seen:
             raise ValueError(f"Update file is not allowed: {name!r}")
-        if not isinstance(digest, str) or len(digest) != 64:
-            raise ValueError(f"Missing SHA-256 for {name}.")
+        if not isinstance(digest, str) or len(digest) != 40:
+            raise ValueError(f"Missing Git blob checksum for {name}.")
         seen.add(name)
         url = f"https://raw.githubusercontent.com/BradleyGother/LAYZ/main/lazy/v5.4/{name}"
         payload = _read_url(url)
-        if hashlib.sha256(payload).hexdigest().lower() != digest.lower():
+        blob = hashlib.sha1(f"blob {len(payload)}\\0".encode("ascii") + payload).hexdigest()
+        if blob.lower() != digest.lower():
             raise ValueError(f"Integrity check failed for {name}; nothing was installed.")
         (stage / name).write_bytes(payload)
     return stage
