@@ -59,3 +59,21 @@ def test_voice_stop_phrase_stops_agent(monkeypatch):
     assert response.status_code==200
     assert response.json()["transcript"]=="Stop command received."
     assert fake.called
+
+def test_voice_speak_endpoint_uses_local_voice_engine(monkeypatch):
+    class FakeVoice:
+        def __init__(self): self.spoken=[]
+        def speak(self,text): self.spoken.append(text)
+        def shutdown(self): pass
+    fake=FakeVoice()
+    monkeypatch.setattr(app,"voice",fake)
+    with TestClient(app.app) as client:
+        response=client.post("/api/voice/speak",json={"text":"Task completed."})
+    assert response.status_code==200
+    assert response.json()=={"status":"spoken"}
+    assert fake.spoken==["Task completed."]
+
+def test_voice_speak_rejects_empty_text():
+    with TestClient(app.app) as client:
+        response=client.post("/api/voice/speak",json={"text":" "})
+    assert response.status_code==422
