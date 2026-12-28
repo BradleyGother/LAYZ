@@ -113,8 +113,10 @@ try {
             $Originals[$TargetPath] = $null
         }
 
-        Copy-Item -LiteralPath $StageFiles[$RelativePath] -Destination $TargetPath -Force
+        $ReplacementPath = Join-Path $TargetDirectory ('.' + [IO.Path]::GetFileName($TargetPath) + '.' + [Guid]::NewGuid().ToString('N') + '.new')
+        Copy-Item -LiteralPath $StageFiles[$RelativePath] -Destination $ReplacementPath -Force
         $Installed.Add($TargetPath)
+        Move-Item -LiteralPath $ReplacementPath -Destination $TargetPath -Force
     }
 
     $Success = $true
@@ -153,5 +155,6 @@ finally {
     }
 }
 
-if (-not $Success) { exit 1 }
-exit 0
+if (-not $Success) { $global:LASTEXITCODE = 1; return }
+$global:LASTEXITCODE = 0
+return
