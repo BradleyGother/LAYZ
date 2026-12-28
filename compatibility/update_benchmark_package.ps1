@@ -1,6 +1,7 @@
 param([Parameter(Mandatory=$true)][string]$InstallRoot)
 
 $ErrorActionPreference = 'Stop'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 Set-StrictMode -Version Latest
 
 $Owner = 'BradleyGother'
