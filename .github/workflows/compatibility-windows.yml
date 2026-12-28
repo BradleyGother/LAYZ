@@ -36,6 +36,9 @@ jobs:
         run: |
           python -c "import fastapi, uvicorn, httpx, dotenv, pydantic, pyautogui, PIL, pytest, sounddevice, vosk, pyttsx3; print('All required imports succeeded')"
 
+      - name: Validate local benchmark script syntax
+        run: python -m py_compile compatibility/benchmark/benchmark_lazy.py
+
       - name: Run existing LAZY unit tests
         working-directory: lazy/v5.4
         run: python -m pytest tests -q
