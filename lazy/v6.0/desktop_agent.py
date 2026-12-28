@@ -43,6 +43,21 @@ def execute_action(action: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(action, dict) or set(action) - {"type", "application", "x", "y", "x1", "y1", "x2", "y2", "button", "text", "key", "amount", "seconds"}:
         raise ValueError("Action contains unsupported fields.")
     kind = action.get("type")
+    fields_by_action = {
+        "launch": {"type", "application"},
+        "launch_search": {"type", "application"},
+        "move": {"type", "x", "y"},
+        "drag": {"type", "x1", "y1", "x2", "y2"},
+        "click": {"type", "x", "y", "button"},
+        "type": {"type", "text"},
+        "press": {"type", "key"},
+        "hotkey": {"type", "text"},
+        "scroll": {"type", "amount"},
+        "wait": {"type", "seconds"},
+        "finish": {"type"},
+    }
+    if kind not in fields_by_action or set(action) - fields_by_action[kind]:
+        raise ValueError("Action contains fields that are not valid for its action type.")
     if kind == "launch":
         name = str(action.get("application", "")).strip().lower()
         command = ALLOWED_APPS.get(name)
