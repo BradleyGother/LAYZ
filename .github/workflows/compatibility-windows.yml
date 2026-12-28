@@ -2,11 +2,17 @@ name: LAZY candidate compatibility tests
 
 on:
   push:
-    branches:
-      - testing/5.5-compatibility-python314-ollama-qwen-vosk
+    branches: [main]
+    paths:
+      - "compatibility/**"
+      - "lazy/v5.4/tests/**"
+      - ".github/workflows/compatibility-windows.yml"
   pull_request:
-    branches:
-      - testing/5.5-compatibility-python314-ollama-qwen-vosk
+    branches: [main]
+    paths:
+      - "compatibility/**"
+      - "lazy/v5.4/tests/**"
+      - ".github/workflows/compatibility-windows.yml"
   workflow_dispatch:
 
 permissions:
