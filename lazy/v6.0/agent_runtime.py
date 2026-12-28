@@ -64,7 +64,7 @@ class AgentController:
             {"role":"system","content":SYSTEM_PROMPT},
             {"role":"user","content":"USER TASK: "+self._task+"\nReturn one next action based on the current screenshot. If complete, use finish.","images":[screenshot]}
         ]}
-        with httpx.Client(timeout=90.0) as client:
+        with httpx.Client(timeout=30.0) as client:
             response=client.post(self.ollama_url+"/api/chat",json=payload); response.raise_for_status()
             data=response.json()
         raw=data.get("message",{}).get("content","")
