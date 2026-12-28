@@ -7,7 +7,7 @@ on:
       - "benchmark-site/**"
       - ".github/workflows/benchmark-registry.yml"
   push:
-    branches: [main]
+    branches: [main, feature/community-benchmark-website]
     paths:
       - "benchmark-results/**"
       - "benchmark-site/**"
