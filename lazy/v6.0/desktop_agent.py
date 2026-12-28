@@ -39,6 +39,20 @@ def execute_action(action: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("Application is not on the approved launch list.")
         subprocess.Popen(command, shell=False)
         return {"status": "launched", "application": name}
+    if kind == "launch_search":
+        name=action.get("application")
+        if not isinstance(name,str) or not name.strip() or len(name)>80:
+            raise ValueError("Application search must contain 1–80 characters.")
+        normalized=" ".join(name.lower().split())
+        blocked=("cmd","command prompt","powershell","terminal","windows terminal","regedit","registry editor","task manager","services","task scheduler","disk management","windows security","control panel","settings")
+        if any(term in normalized for term in blocked):
+            raise ValueError("This system or command-line application cannot be launched by the autonomous agent.")
+        pyautogui.press("win")
+        time.sleep(0.35)
+        pyautogui.write(name,interval=0.04)
+        time.sleep(0.8)
+        pyautogui.press("enter")
+        return {"status":"search_launched","application":name}
     if kind == "click":
         x, y = action.get("x"), action.get("y")
         if type(x) is not int or type(y) is not int:
