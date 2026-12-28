@@ -18,7 +18,7 @@ This track compares the existing LAZY stack with candidate software on the same 
 
 Python 3.15.3 is the newest stable Python maintenance release identified for this test plan. Python 3.14.11 is included as a more conservative comparison point. Pillow 13 is explicitly candidate-only because the current LAZY 6.0 requirement caps Pillow below 12; Pillow's own support table lists version 13 for Python 3.14 and 3.15.
 
-Ollama 0.40.26 is pinned to the official Windows x64 standalone ZIP and SHA-256. It is isolated on port 11435 and uses a separate model store. The old installed Ollama server remains on its normal port.
+Ollama 0.40.26 is pinned to the official [Windows x64 standalone ZIP](https://github.com/ollama/ollama/releases/download/v0.40.26/ollama-windows-amd64.zip), SHA-256 `29af00634c3e9122d0c48bc4973b96b5a1fd62ce359b0a25043c36c522bfc891`, verified against the official GitHub release metadata. It is isolated on port 11435 and uses a separate model store. The old installed Ollama server remains on its normal port.
 
 Qwen3.5 is a unified text-and-vision model family. The 4B tag is the primary candidate for this PC. The 9B tag is an optional higher-quality / higher-memory test. Qwen4 35B is deliberately not in the test matrix: its listed 37 GB model size is beyond this PC's 16 GB VRAM and 24 GB system RAM, so it is not a sensible local candidate without a different memory/offload plan.
 
@@ -27,14 +27,16 @@ Qwen3.5 is a unified text-and-vision model family. The 4B tag is the primary can
 1. Keep LAZY closed, but leave the normal Ollama server running as usual.
 2. Run `start_candidate_ollama.bat`. It downloads the official portable Ollama 0.40.26 ZIP, verifies the pinned SHA-256, extracts it under `.upgrade-test\`, starts it on 127.0.0.1:11435, and creates a separate model store there.
 3. The launcher pulls the baseline Qwen 2.5 models and candidate Qwen 3.5 4B. It does not pull the optional 9B model unless explicitly selected.
-4. Run `run_comparison_windows.bat`. It benchmarks the normal installed server and the isolated candidate server with the same prompts, warm-ups, run counts, CPU-only and automatic-acceleration modes.
+4. Run `run_comparison_windows.bat`. It benchmarks (a) the normal installed server with Qwen 2.5, (b) candidate Ollama with the same Qwen 2.5 models, and (c) candidate Ollama with Qwen 3.5 4B. Each suite uses the same prompts, warm-ups, run counts, CPU-only and automatic-acceleration modes.
 5. Optionally run the 9B test from the candidate server after checking free VRAM.
 6. Upload both JSON reports and the log files for comparison.
 7. Run `stop_candidate_ollama.bat` when finished. It stops only the process started by this candidate test.
 
 ## Python compatibility checks
 
-GitHub Actions tests Windows x64 dependency installation, module imports, Python compilation and LAZY 6.0 unit/API tests separately on Python 3.14.11 and 3.15.3. The candidate requirements are not shared with the production environment. If a package lacks a compatible wheel or a test fails, that Python version is HOLD/BLOCKED until resolved.
+The isolated `lazy-6-upgrade-candidates.yml` workflow tests Windows x64 dependency installation, module imports, Python compilation and LAZY 6.0 unit/API tests separately on Python 3.14.11 and 3.15.3. The candidate requirements are not shared with the production environment. If a package lacks a compatible wheel or a test fails, that Python version is HOLD/BLOCKED until resolved.
+
+For the same checks on the user's PC, install the official [Python 3.14.11](https://www.python.org/downloads/release/python-31411/) and [Python 3.15.3](https://www.python.org/downloads/release/python-3153/) x64 runtimes side-by-side, then run `test_candidate_python_windows.bat`. It creates separate virtual environments under `.upgrade-test\\` and does not change the normal LAZY environment.
 
 ## Benchmark method
 
