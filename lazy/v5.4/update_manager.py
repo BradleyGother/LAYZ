@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import subprocess
+import shutil
 import sys
 import time
 import urllib.request
@@ -58,6 +59,8 @@ def check_for_updates(current_version: str) -> dict[str, Any]:
 
 def _download_and_stage(root: Path, data: dict[str, Any]) -> Path:
     stage = root / ".lazy_update" / "staged"
+    if stage.exists():
+        shutil.rmtree(stage)
     stage.mkdir(parents=True, exist_ok=True)
     entries = data["files"]
     if not entries:
@@ -95,7 +98,7 @@ def stage_update_and_restart(current_version: str, parent_pid: int) -> dict[str,
     # A detached helper waits for this server process to exit, then replaces only
     # the verified allowlisted source files and launches the normal run script.
     helper_code = r"""
-import os, shutil, subprocess, sys, time
+import ctypes, os, shutil, subprocess, sys, time
 pid, root, stage = int(sys.argv[1]), sys.argv[2], sys.argv[3]
 root, stage = os.path.abspath(root), os.path.abspath(stage)
 log_path = os.path.join(root, ".lazy_update", "update.log")
@@ -103,15 +106,19 @@ os.makedirs(os.path.dirname(log_path), exist_ok=True)
 def log(message):
     with open(log_path, "a", encoding="utf-8") as f:
         f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + message + "\n")
-for _ in range(120):
-    try:
-        os.kill(pid, 0)
-        time.sleep(0.5)
-    except OSError:
-        break
+kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+handle = kernel32.OpenProcess(0x00100000, False, pid)  # SYNCHRONIZE
+if handle:
+    result = kernel32.WaitForSingleObject(handle, 120000)
+    kernel32.CloseHandle(handle)
+    if result != 0:
+        log("Timed out waiting for LAZY to stop; update not applied.")
+        raise SystemExit(2)
 else:
-    log("Timed out waiting for LAZY to stop; update not applied.")
-    raise SystemExit(2)
+    # If the process has already exited, Windows reports ERROR_INVALID_PARAMETER.
+    if ctypes.get_last_error() != 87:
+        log("Could not verify that LAZY stopped; update not applied.")
+        raise SystemExit(2)
 allowed = {"app.py", "update_manager.py", "voice_engine.py", "desktop_agent.py"}
 backup = os.path.join(root, ".lazy_update", "backup")
 os.makedirs(backup, exist_ok=True)
