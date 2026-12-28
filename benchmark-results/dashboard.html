@@ -43,11 +43,11 @@ function render(){
       for(const value of values){const td=document.createElement("td");td.textContent=String(value);tr.append(td)}
       rows.append(tr);
       const value=metric.value==="speed"?d.text?.average_generation_tokens_per_second:metric.value==="latency"?d.text?.average_wall_seconds:d.vision?.average_wall_seconds;
-      if(typeof value==="number"&&d.status==="PASS")plotted.push({label:d.device+" ("+record.record_id+")",value});
+      if(typeof value==="number"&&d.status==="PASS"&&record.verification?.status==="verified")plotted.push({label:d.device+" ("+record.record_id+")",value});
     }
   }
   draw(plotted);
-  document.getElementById("status").textContent=records.length+" record(s) loaded. Only PASS device runs are plotted.";
+  document.getElementById("status").textContent=records.length+" record(s) loaded. Only VERIFIED records with PASS device runs are plotted.";
 }
 function draw(items){
   const canvas=document.getElementById("chart"),ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height;
