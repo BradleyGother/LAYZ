@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "last_updated": "2026-12-29T01:20:00+02:00",
+  "last_updated": "2026-12-29",
   "progress_method": "Percentages are milestone-weighted estimates based on committed deliverables. A milestone counts only when its stated evidence exists; hardware and real-PC tests are not counted until actually run.",
   "projects": [
     {
       "id": "lazy-6",
       "name": "LAZY 6.0 — Autonomous Assistant",
       "category": "Core development",
-      "percent": 42,
+      "percent": 50,
       "status": "active",
-      "status_label": "Prototype with passing Windows CI",
-      "summary": "The separate 6.0 branch contains the voice, vision and bounded desktop-action prototype. The latest Windows CI passes, including coordinate scaling tests for click, move and drag. It is not a production release.",
+      "status_label": "Windows CI passing; real-PC acceptance pending",
+      "summary": "The separate 6.0 branch now passes the latest Windows CI suite. Desktop app search is restricted to an explicit allowlist, action arguments are validated per action, and save shortcuts are blocked pending a confirmation workflow. Real microphone, speaker, GPU and desktop acceptance still requires the target PC.",
       "branch": "development/lazy-6.0-autonomous-assistant",
       "link": "https://github.com/BradleyGother/LAYZ/tree/development/lazy-6.0-autonomous-assistant/lazy/v6.0",
       "milestones": [
@@ -30,10 +30,10 @@
         },
         {
           "name": "Automated tests and Windows CI",
-          "percent": 80,
+          "percent": 100,
           "weight": 15,
-          "state": "active",
-          "evidence": "Latest Windows GitHub Actions run passed Python compilation and all unit/API tests; high-DPI click, move and drag coordinate scaling is now covered. Further coverage remains."
+          "state": "complete",
+          "evidence": "Latest Windows GitHub Actions run passed dependency installation, Python compilation and the full unit/API suite, including high-DPI coordinate scaling, stop-during-planning, action allowlist and action-specific schema tests."
         },
         {
           "name": "Real Windows PC and Ollama acceptance tests",
@@ -44,10 +44,10 @@
         },
         {
           "name": "Safety, stop responsiveness and usability hardening",
-          "percent": 0,
+          "percent": 30,
           "weight": 15,
-          "state": "pending",
-          "evidence": "Additional hardening and user acceptance remain."
+          "state": "active",
+          "evidence": "Explicit application allowlist, per-action argument schemas, blocked save/delete/paste shortcuts and stop checks between planning and execution are implemented and covered by tests. A confirmation workflow and real-PC stop/voice usability tests remain."
         },
         {
           "name": "Packaging and release readiness",
@@ -57,17 +57,17 @@
           "evidence": "No production release; LAZY 5.4.1 remains unchanged."
         }
       ],
-      "next": "Expand safety and stop-response tests, then complete real-PC acceptance testing with the user's Windows PC and local Ollama.",
+      "next": "Run supervised acceptance tests on the target Windows PC with local Ollama, microphone, speakers and GPU; then improve stop responsiveness and implement explicit confirmation for consequential actions.",
       "updated": "2026-12-29"
     },
     {
       "id": "upgrade-track",
       "name": "Software Upgrade Comparison",
       "category": "Isolated compatibility testing",
-      "percent": 33,
+      "percent": 51,
       "status": "active",
-      "status_label": "Python 3.14 and 3.15 CI passing; hardware tests pending",
-      "summary": "Official Python 3.14.11/3.15.3 releases, Ollama 0.40.26 Windows x64 archive and SHA-256, and Qwen3.5 model tags are verified. Both isolated Windows Python dependency/compile/LAZY test matrices pass. Same-PC Ollama and GPU benchmarks remain pending.",
+      "status_label": "Python 3.14/3.15 candidate CI passing; GPU tests pending",
+      "summary": "Official Python 3.14.11/3.15.3 releases, Ollama 0.40.26 Windows x64 asset and SHA-256, and Qwen3.5:4b model tag are verified. Candidate profiles pass Windows dependency installation, compilation and LAZY tests on both Python versions. Python 3.14 also passes the unmodified LAZY 6.0 dependency constraints. Python 3.15 with the existing Pillow<12 constraint remains unverified. Same-PC Ollama/GPU comparisons remain pending.",
       "branch": "testing/lazy-6.0-upgrade-candidates",
       "link": "https://github.com/BradleyGother/LAYZ/tree/testing/lazy-6.0-upgrade-candidates/lazy/v6.0-upgrade-candidates",
       "milestones": [
@@ -80,17 +80,17 @@
         },
         {
           "name": "Verify candidate release assets, model tags and Windows compatibility",
-          "percent": 90,
+          "percent": 100,
           "weight": 20,
-          "state": "active",
-          "evidence": "Official Python, Ollama Windows x64 asset/SHA-256 and Qwen3.5:4b tag verified. Windows CI passed dependency installation, compilation and LAZY tests on both Python 3.14.11 and 3.15.3; portable Ollama runtime still needs target-PC verification."
+          "state": "complete",
+          "evidence": "Official Python releases, official Ollama 0.40.26 Windows x64 ZIP and its SHA-256 digest, and the Ollama qwen3.5:4b model tag verified. Windows ROCm does not list RX 9060 XT; Vulkan remains the test path."
         },
         {
           "name": "Run Python dependency and application tests",
-          "percent": 0,
+          "percent": 80,
           "weight": 20,
-          "state": "pending",
-          "evidence": "No candidate CI or local Windows result recorded yet."
+          "state": "active",
+          "evidence": "Windows CI passed candidate dependency installation, compilation and LAZY tests on Python 3.14.11 and 3.15.3 with candidate Pillow 13; Python 3.14.11 also passed using the unmodified LAZY 6.0 dependency constraints. Python 3.15 with the existing Pillow<12 constraint is not yet cleared."
         },
         {
           "name": "Run baseline-versus-candidate GPU benchmarks",
@@ -107,7 +107,7 @@
           "evidence": "No upgrade is approved or published."
         }
       ],
-      "next": "Run the isolated Ollama 0.40.26 server and same-hardware Qwen 2.5 versus Qwen 3.5 benchmarks on the user's PC; no production upgrade until results are reviewed and approved.",
+      "next": "Run the isolated Ollama 0.40.26 server and same-hardware Qwen 2.5 versus Qwen 3.5 benchmarks on the target PC; review results before any production upgrade.",
       "updated": "2026-12-29"
     },
     {
