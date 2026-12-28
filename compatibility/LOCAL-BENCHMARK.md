@@ -35,6 +35,18 @@ The GPU diagnostic expects the standard Windows Ollama installation layout, incl
 - If a test runs but `ollama ps` reports CPU, the device was not actually used. If it reports a CPU/GPU split, record that as partial offload rather than full GPU acceleration.
 - The diagnostic is an inference benchmark, not a synthetic GPU stress test. It tests text and vision inference, not microphone capture, Vosk, TTS or browser shutdown.
 
+## One-click package updater
+
+Keep the benchmark folder in place after extracting it once. To update the benchmark scripts later, close any running benchmark and double-click `update_benchmark_package.bat` in this folder.
+
+The updater retrieves the latest approved files from the `testing/5.5-compatibility-python314-ollama-qwen-vosk` branch. It resolves a single branch commit, downloads files from that immutable commit, and verifies each file against the GitHub Git-blob SHA-1 before installing anything. It validates both Python scripts with `py -3 -m py_compile` and checks both launchers before replacing the package.
+
+Before replacement it backs up the existing benchmark scripts, launchers and documentation to `.benchmark_update/backups/<timestamp>/`. Files are staged first and replaced individually; if an installation step fails, already-replaced files are restored from the backup. The updater itself is a small bootstrap launcher which fetches and verifies the current PowerShell updater script each time it runs.
+
+The updater changes only these five package files: `benchmark.py`, `gpu_benchmark.py`, `run_benchmark_windows.bat`, `run_gpu_benchmark_windows.bat`, and `LOCAL-BENCHMARK.md`. It does not change `.env`, `.venv`, `models`, Ollama, Windows graphics drivers, LAZY application files, or existing benchmark result reports. It does not install dependencies or download models.
+
+This updater follows the compatibility-testing branch only. It does not publish or install any candidate software versions, and it does not change the production `main` branch.
+
 ## Original benchmark: baseline modes
 
 `run_benchmark_windows.bat` runs `benchmark.py` against the normal local Ollama API. It compares CPU-only (`num_gpu=0`) with Ollama automatic selection. It does not isolate individual GPUs; use the separate GPU diagnostic above for that.
