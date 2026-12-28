@@ -25,7 +25,3 @@ The separate [LAZY Supporting Applications repository](https://github.com/Bradle
 - [Windows release workflow](.github/workflows/windows-release.yml)
 
 For the latest Windows installation, extract the ZIP and follow its README.
-
-## Community benchmark registry
-
-LAZY's benchmark results are being collected in a public, privacy-reviewed registry. See the [community benchmark records](benchmark-results/README.md), [contribution guide](benchmark-results/CONTRIBUTING.md), and [interactive comparison dashboard](benchmark-results/dashboard.html). The registry records the exact software, models, hardware and backend evidence so contributors can compare results responsibly. New submissions are reviewed before being marked verified.
