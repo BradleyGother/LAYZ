@@ -40,6 +40,9 @@ jobs:
         run: python -m py_compile compatibility/benchmark.py compatibility/gpu_benchmark.py
 
 
+      - name: Test isolated AMD and Intel GPU benchmark planning
+        run: python -m pytest compatibility/test_gpu_benchmark.py -q
+
       - name: Validate PowerShell benchmark updater syntax
         shell: pwsh
         run: |
