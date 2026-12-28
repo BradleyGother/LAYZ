@@ -47,3 +47,22 @@ def test_launch_search_uses_start_menu_without_shell(monkeypatch):
 def test_launch_search_blocks_system_and_command_tools(name):
     with pytest.raises(ValueError):
         desktop_agent.execute_action({"type":"launch_search","application":name})
+
+@pytest.mark.parametrize("name",[
+    "terminal", "windows terminal", "cmd.exe", "command", "administrator",
+    "device manager", "event viewer", "control panel", "services.msc",
+    "taskmgr", "regedit.exe", "Windows Tools", "some random application",
+])
+def test_launch_search_rejects_unlisted_names_and_aliases(name):
+    with pytest.raises(ValueError):
+        desktop_agent.execute_action({"type":"launch_search","application":name})
+
+
+def test_launch_search_normalizes_spacing_for_approved_name(monkeypatch):
+    calls=[]
+    monkeypatch.setattr(desktop_agent.pyautogui,"press",lambda key:calls.append(("press",key)))
+    monkeypatch.setattr(desktop_agent.pyautogui,"write",lambda text,interval:calls.append(("write",text)))
+    monkeypatch.setattr(desktop_agent.time,"sleep",lambda seconds:None)
+    result=desktop_agent.execute_action({"type":"launch_search","application":"  GOOGLE   CHROME "})
+    assert result=={"status":"search_launched","application":"Google Chrome"}
+    assert ("write","Google Chrome") in calls
