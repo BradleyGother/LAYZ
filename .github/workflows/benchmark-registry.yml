@@ -1,0 +1,71 @@
+name: Validate and publish LAZY benchmark website
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "benchmark-results/**"
+      - "benchmark-site/**"
+      - ".github/workflows/benchmark-registry.yml"
+  push:
+    branches: [main]
+    paths:
+      - "benchmark-results/**"
+      - "benchmark-site/**"
+      - ".github/workflows/benchmark-registry.yml"
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate registry JSON and privacy fields
+        run: python benchmark-results/tools/validate_registry.py
+      - name: Check website files and JavaScript syntax
+        run: |
+          test -s benchmark-site/index.html
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import re, subprocess, tempfile
+          page = Path("benchmark-site/index.html").read_text(encoding="utf-8")
+          class Check(HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.ids=set()
+              def handle_starttag(self, tag, attrs):
+                  for key,value in attrs:
+                      if key=="id": self.ids.add(value)
+          parser=Check(); parser.feed(page)
+          required={"load-status","chart","result-rows","metric","model","backend","verification"}
+          missing=required-parser.ids
+          if missing: raise SystemExit("Missing required website elements: "+", ".join(sorted(missing)))
+          scripts=re.findall(r"<script>(.*?)</script>",page,re.S)
+          if not scripts: raise SystemExit("No inline application script found")
+          with tempfile.NamedTemporaryFile("w",suffix=".js",encoding="utf-8",delete=False) as f:
+              f.write(scripts[-1]); name=f.name
+          subprocess.run(["node","--check",name],check=True)
+          print("Website HTML structure and JavaScript syntax passed.")
+          PY
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: benchmark-site
+      - name: Deploy benchmark website
+        id: deployment
+        uses: actions/deploy-pages@v4
