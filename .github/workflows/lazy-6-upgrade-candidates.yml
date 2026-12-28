@@ -1,0 +1,43 @@
+name: LAZY 6.0 candidate Python compatibility
+on:
+  push:
+    branches: [testing/lazy-6.0-upgrade-candidates]
+    paths:
+      - "lazy/v6.0/**"
+      - "lazy/v6.0-upgrade-candidates/**"
+      - ".github/workflows/lazy-6-upgrade-candidates.yml"
+  pull_request:
+    paths:
+      - "lazy/v6.0/**"
+      - "lazy/v6.0-upgrade-candidates/**"
+      - ".github/workflows/lazy-6-upgrade-candidates.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate-python:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python: "3.14.11"
+            profile: "python314"
+          - python: "3.15.3"
+            profile: "python315"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          architecture: x64
+          cache: pip
+          cache-dependency-path: lazy/v6.0-upgrade-candidates/requirements-${{ matrix.profile }}.txt
+      - name: Install candidate-only dependencies
+        run: python -m pip install -r lazy/v6.0-upgrade-candidates/requirements-${{ matrix.profile }}.txt
+      - name: Compile LAZY 6.0 modules
+        run: python -m compileall -q lazy/v6.0
+      - name: Run LAZY 6.0 unit and API tests
+        working-directory: lazy/v6.0
+        run: python -m pytest tests -q
