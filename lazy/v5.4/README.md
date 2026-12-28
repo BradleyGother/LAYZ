@@ -15,6 +15,12 @@ LAZY 5.4 keeps the 5.3 local desktop preview and bounded controls, and adds an o
 4. Run \`run_windows.bat\`.
 5. Open http://127.0.0.1:8765.
 
+## In-app updates
+- Use **Check for updates** in the LAZY window to check the official LAZY 5.4 update manifest on GitHub.
+- If an update is available, choose **Install update & restart**. LAZY downloads only explicitly allowlisted application source files, verifies their Git blob checksums, installs them after the current server exits, and restarts using `run_windows.bat`.
+- The updater does not replace `.env`, `.venv`, `models`, or personal data. It does not install dependency changes automatically; if a future release changes requirements, the release notes will say so and a separate dependency step may be needed.
+- The updater currently supports Windows 10/11 and requires an internet connection for the update check/download. LAZY's normal chat and voice features remain local.
+
 ## Voice features
 - Press the microphone button beside the chat message box to dictate; press it again to stop listening.
 - Vosk performs speech recognition locally and places the recognized words in the message box so you can review or edit them before pressing **Send**.
