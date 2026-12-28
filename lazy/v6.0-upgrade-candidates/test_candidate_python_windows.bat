@@ -30,7 +30,7 @@ if not exist ".upgrade-test\python315\Scripts\python.exe" py -3.15 -m venv ".upg
 ".upgrade-test\python315\Scripts\python.exe" -m pip install --upgrade pip
 ".upgrade-test\python315\Scripts\python.exe" -m pip install -r requirements-python315.txt
 if errorlevel 1 goto failed
-"..\.upgrade-test\python315\Scripts\python.exe" -m compileall -q "..\v6.0"
+".upgrade-test\python315\Scripts\python.exe" -m compileall -q "..\v6.0"
 if errorlevel 1 goto failed
 pushd "..\v6.0"
 "..\v6.0-upgrade-candidates\.upgrade-test\python315\Scripts\python.exe" -m pytest tests -q
