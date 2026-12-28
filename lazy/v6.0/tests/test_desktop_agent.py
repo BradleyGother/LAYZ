@@ -66,3 +66,7 @@ def test_launch_search_normalizes_spacing_for_approved_name(monkeypatch):
     result=desktop_agent.execute_action({"type":"launch_search","application":"  GOOGLE   CHROME "})
     assert result=={"status":"search_launched","application":"Google Chrome"}
     assert ("write","Google Chrome") in calls
+
+def test_hotkey_rejects_save_shortcut_pending_confirmation_flow():
+    with pytest.raises(ValueError):
+        desktop_agent.execute_action({"type":"hotkey","text":"ctrl+s"})
