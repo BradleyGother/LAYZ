@@ -115,7 +115,7 @@ def main():
         report["tests"]={}
         for mode in ("cpu","auto"):
             mode_label="CPU-only (Ollama num_gpu=0)" if mode=="cpu" else "Automatic acceleration (Ollama default)"
-            print(f"\\n========== {mode_label} ==========")
+            print(f"\n========== {mode_label} ==========")
             report["tests"][mode]={
                 "text":run_suite(f"TEXT / {mode}",args.text_model,TEXT_PROMPT,args.runs,compute_mode=mode),
                 "vision":run_suite(f"VISION / {mode}",args.vision_model,vision_prompt,args.runs,image_data,compute_mode=mode),
@@ -132,10 +132,12 @@ def main():
     print(f"\nReport saved: {path.resolve()}")
     print("Share the JSON report for analysis; it contains hardware specifications and benchmark timings.")
     if "error" in report: return 1
-    print("\nSummary:")
-    print(f"  Text average:   {report['text']['average_wall_seconds']}s; {report['text']['average_generation_tokens_per_second']} tokens/s")
-    print(f"  Vision average: {report['vision']['average_wall_seconds']}s; {report['vision']['average_generation_tokens_per_second']} tokens/s")
-    print("GPU/CPU allocation is recorded from Ollama's process listing where available.")
+    print("\nSummary (CPU-only versus automatic acceleration):")
+    for mode in ("cpu","auto"):
+        for kind in ("text","vision"):
+            item=report["tests"][mode][kind]
+            print(f"  {mode.upper()} {kind}: {item['average_wall_seconds']}s; {item['average_generation_tokens_per_second']} tokens/s")
+    print("Review each mode's Ollama process listing to confirm the actual backend and GPU/CPU split.")
     return 0
 
 if __name__=="__main__":
