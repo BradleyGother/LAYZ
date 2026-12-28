@@ -8,6 +8,7 @@ server = uvicorn.Server(
         host="127.0.0.1",
         port=8765,
         log_level="info",
+        timeout_graceful_shutdown=3,
     )
 )
 lazy_app.register_server(server)
