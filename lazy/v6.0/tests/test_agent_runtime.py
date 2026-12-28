@@ -40,17 +40,20 @@ def test_start_prevents_concurrent_tasks(monkeypatch):
     with pytest.raises(RuntimeError): controller.start("Open Notepad")
 
 
-def test_click_coordinates_scale_to_native_display(monkeypatch):
-    monkeypatch.setattr(agent_runtime, "screen_size", lambda: {"width": 2880, "height": 1800})
-    shown_width = min(2880, 1440)
-    scale = 2880 / shown_width
-    action = {"type": "click", "x": 500, "y": 300}
-    action["x"] = round(action["x"] * scale)
-    action["y"] = round(action["y"] * scale)
+def test_click_coordinates_scale_to_native_display():
+    action = agent_runtime.scale_click_action(
+        {"type": "click", "x": 500, "y": 300},
+        {"width": 2880, "height": 1800},
+    )
     assert (action["x"], action["y"]) == (1000, 600)
 
-def test_click_coordinates_keep_native_scale_on_standard_display(monkeypatch):
-    monkeypatch.setattr(agent_runtime, "screen_size", lambda: {"width": 1280, "height": 720})
-    shown_width = min(1280, 1440)
-    scale = 1280 / shown_width
-    assert round(500 * scale) == 500
+def test_click_coordinates_keep_native_scale_on_standard_display():
+    action = agent_runtime.scale_click_action(
+        {"type": "click", "x": 500, "y": 300},
+        {"width": 1280, "height": 720},
+    )
+    assert (action["x"], action["y"]) == (500, 300)
+
+def test_non_click_action_is_not_scaled():
+    action = {"type": "type", "text": "hello"}
+    assert agent_runtime.scale_click_action(action, {"width": 2880, "height": 1800}) is action
