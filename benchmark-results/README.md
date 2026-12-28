@@ -40,4 +40,4 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md). Submit a sanitized JSON file under `sub
 
 ## Dashboard
 
-Open [dashboard.html](dashboard.html) in a browser. It loads public baseline and submission JSON records from this repository's GitHub API and plots text-generation throughput. Use `?ref=main` after the dashboard is published on main, or set `?ref=testing/5.5-compatibility-python314-ollama-qwen-vosk` while reviewing this testing branch. It also shows a table of device and software details. The dashboard is a comparison aid; always inspect protocol and model details before drawing conclusions.
+Open [dashboard.html](dashboard.html) in a browser. It loads public baseline and submission JSON records from this repository's GitHub API and plots text-generation throughput. Use `?ref=main` to view the published registry data. It also shows a table of device and software details. The dashboard is a comparison aid; always inspect protocol and model details before drawing conclusions.
