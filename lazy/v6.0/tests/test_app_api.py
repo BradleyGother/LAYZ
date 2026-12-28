@@ -22,3 +22,22 @@ def test_agent_status_shape():
         response=client.get("/api/agent/status")
     assert response.status_code==200
     assert response.json()["state"]=="idle"
+
+def test_voice_engine_stop_phrase_requests_agent_stop():
+    from voice_engine import VoiceEngine
+    calls=[]
+    engine=VoiceEngine(on_stop=lambda: calls.append("stop"))
+    phrases=[]
+    engine._handle_phrase(phrases,"stop task")
+    assert phrases==["stop task"]
+    assert calls==["stop"]
+    assert engine._stop.is_set()
+
+def test_voice_engine_normal_phrase_does_not_stop_agent():
+    from voice_engine import VoiceEngine
+    calls=[]
+    engine=VoiceEngine(on_stop=lambda: calls.append("stop"))
+    phrases=[]
+    engine._handle_phrase(phrases,"open notepad")
+    assert phrases==["open notepad"]
+    assert calls==[]
