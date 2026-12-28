@@ -37,7 +37,7 @@ def get_json(url, timeout=10):
 def post_chat(base, model, prompt, image_b64=None):
     message={"role":"user","content":prompt}
     if image_b64: message["images"]=[image_b64]
-    payload={"model":model,"messages":[message],"stream":False,"keep_alive":"0","options":{"temperature":0}}
+    payload={"model":model,"messages":[message],"stream":False,"keep_alive":"5m","options":{"temperature":0}}
     req=urllib.request.Request(base+"/api/chat",data=json.dumps(payload).encode(),headers={"Content-Type":"application/json"},method="POST")
     started=time.perf_counter()
     with urllib.request.urlopen(req,timeout=600) as r: data=json.loads(r.read().decode("utf-8"))
@@ -85,7 +85,9 @@ def main():
        "processors":powershell(r"Get-CimInstance Win32_Processor | Select-Object Name,Manufacturer,NumberOfCores,NumberOfLogicalProcessors,MaxClockSpeed | ConvertTo-Json -Compress"),
        "graphics_adapters":powershell(r"Get-CimInstance Win32_VideoController | Select-Object Name,VideoProcessor,DriverVersion,AdapterRAM,PNPDeviceID | ConvertTo-Json -Compress"),
        "ollama_list":run_cmd([str(server),"list"]),"ollama_ps_original":run_cmd([str(server),"ps"]),
-       "vulkan_backend_exists":vulkan.exists(),"llama_server_exists":llama.exists()},
+       "vulkan_backend_exists":vulkan.exists(),"llama_server_exists":llama.exists(),
+       "vulkaninfo":run_cmd(["vulkaninfo","--summary"],timeout=45) if shutil.which("vulkaninfo") else "vulkaninfo not found on PATH",
+       "rocminfo":run_cmd(["rocminfo"],timeout=45) if shutil.which("rocminfo") else "rocminfo not found on PATH"},
       "vulkan_device_listing":None,"device_tests":{}}
     if not llama.exists() or not vulkan.exists():
         report["diagnostic_error"]="This Ollama installation does not contain the expected Vulkan llama-server backend files. No GPU benchmark was started."
@@ -149,6 +151,6 @@ def main():
     dest.write_text(json.dumps(report,indent=2,ensure_ascii=False),encoding="utf-8")
     print(f"\nGPU diagnostic report saved: {dest.resolve()}")
     print("No installed versions, drivers, environment settings, LAZY files, or existing Ollama server were changed.")
-    return 0 if report.get("device_tests") else 1
+    return 0 if any("text" in item or "vision" in item for item in report.get("device_tests", {}).values()) else 1
 
 if __name__=="__main__": raise SystemExit(main())
