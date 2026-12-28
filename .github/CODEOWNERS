@@ -1,0 +1,6 @@
+# LAZY repository ownership
+# BradleyGother must review changes to every file, including application files.
+# For this to be enforced, enable "Require a pull request" and
+# "Require review from Code Owners" for the main branch in GitHub rulesets.
+
+* @BradleyGother
