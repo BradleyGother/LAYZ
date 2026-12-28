@@ -117,7 +117,7 @@ def main():
         "ollama_api_version":version.get("version"),"settings":{"runs_per_model":args.runs,"warmups_per_model":1,
         "text_model":args.text_model,"vision_model":args.vision_model,"api":API},"system":system_info()}
     try:
-        vision_prompt="Look at this simple test image. What is the dominant colour of the large central square? Answer with just the colour."
+        vision_prompt="Describe this image in one concise sentence. Identify the central shape, its colour, and how it is positioned relative to the background."
         image_data=base64.b64encode(png_rgb()).decode()
         report["tests"]={}
         for mode in ("cpu","auto"):
