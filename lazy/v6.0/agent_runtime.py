@@ -3,7 +3,7 @@ from __future__ import annotations
 import json, threading, time
 from typing import Any, Callable
 import httpx
-from desktop_agent import capture_screen, execute_action
+from desktop_agent import capture_screen, execute_action, screen_size
 
 SYSTEM_PROMPT = """You are LAZY, a cautious Windows desktop operator. You receive a user's task and a fresh screenshot.
 Return exactly one JSON object and no markdown, with keys action and reason.
@@ -69,6 +69,15 @@ class AgentController:
                 plan=self._plan(screenshot)
                 if self._stop.is_set(): break
                 action=plan["action"]
+                if action.get("type")=="click":
+                    # The vision model sees a screenshot capped at 1440px wide.
+                    # Map its image coordinates back to the native desktop size.
+                    dimensions=screen_size()
+                    shown_width=min(dimensions["width"],1440)
+                    scale=dimensions["width"]/shown_width
+                    if type(action.get("x")) is int and type(action.get("y")) is int:
+                        action["x"]=round(action["x"]*scale)
+                        action["y"]=round(action["y"]*scale)
                 if action.get("type")=="finish":
                     with self._lock: self._last_reason=plan["reason"]; self._state="completed"
                     return
