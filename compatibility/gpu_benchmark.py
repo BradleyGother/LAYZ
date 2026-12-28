@@ -103,7 +103,9 @@ def classify_test(result, log_text):
     result["selected_device_evidence"]=matched
     gpu_usage=bool(re.search(r"\b\d+\s*%\s*GPU\b",ps,re.I))
     result["ollama_reports_gpu"]=gpu_usage
-    if matched and gpu_usage and ("text" in result or "vision" in result):
+    if result.get("test_error") or result.get("server_error") or result.get("server_start_error"):
+        return "FAIL"
+    if matched and gpu_usage and "text" in result and "vision" in result:
         return "PASS"
     if "text" in result or "vision" in result:
         return "INCONCLUSIVE"
