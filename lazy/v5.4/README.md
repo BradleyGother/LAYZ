@@ -16,8 +16,9 @@ LAZY 5.4 keeps the 5.3 local desktop preview and bounded controls, and adds an o
 5. Open http://127.0.0.1:8765.
 
 ## Voice features
-- Press **Start listening** to capture up to 20 seconds of microphone audio.
-- Vosk performs speech recognition locally; recognized speech is sent to your local Qwen chat model.
+- Press the microphone button beside the chat message box to dictate; press it again to stop listening.
+- Vosk performs speech recognition locally and places the recognized words in the message box so you can review or edit them before pressing **Send**.
+- Typed and dictated messages use the same **Send** button.
 - LAZY speaks replies through the Windows installed speech voice using pyttsx3.
 - **Voice replies: on/off** controls spoken responses.
 - Voice is push-to-talk, not an always-on wake-word listener. No audio is uploaded to a cloud speech service.
