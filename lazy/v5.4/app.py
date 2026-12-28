@@ -369,10 +369,10 @@ async function updateVoiceStatus(){
   } else {
    $('voiceStatus').textContent=d.message||d.state;
   }
-  if(d.state==='listening'){
-   $('voiceInput').textContent='⏹';$('voiceInput').title='Stop dictation';$('voiceInput').setAttribute('aria-label','Stop dictation');listening=true;
+  if(d.state==='listening' || d.state==='stopping'){
+   $('voiceInput').textContent='⏹';$('voiceInput').title=d.state==='stopping'?'Finishing dictation':'Stop dictation';$('voiceInput').setAttribute('aria-label',d.state==='stopping'?'Finishing dictation':'Stop dictation');$('voiceInput').disabled=d.state==='stopping';listening=true;
   } else {
-   $('voiceInput').textContent='🎙';$('voiceInput').title='Start dictation';$('voiceInput').setAttribute('aria-label','Start dictation');listening=false;
+   $('voiceInput').textContent='🎙';$('voiceInput').title='Start dictation';$('voiceInput').setAttribute('aria-label','Start dictation');$('voiceInput').disabled=false;listening=false;
   }
  }catch(e){$('voiceStatus').textContent='Voice engine: '+e.message;}
 }

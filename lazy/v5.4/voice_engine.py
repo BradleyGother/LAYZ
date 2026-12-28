@@ -1,10 +1,16 @@
 """Offline speech input and Windows text-to-speech for LAZY 5.4."""
 from __future__ import annotations
-import json, os, queue, threading, time
+
+import json
+import os
+import queue
+import threading
+import time
 from pathlib import Path
 
 MODEL_PATH = Path(os.getenv("VOSK_MODEL_PATH", "models/vosk-model-small-en-us-0.15"))
 SAMPLE_RATE = 16000
+
 
 class VoiceEngine:
     def __init__(self):
@@ -36,38 +42,71 @@ class VoiceEngine:
         return {"status": "listening"}
 
     def stop_listening(self):
+        # Signal the capture loop, then wait briefly for it to flush pending audio
+        # and ask Vosk for its final partial-utterance result.
         self._stop.set()
-        self._set("ready", "Listening stopped.")
-        return {"status": "stopped"}
+        worker = self._thread
+        if worker and worker.is_alive() and worker is not threading.current_thread():
+            worker.join(timeout=4.0)
+        if worker and worker.is_alive():
+            self._set("stopping", "Finishing your last words…")
+        elif self.status()["state"] == "listening":
+            self._set("ready", "Listening stopped. No speech was recognised.")
+        return {"status": "stopped", **self.status()}
 
     def _listen_worker(self):
         try:
             import sounddevice as sd
             from vosk import KaldiRecognizer, Model
+
             recognizer = KaldiRecognizer(Model(str(MODEL_PATH)), SAMPLE_RATE)
             audio_queue = queue.Queue()
+
             def callback(indata, frames, timing, status):
                 if status:
                     self._set("listening", f"Microphone notice: {status}")
                 audio_queue.put(bytes(indata))
+
+            segments = []
             deadline = time.monotonic() + 20
-            with sd.RawInputStream(samplerate=SAMPLE_RATE, blocksize=8000, dtype="int16", channels=1, callback=callback):
+            with sd.RawInputStream(
+                samplerate=SAMPLE_RATE,
+                blocksize=8000,
+                dtype="int16",
+                channels=1,
+                callback=callback,
+            ):
                 while not self._stop.is_set() and time.monotonic() < deadline:
                     try:
                         data = audio_queue.get(timeout=0.25)
                     except queue.Empty:
                         continue
                     if recognizer.AcceptWaveform(data):
-                        text = json.loads(recognizer.Result()).get("text", "").strip()
-                        if text:
-                            self._set("recognized", "Speech recognised.", text)
-                            return
-                if not self._stop.is_set():
-                    text = json.loads(recognizer.FinalResult()).get("text", "").strip()
-                    if text:
-                        self._set("recognized", "Speech recognised.", text)
-                    else:
-                        self._set("ready", "No speech detected. Press Start listening and try again.")
+                        phrase = json.loads(recognizer.Result()).get("text", "").strip()
+                        if phrase:
+                            segments.append(phrase)
+
+                # The stop button can be pressed while the callback still has
+                # audio queued. Feed that audio to Vosk before finalising.
+                while True:
+                    try:
+                        data = audio_queue.get_nowait()
+                    except queue.Empty:
+                        break
+                    if recognizer.AcceptWaveform(data):
+                        phrase = json.loads(recognizer.Result()).get("text", "").strip()
+                        if phrase:
+                            segments.append(phrase)
+
+                final_phrase = json.loads(recognizer.FinalResult()).get("text", "").strip()
+                if final_phrase:
+                    segments.append(final_phrase)
+
+            transcript = " ".join(segments).strip()
+            if transcript:
+                self._set("recognized", "Speech recognised — review or edit before sending.", transcript)
+            else:
+                self._set("ready", "No speech detected. Press the microphone and try again.")
         except Exception as exc:
             self._set("error", f"Microphone or speech recognition error: {exc}")
 
