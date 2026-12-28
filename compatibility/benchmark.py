@@ -28,8 +28,10 @@ def system_info():
         "ollama_ps_before": command(["ollama", "ps"]) if shutil.which("ollama") else "unavailable",
     }
     ps = r"Get-CimInstance Win32_ComputerSystem | Select-Object Manufacturer,Model,@{N='RAM_GB';E={[math]::Round($_.TotalPhysicalMemory/1GB,1)}} | ConvertTo-Json -Compress"
-    gpu = r"Get-CimInstance Win32_VideoController | Select-Object Name,DriverVersion,AdapterRAM,VideoModeDescription | ConvertTo-Json -Compress"
+    cpu = r"Get-CimInstance Win32_Processor | Select-Object Name,Manufacturer,NumberOfCores,NumberOfLogicalProcessors,MaxClockSpeed | ConvertTo-Json -Compress"
+    gpu = r"Get-CimInstance Win32_VideoController | Select-Object Name,VideoProcessor,DriverVersion,AdapterRAM,PNPDeviceID,VideoModeDescription | ConvertTo-Json -Compress"
     info["computer"] = powershell(ps)
+    info["processors"] = powershell(cpu)
     info["graphics_adapters"] = powershell(gpu)
     return info
 
@@ -47,10 +49,10 @@ def png_rgb(width=256, height=256):
     return (b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">2I5B",width,height,8,2,0,0,0))
             +chunk(b"IDAT",zlib.compress(b"".join(rows)))+chunk(b"IEND",b""))
 
-def post_chat(model, prompt, image_b64=None):
+def post_chat(model, prompt, image_b64=None, compute_mode="auto"):
     message={"role":"user","content":prompt}
     if image_b64: message["images"]=[image_b64]
-    payload={"model":model,"messages":[message],"stream":False,"keep_alive":"5m","options":{"temperature":0}}
+    payload={"model":model,"messages":[message],"stream":False,"keep_alive":"5m","options":{"temperature":0, **({"num_gpu":0} if compute_mode == "cpu" else {})}}
     req=urllib.request.Request(API+"/api/chat",data=json.dumps(payload).encode(),
         headers={"Content-Type":"application/json"},method="POST")
     started=time.perf_counter()
@@ -69,22 +71,23 @@ def post_chat(model, prompt, image_b64=None):
         "generation_tokens_per_second":round(eval_count/(eval_ns/1e9),2) if eval_ns else None,
         "prompt_processing_tokens_per_second":round(prompt_count/(prompt_ns/1e9),2) if prompt_ns else None,
         "total_server_seconds":round((result.get("total_duration",0) or 0)/1e9,3),
+        "compute_mode_requested":compute_mode,
         "response":(result.get("message") or {}).get("content","").strip()[:1000]
     }
 
-def run_suite(label, model, prompt, runs, image_b64=None):
+def run_suite(label, model, prompt, runs, image_b64=None, compute_mode="auto"):
     print(f"\n[{label}] model={model}; warm-up + {runs} measured runs")
     print("Warm-up (excluded from averages)...")
-    post_chat(model,prompt,image_b64)
+    post_chat(model,prompt,image_b64,compute_mode)
     results=[]
     for i in range(runs):
         print(f"  Run {i+1}/{runs}...",flush=True)
-        row=post_chat(model,prompt,image_b64)
+        row=post_chat(model,prompt,image_b64,compute_mode)
         results.append(row)
         print(f"    wall={row['wall_seconds']}s; generation={row['generation_tokens_per_second']} tokens/s")
     speeds=[x["generation_tokens_per_second"] for x in results if x["generation_tokens_per_second"] is not None]
     walls=[x["wall_seconds"] for x in results]
-    return {"model":model,"runs":results,"average_wall_seconds":round(statistics.mean(walls),3),
+    return {"model":model,"compute_mode_requested":compute_mode,"runs":results,"average_wall_seconds":round(statistics.mean(walls),3),
         "median_wall_seconds":round(statistics.median(walls),3),
         "average_generation_tokens_per_second":round(statistics.mean(speeds),2) if speeds else None}
 
@@ -107,10 +110,17 @@ def main():
         "ollama_api_version":version.get("version"),"settings":{"runs_per_model":args.runs,"warmups_per_model":1,
         "text_model":args.text_model,"vision_model":args.vision_model,"api":API},"system":system_info()}
     try:
-        report["text"]=run_suite("TEXT",args.text_model,TEXT_PROMPT,args.runs)
-        report["vision"]=run_suite("VISION",args.vision_model,
-            "Look at this simple test image. What is the dominant colour of the large central square? Answer with just the colour.",
-            args.runs,base64.b64encode(png_rgb()).decode())
+        vision_prompt="Look at this simple test image. What is the dominant colour of the large central square? Answer with just the colour."
+        image_data=base64.b64encode(png_rgb()).decode()
+        report["tests"]={}
+        for mode in ("cpu","auto"):
+            mode_label="CPU-only (Ollama num_gpu=0)" if mode=="cpu" else "Automatic acceleration (Ollama default)"
+            print(f"\\n========== {mode_label} ==========")
+            report["tests"][mode]={
+                "text":run_suite(f"TEXT / {mode}",args.text_model,TEXT_PROMPT,args.runs,compute_mode=mode),
+                "vision":run_suite(f"VISION / {mode}",args.vision_model,vision_prompt,args.runs,image_data,compute_mode=mode),
+                "ollama_ps_after":command(["ollama","ps"]) if shutil.which("ollama") else "unavailable"
+            }
     except Exception as exc:
         report["error"]=f"{type(exc).__name__}: {exc}"
         print(f"\nBenchmark stopped: {report['error']}",file=sys.stderr)
