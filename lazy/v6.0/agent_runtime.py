@@ -67,6 +67,7 @@ class AgentController:
                 if self._stop.is_set(): break
                 screenshot=capture_screen()
                 plan=self._plan(screenshot)
+                if self._stop.is_set(): break
                 action=plan["action"]
                 if action.get("type")=="finish":
                     with self._lock: self._last_reason=plan["reason"]; self._state="completed"
