@@ -89,3 +89,25 @@ def test_agent_run_does_not_act_after_stop_during_planning(monkeypatch):
     controller._run()
     assert executed==[]
     assert controller.status()["state"]=="stopped"
+
+
+@pytest.mark.parametrize("planned,expected", [
+    ({"type":"click","x":400,"y":250},{"type":"click","x":800,"y":500}),
+    ({"type":"move","x":400,"y":250},{"type":"move","x":800,"y":500}),
+    ({"type":"drag","x1":100,"y1":100,"x2":400,"y2":250},
+     {"type":"drag","x1":200,"y1":200,"x2":800,"y2":500}),
+])
+def test_agent_scales_every_pointer_action_before_execution(monkeypatch, planned, expected):
+    monkeypatch.setattr(agent_runtime, "capture_screen", lambda: "fake-image")
+    monkeypatch.setattr(agent_runtime, "screen_size", lambda: {"width":2880,"height":1800})
+    executed=[]
+    monkeypatch.setattr(agent_runtime, "execute_action",
+                        lambda action: executed.append(action) or {"status":"ok"})
+    controller=agent_runtime.AgentController("http://127.0.0.1:11434","qwen2.5vl:3b")
+    plans=iter([
+        {"action":planned,"reason":"Perform the pointer operation."},
+        {"action":{"type":"finish"},"reason":"Done."},
+    ])
+    monkeypatch.setattr(controller,"_plan",lambda screenshot: next(plans))
+    controller._run()
+    assert executed == [expected]
