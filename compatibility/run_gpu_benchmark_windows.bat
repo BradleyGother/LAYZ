@@ -1,8 +1,8 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-echo LAZY isolated per-GPU benchmark
-echo ===============================
+echo LAZY isolated GPU benchmark
+echo ===========================
 echo.
 where py >nul 2>nul
 if errorlevel 1 (
@@ -11,19 +11,30 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-echo This test starts temporary isolated Ollama servers on unused local ports.
-echo It does not stop or reconfigure your normal Ollama server.
-echo Make sure qwen2.5:3b and qwen2.5vl:3b are already installed.
-echo If you just ran the original benchmark, wait for its models to unload first.
+echo Choose which graphics adapter to test independently:
 echo.
-py -3 gpu_benchmark.py
+echo   1. AMD Radeon RX 9060 XT (ROCm and Vulkan)
+echo   2. Intel UHD Graphics 730 (Vulkan)
+echo   3. Both adapters, one isolated backend test at a time
+echo.
+choice /c 123 /n /m "Select 1, 2 or 3: "
+if errorlevel 3 set "GPU=all"
+if errorlevel 2 if not defined GPU set "GPU=intel"
+if errorlevel 1 if not defined GPU set "GPU=amd"
+echo.
+echo Selected test: %GPU%
+echo Temporary Ollama servers will use separate localhost ports.
+echo The normal Ollama server will not be stopped or reconfigured.
+echo Existing models are reused; no models or packages are downloaded.
+echo.
+py -3 gpu_benchmark.py --gpu %GPU%
 set "RESULT=%ERRORLEVEL%"
 echo.
-if not "%RESULT%"=="0" (
-  echo GPU benchmark could not complete all device tests.
-  echo Check benchmark-results for the JSON diagnostic report and Ollama logs.
+if errorlevel 1 (
+  echo GPU benchmark could not start the requested tests.
+  echo Check benchmark-results for the diagnostic report.
 ) else (
-  echo GPU benchmark completed. Reports are in compatibility\benchmark-results.
+  echo GPU test run finished. Check benchmark-results for each PASS, INCONCLUSIVE or FAIL result.
 )
 pause
 exit /b %RESULT%
