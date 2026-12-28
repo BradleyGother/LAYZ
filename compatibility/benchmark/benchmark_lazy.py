@@ -1,5 +1,5 @@
 from __future__ import annotations
-import argparse, json, os, platform, statistics, subprocess, sys, time, urllib.request
+import argparse, ctypes, json, os, platform, statistics, subprocess, sys, time, urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -21,19 +21,29 @@ def python_version(exe):
     return r.stdout.strip().replace("\n"," ")
 
 def system_metrics():
-    data={"psutil_available":False}
+    data={}
     try:
-        import psutil
-        vm=psutil.virtual_memory()
-        data.update(psutil_available=True,system_ram_total_gb=round(vm.total/1024**3,2),
-            system_ram_available_gb=round(vm.available/1024**3,2),
-            system_ram_used_percent=vm.percent)
+        class MEMORYSTATUSEX(ctypes.Structure):
+            _fields_=[("dwLength",ctypes.c_ulong),("dwMemoryLoad",ctypes.c_ulong),
+                ("ullTotalPhys",ctypes.c_ulonglong),("ullAvailPhys",ctypes.c_ulonglong),
+                ("ullTotalPageFile",ctypes.c_ulonglong),("ullAvailPageFile",ctypes.c_ulonglong),
+                ("ullTotalVirtual",ctypes.c_ulonglong),("ullAvailVirtual",ctypes.c_ulonglong),
+                ("ullAvailExtendedVirtual",ctypes.c_ulonglong)]
+        state=MEMORYSTATUSEX(); state.dwLength=ctypes.sizeof(state)
+        if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(state)):
+            data.update(system_ram_total_gb=round(state.ullTotalPhys/1024**3,2),
+                system_ram_available_gb=round(state.ullAvailPhys/1024**3,2),
+                system_ram_used_percent=int(state.dwMemoryLoad))
     except Exception: pass
     try:
-        r=subprocess.run(["nvidia-smi","--query-gpu=name,memory.total","--format=csv,noheader"],
-            capture_output=True,text=True,timeout=8)
-        if r.returncode==0: data["nvidia_gpu"]=r.stdout.strip().splitlines()
+        r=subprocess.run(["nvidia-smi","--query-gpu=name,utilization.gpu,memory.used,memory.total",
+            "--format=csv,noheader"],capture_output=True,text=True,timeout=8)
+        if r.returncode==0: data["nvidia_gpu_snapshot"]=r.stdout.strip().splitlines()
     except (FileNotFoundError,subprocess.TimeoutExpired): pass
+    try:
+        import psutil
+        data["cpu_percent_snapshot"]=psutil.cpu_percent(interval=0.2)
+    except Exception: pass
     return data
 
 def ollama_snapshot():
@@ -84,8 +94,8 @@ def main():
     tags=get_json(ollama+"/api/tags")
     available=[m.get("name","") for m in tags.get("models",[])]
     for required in (a.text_model,a.vision_model):
-        if required not in available and not any(x.split(":")[0]==required.split(":")[0] for x in available):
-            raise SystemExit(f"Model {required} not found at {ollama}. Available: {available}")
+        if required not in available:
+            raise SystemExit(f"Exact model tag {required} not found at {ollama}. Available: {available}")
     env=os.environ.copy()
     env.update(OLLAMA_URL=ollama,OLLAMA_MODEL=a.text_model,VISION_MODEL=a.vision_model,PYTHONUNBUFFERED="1")
     out=Path(a.output_dir); out.mkdir(parents=True,exist_ok=True)
@@ -113,11 +123,14 @@ def main():
             post_json(base+"/api/desktop/ask-screen",{"question":"Briefly describe the main visible content."})
             vision_result=measure("Vision",a.runs,lambda:post_json(base+"/api/desktop/ask-screen",{
                 "question":"Briefly describe the main visible content."}))
+        metrics_before=system_metrics()
+        metrics_after=system_metrics()
         result={
             "label":a.label,"timestamp_utc":datetime.now(timezone.utc).isoformat(),
             "host":{"os":platform.platform(),"windows_version":platform.version(),
                 "computer":platform.machine(),"processor":platform.processor(),
-                "logical_cpu_count":os.cpu_count(),**system_metrics()},
+                "logical_cpu_count":os.cpu_count(),
+                "metrics_before":metrics_before,"metrics_after":metrics_after},
             "runtime":{"lazy_version":health.get("version"),"python_executable":str(exe),
                 "python_version":python_version(exe),"ollama_url":ollama,
                 "ollama_version":version.get("version"),"text_model":a.text_model,
