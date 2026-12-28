@@ -28,7 +28,7 @@ The version uses port 8766, separate from LAZY 5.4's port 8765. Keep this develo
 ## Important limitations
 
 - This is an early development prototype, not a finished general-purpose PC operator.
-- The approved application list currently contains Notepad, Calculator, File Explorer and Paint only.
+- Notepad, Calculator, File Explorer and Paint have direct launch entries. Other ordinary installed applications can be searched through the Windows Start menu. Command interpreters, terminals, registry tools, task manager, settings and administration utilities are blocked.
 - Desktop actions are limited and validated. LAZY does not execute arbitrary shell commands or scripts.
 - The model is instructed not to perform consequential actions such as deleting, sending, purchasing or installing. The keyboard allowlist also excludes Delete and paste shortcuts. Those consequential actions must remain manual.
 - Voice recognition is push-to-talk, not an always-on wake-word listener. Audio is processed locally.
