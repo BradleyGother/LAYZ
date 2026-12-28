@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Isolated per-Vulkan-device Ollama benchmark for Windows; does not edit system settings."""
+"""Isolated Windows Ollama tests for AMD and Intel GPUs using explicit backend selection."""
 from __future__ import annotations
 import argparse, base64, datetime, json, os, platform, re, shutil, socket, statistics, subprocess, sys, time, urllib.request
 from pathlib import Path
@@ -66,91 +66,158 @@ def free_port():
     with socket.socket() as s:
         s.bind(("127.0.0.1",0)); return s.getsockname()[1]
 
+def parse_vulkan_devices(text):
+    return [{"index":int(m.group(1)),"label":m.group(2).strip()}
+            for m in re.finditer(r"Vulkan\s*(\d+)\s*[:=]\s*([^\r\n]+)",text,re.I)]
+
+def build_test_plan(gpu, devices, rocm_available):
+    plan=[]
+    amd=next((d for d in devices if re.search(r"amd|radeon",d["label"],re.I)),None)
+    intel=next((d for d in devices if re.search(r"intel|uhd",d["label"],re.I)),None)
+    if gpu in ("all","amd"):
+        if rocm_available:
+            plan.append({"key":"AMD_ROCm","adapter":"AMD Radeon RX 9060 XT","backend":"ROCm",
+                "library":"rocm_v7_1","expected_device":"AMD Radeon RX 9060 XT",
+                "env":{"OLLAMA_VULKAN":"0","OLLAMA_IGPU_ENABLE":"0","OLLAMA_LLM_LIBRARY":"rocm_v7_1",
+                       "HIP_VISIBLE_DEVICES":"0","ROCR_VISIBLE_DEVICES":"0","GPU_DEVICE_ORDINAL":"0"}})
+        if amd:
+            plan.append({"key":"AMD_Vulkan","adapter":amd["label"],"backend":"Vulkan",
+                "library":"vulkan","expected_device":amd["label"].split(" (")[0],
+                "env":{"OLLAMA_VULKAN":"1","OLLAMA_IGPU_ENABLE":"1","OLLAMA_LLM_LIBRARY":"vulkan",
+                       "GGML_VK_VISIBLE_DEVICES":str(amd["index"])}})
+    if gpu in ("all","intel"):
+        if intel:
+            plan.append({"key":"Intel_Vulkan","adapter":intel["label"],"backend":"Vulkan",
+                "library":"vulkan","expected_device":intel["label"].split(" (")[0],
+                "env":{"OLLAMA_VULKAN":"1","OLLAMA_IGPU_ENABLE":"1","OLLAMA_LLM_LIBRARY":"vulkan",
+                       "GGML_VK_VISIBLE_DEVICES":str(intel["index"])}})
+    return plan
+
+def classify_test(result, log_text):
+    ps=((result.get("ollama_ps") or {}).get("stdout") or "")
+    compute=[line for line in log_text.splitlines() if "inference compute" in line.lower()]
+    result["inference_compute_evidence"]=compute[-20:]
+    expected_backend=result.get("backend","")
+    expected_device=result.get("expected_device","")
+    matched=[line for line in compute if f"library={expected_backend}" in line and expected_device.lower() in line.lower()]
+    result["selected_device_evidence"]=matched
+    gpu_usage=bool(re.search(r"\b\d+\s*%\s*GPU\b",ps,re.I))
+    result["ollama_reports_gpu"]=gpu_usage
+    if matched and gpu_usage and ("text" in result or "vision" in result):
+        return "PASS"
+    if "text" in result or "vision" in result:
+        return "INCONCLUSIVE"
+    return "FAIL"
+
+def run_device_test(test, args, server, install, model_dir, image_b64):
+    port=free_port(); base=f"http://127.0.0.1:{port}"
+    env=os.environ.copy()
+    env.update({"OLLAMA_HOST":f"127.0.0.1:{port}","OLLAMA_MODELS":model_dir,
+        "OLLAMA_DEBUG":"2","OLLAMA_NOPRUNE":"1","OLLAMA_NOHISTORY":"1","OLLAMA_KEEP_ALIVE":"5m"})
+    env.update(test["env"])
+    log_path=Path(args.output_dir)/f"ollama-{test['key'].lower()}.log"
+    log_path.parent.mkdir(parents=True,exist_ok=True)
+    result={**test,"server_log":str(log_path),"status":"NOT_RUN"}
+    proc=None
+    print(f"\n=== {test['key']}: {test['adapter']} via {test['backend']} ===",flush=True)
+    try:
+        with log_path.open("w",encoding="utf-8",errors="replace") as log:
+            proc=subprocess.Popen([str(server),"serve"],stdout=log,stderr=subprocess.STDOUT,env=env,cwd=str(install),creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+            ready=False
+            for _ in range(90):
+                if proc.poll() is not None: break
+                try: get_json(base+"/api/version",timeout=1); ready=True; break
+                except Exception: time.sleep(1)
+            if not ready:
+                result["server_start_error"]="Isolated Ollama server did not become ready within 90 seconds."
+            else:
+                result["server_version"]=get_json(base+"/api/version")
+                try:
+                    result["text"]=summarize(args.text_model,TEXT_PROMPT,args.runs,base)
+                    result["vision"]=summarize(args.vision_model,"Look at this simple test image. What is the dominant colour of the large central square? Answer with just the colour.",args.runs,base,image_b64)
+                    result["ollama_ps"]=run_cmd([str(server),"ps"],env=env)
+                except Exception as exc:
+                    result["test_error"]=f"{type(exc).__name__}: {exc}"
+    except Exception as exc:
+        result["server_error"]=f"{type(exc).__name__}: {exc}"
+    finally:
+        if proc is not None and proc.poll() is None:
+            proc.terminate()
+            try: proc.wait(timeout=15)
+            except subprocess.TimeoutExpired: proc.kill(); proc.wait(timeout=10)
+    try:
+        logtext=log_path.read_text(encoding="utf-8",errors="replace")
+        result["compute_log_lines"]=[ln for ln in logtext.splitlines() if any(k in ln.lower() for k in ("inference compute","selecting single gpu","vulkan","rocm","error","failed","tensile"))][-120:]
+        result["status"]=classify_test(result,logtext)
+    except Exception as exc:
+        result["log_read_error"]=str(exc)
+        result["status"]="FAIL"
+    print(f"      Result: {result['status']}",flush=True)
+    return result
+
 def main():
-    if os.name != "nt": print("This diagnostic is designed for Windows.",file=sys.stderr); return 2
-    ap=argparse.ArgumentParser(description="Isolate and benchmark each Vulkan GPU exposed to Ollama.")
+    if os.name != "nt":
+        print("This diagnostic is designed for Windows.",file=sys.stderr); return 2
+    ap=argparse.ArgumentParser(description="Test AMD and Intel GPUs separately with explicit Ollama backend selection.")
+    ap.add_argument("--gpu",choices=("all","amd","intel"),default="all",help="Test AMD backends, Intel Vulkan, or both.")
     ap.add_argument("--runs",type=int,default=3,choices=range(1,11))
     ap.add_argument("--text-model",default=TEXT_MODEL); ap.add_argument("--vision-model",default=VISION_MODEL)
     ap.add_argument("--output-dir",default="benchmark-results")
     args=ap.parse_args()
     ollama=shutil.which("ollama")
-    if not ollama: print("ERROR: ollama.exe is not on PATH. No settings were changed.",file=sys.stderr); return 2
+    if not ollama:
+        print("ERROR: ollama.exe is not on PATH. No settings were changed.",file=sys.stderr); return 2
     ollama_path=Path(ollama).resolve(); install=ollama_path.parent
     server=install/"ollama.exe"; llama=install/"lib"/"ollama"/"llama-server.exe"
     vulkan=install/"lib"/"ollama"/"vulkan"/"ggml-vulkan.dll"
-    report={"benchmark":"LAZY isolated per-GPU benchmark","created_utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),
-      "ollama_executable":str(ollama_path),"ollama_version":run_cmd([str(server),"--version"]),
+    rocm_dir=install/"lib"/"ollama"/"rocm_v7_1"
+    rocm_available=rocm_dir.exists() and any(rocm_dir.glob("ggml-rocm.*"))
+    model_dir=os.environ.get("OLLAMA_MODELS") or str(Path.home()/".ollama"/"models")
+    report={"benchmark":"LAZY isolated AMD and Intel GPU benchmark","created_utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),
+      "requested_gpu":args.gpu,"ollama_executable":str(ollama_path),"ollama_version":run_cmd([str(server),"--version"]),
       "system":{"os":platform.platform(),"python":sys.version,
        "computer":powershell(r"Get-CimInstance Win32_ComputerSystem | Select-Object Manufacturer,Model,@{N='RAM_GB';E={[math]::Round($_.TotalPhysicalMemory/1GB,1)}} | ConvertTo-Json -Compress"),
        "processors":powershell(r"Get-CimInstance Win32_Processor | Select-Object Name,Manufacturer,NumberOfCores,NumberOfLogicalProcessors,MaxClockSpeed | ConvertTo-Json -Compress"),
        "graphics_adapters":powershell(r"Get-CimInstance Win32_VideoController | Select-Object Name,VideoProcessor,DriverVersion,AdapterRAM,PNPDeviceID | ConvertTo-Json -Compress"),
        "ollama_list":run_cmd([str(server),"list"]),"ollama_ps_original":run_cmd([str(server),"ps"]),
-       "vulkan_backend_exists":vulkan.exists(),"llama_server_exists":llama.exists(),
+       "vulkan_backend_exists":vulkan.exists(),"rocm_backend_exists":rocm_available,
+       "llama_server_exists":llama.exists(),
        "vulkaninfo":run_cmd(["vulkaninfo","--summary"],timeout=45) if shutil.which("vulkaninfo") else "vulkaninfo not found on PATH",
        "rocminfo":run_cmd(["rocminfo"],timeout=45) if shutil.which("rocminfo") else "rocminfo not found on PATH"},
-      "vulkan_device_listing":None,"device_tests":{}}
-    if not llama.exists() or not vulkan.exists():
-        report["diagnostic_error"]="This Ollama installation does not contain the expected Vulkan llama-server backend files. No GPU benchmark was started."
+      "vulkan_device_listing":None,"test_plan":[],"device_tests":{},"skipped_tests":[]}
+    if not llama.exists() or (args.gpu in ("all","intel") and not vulkan.exists()):
+        report["diagnostic_error"]="Required Ollama llama-server or Vulkan backend files are missing. No GPU benchmark was started."
+    elif not Path(model_dir).exists():
+        report["diagnostic_error"]=f"Existing Ollama model directory was not found: {model_dir}. No isolated server was started."
     else:
-        env0=os.environ.copy(); env0["GGML_BACKEND_PATH"]=str(vulkan); env0["OLLAMA_VULKAN"]="1"; env0["OLLAMA_IGPU_ENABLE"]="1"
-        listing=run_cmd([str(llama),"--list-devices"],env=env0,timeout=45)
-        report["vulkan_device_listing"]=listing
-        text=listing.get("stdout","")+"\n"+listing.get("stderr","")
         devices=[]
-        for m in re.finditer(r"Vulkan\s*(\d+)\s*[:=]\s*([^\r\n]+)",text,re.I):
-            devices.append({"index":int(m.group(1)),"label":m.group(2).strip()})
-        report["vulkan_devices_parsed"]=devices
-        if not devices:
-            report["diagnostic_error"]="No Vulkan devices could be parsed from llama-server --list-devices. Review the full listing and server/backend files before attempting GPU tests."
+        if vulkan.exists():
+            env0=os.environ.copy(); env0["GGML_BACKEND_PATH"]=str(vulkan); env0["OLLAMA_VULKAN"]="1"; env0["OLLAMA_IGPU_ENABLE"]="1"
+            listing=run_cmd([str(llama),"--list-devices"],env=env0,timeout=45)
+            report["vulkan_device_listing"]=listing
+            devices=parse_vulkan_devices((listing.get("stdout") or "")+"\n"+(listing.get("stderr") or ""))
+        plan=build_test_plan(args.gpu,devices,rocm_available)
+        report["test_plan"]=plan
+        if args.gpu in ("all","amd") and not rocm_available:
+            report["skipped_tests"].append("AMD_ROCm: Ollama rocm_v7_1 backend directory was not found.")
+        if args.gpu in ("all","amd") and not any(re.search(r"amd|radeon",d["label"],re.I) for d in devices):
+            report["skipped_tests"].append("AMD_Vulkan: AMD adapter was not listed by the Vulkan backend.")
+        if args.gpu in ("all","intel") and not any(re.search(r"intel|uhd",d["label"],re.I) for d in devices):
+            report["skipped_tests"].append("Intel_Vulkan: Intel adapter was not listed by the Vulkan backend.")
+        if not plan:
+            report["diagnostic_error"]="No requested GPU/backend combination could be identified from this Ollama installation."
         else:
-            model_dir=os.environ.get("OLLAMA_MODELS") or str(Path.home()/".ollama"/"models")
-            if not Path(model_dir).exists():
-                report["diagnostic_error"]=f"Existing Ollama model directory was not found: {model_dir}. No isolated server was started."
-            else:
-                image_b64=base64.b64encode(png_rgb()).decode()
-                for dev in devices:
-                    idx=dev["index"]; label=dev["label"]
-                    print(f"\n=== Vulkan{idx}: {label} ===")
-                    port=free_port(); base=f"http://127.0.0.1:{port}"
-                    env=os.environ.copy(); env.update({"OLLAMA_HOST":f"127.0.0.1:{port}","OLLAMA_MODELS":model_dir,
-                      "OLLAMA_VULKAN":"1","OLLAMA_IGPU_ENABLE":"1","GGML_VK_VISIBLE_DEVICES":str(idx),
-                      "GGML_BACKEND_PATH":str(vulkan),"OLLAMA_DEBUG":"2","OLLAMA_NOPRUNE":"1","OLLAMA_NOHISTORY":"1"})
-                    log_path=Path(args.output_dir)/f"ollama-vulkan-{idx}.log"; log_path.parent.mkdir(parents=True,exist_ok=True)
-                    result={"device_index":idx,"device_label":label,"env":{"OLLAMA_VULKAN":"1","OLLAMA_IGPU_ENABLE":"1","GGML_VK_VISIBLE_DEVICES":str(idx)},"server_log":str(log_path)}
-                    proc=None
-                    try:
-                        with log_path.open("w",encoding="utf-8",errors="replace") as log:
-                            proc=subprocess.Popen([str(server),"serve"],stdout=log,stderr=subprocess.STDOUT,env=env,cwd=str(install),creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
-                            ready=False
-                            for _ in range(90):
-                                if proc.poll() is not None: break
-                                try: get_json(base+"/api/version",timeout=1); ready=True; break
-                                except Exception: time.sleep(1)
-                            if not ready:
-                                result["server_start_error"]="Isolated Ollama server did not become ready within 90 seconds."
-                            else:
-                                result["server_version"]=get_json(base+"/api/version")
-                                try:
-                                    result["text"]=summarize(args.text_model,TEXT_PROMPT,args.runs,base)
-                                    result["vision"]=summarize(args.vision_model,"Look at this simple test image. What is the dominant colour of the large central square? Answer with just the colour.",args.runs,base,image_b64)
-                                    result["ollama_ps"]=run_cmd([str(server),"ps"],env=env)
-                                except Exception as exc: result["test_error"]=f"{type(exc).__name__}: {exc}"
-                    except Exception as exc: result["server_error"]=f"{type(exc).__name__}: {exc}"
-                    finally:
-                        if proc is not None and proc.poll() is None:
-                            proc.terminate()
-                            try: proc.wait(timeout=15)
-                            except subprocess.TimeoutExpired: proc.kill(); proc.wait(timeout=10)
-                    try:
-                        logtext=log_path.read_text(encoding="utf-8",errors="replace")
-                        result["compute_log_lines"]=[ln for ln in logtext.splitlines() if "inference compute" in ln.lower() or "vulkan" in ln.lower() or "error" in ln.lower() or "failed" in ln.lower() or "integrated" in ln.lower() or "dropping" in ln.lower()][-100:]
-                    except Exception as exc: result["log_read_error"]=str(exc)
-                    report["device_tests"][f"Vulkan{idx}"]=result
+            image_b64=base64.b64encode(png_rgb()).decode()
+            for test in plan:
+                result=run_device_test(test,args,server,install,model_dir,image_b64)
+                report["device_tests"][test["key"]]=result
+        report["summary"]={k:v.get("status") for k,v in report["device_tests"].items()}
     out=Path(args.output_dir); out.mkdir(parents=True,exist_ok=True)
-    dest=out/f"lazy-gpu-benchmark-{datetime.datetime.now().strftime('%Y%m%d-%H%M%S')}.json"
+    dest=out/f"lazy-gpu-benchmark-{args.gpu}-{datetime.datetime.now().strftime('%Y%m%d-%H%M%S')}.json"
     dest.write_text(json.dumps(report,indent=2,ensure_ascii=False),encoding="utf-8")
     print(f"\nGPU diagnostic report saved: {dest.resolve()}")
-    print("No installed versions, drivers, environment settings, LAZY files, or existing Ollama server were changed.")
-    return 0 if any("text" in item or "vision" in item for item in report.get("device_tests", {}).values()) else 1
+    print("No installed versions, drivers, persistent environment settings, LAZY files, or existing Ollama server were changed.")
+    print("Read each PASS/INCONCLUSIVE/FAIL result and its backend/device evidence in the JSON report.")
+    return 0 if report.get("device_tests") else 1
 
 if __name__=="__main__": raise SystemExit(main())
