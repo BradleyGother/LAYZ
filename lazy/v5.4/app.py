@@ -510,12 +510,17 @@ async function closeLazy(){
  catch(e){shutdownRequested=false;$('closeLazy').disabled=false;$('closeLazy').textContent='Close LAZY';status('Could not stop LAZY: '+e.message)}
 }
 $('closeLazy').onclick=closeLazy;
-window.addEventListener('beforeunload',()=>{
+function notifyServerClosing(){
  stopPreview();
  if(!shutdownRequested){
   shutdownRequested=true;
-  try{navigator.sendBeacon('/api/shutdown',new Blob([], {type:'application/octet-stream'}));}catch(e){}
+  try{
+   const queued=navigator.sendBeacon('/api/shutdown',new Blob([], {type:'application/octet-stream'}));
+   if(!queued)fetch('/api/shutdown',{method:'POST',keepalive:true}).catch(()=>{});
+  }catch(e){fetch('/api/shutdown',{method:'POST',keepalive:true}).catch(()=>{});}
  }
-});
+}
+window.addEventListener('beforeunload',notifyServerClosing);
+window.addEventListener('pagehide',notifyServerClosing);
 setInterval(updateVoiceStatus,700);updateVoiceStatus();
 </script></body></html>"""
