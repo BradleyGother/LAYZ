@@ -1,52 +1,44 @@
 # LAZY local performance benchmark
 
-This read-only benchmark captures a reproducible baseline on the Windows PC that runs LAZY. It is vendor-neutral: AMD and Intel CPUs, plus NVIDIA, AMD and Intel graphics adapters (including integrated graphics), are inventoried through Windows hardware information.
+The original `benchmark.py` records the CPU-only and automatic baseline. It inventories AMD/Intel processors and NVIDIA/AMD/Intel graphics adapters, including integrated graphics.
 
-## What it measures
+## Separate GPU tests
 
-- Two compute modes for both text and vision models:
-  - **CPU-only:** requests Ollama `num_gpu=0` to disable GPU offload for that inference.
-  - **Automatic acceleration:** leaves Ollama's normal device selection enabled, allowing supported GPU acceleration.
-- Text chat and vision API response wall time.
-- Ollama-reported model load time, prompt processing speed, generated token count, and generation tokens/second.
-- One warm-up request followed by repeated measured runs (three by default).
-- CPU model/vendor, core/thread counts, Windows version, system RAM, graphics adapter names, video processor, driver versions and device IDs.
-- Ollama version, installed model list, and `ollama ps` after each mode.
+Use `run_gpu_benchmark_windows.bat` to diagnose and benchmark each Vulkan device separately. This is the next step when the original CPU-only and automatic tests both report 100% CPU.
 
-The benchmark does not assume CUDA. Automatic mode measures whatever backend the installed Ollama build and drivers actually expose. Integrated AMD/Intel graphics are inventoried like discrete adapters; whether Ollama can use them depends on its current backend/driver support. The benchmark does not force a particular adapter or change GPU configuration.
+The GPU diagnostic:
 
-## Before running
+- Locates the installed Ollama executable and its bundled Vulkan backend without replacing it.
+- Runs the bundled `llama-server.exe --list-devices` to enumerate Vulkan devices. It records the exact listing, so device numbering can be mapped to the hardware names.
+- Enables Ollama's integrated-GPU discovery setting and requests one Vulkan device index at a time using `GGML_VK_VISIBLE_DEVICES`.
+- Starts a temporary Ollama server on a free localhost port for each device. It uses the already-installed model directory and tests the configured text and vision models independently.
+- Records the temporary server logs, selected device, `ollama ps` output, text/vision timings, and any errors.
+- Writes a JSON report plus one Ollama log per device under `compatibility/benchmark-results/`.
 
-1. Run LAZY normally and make sure Ollama is running.
-2. Close other GPU-heavy applications where practical.
-3. Confirm both existing models are already installed: `qwen2.5:3b` and `qwen2.5vl:3b`.
-4. Keep the PC plugged into power and use the same Windows power mode for future comparisons.
-5. Do not update Python, Ollama, drivers, or models between the baseline and first comparison.
+The script does not install or update Ollama, Python, drivers, packages or models; does not change persistent Windows environment variables; does not edit LAZY configuration; does not stop the normal Ollama server; and does not upload any data. Temporary test servers are terminated when each device test finishes. The existing Ollama model store is reused so no model download is required.
 
-## Run
+### Before running the GPU test
 
-Double-click `run_benchmark_windows.bat` from this folder, or run:
+1. Confirm `qwen2.5:3b` and `qwen2.5vl:3b` are already installed.
+2. Close LAZY and other GPU-heavy applications.
+3. If you have just run `benchmark.py`, allow its models to unload (or wait several minutes) before starting isolated GPU tests, to avoid VRAM contention.
+4. Keep the PC on the same Windows power mode used for the baseline.
+5. Double-click `run_gpu_benchmark_windows.bat`.
 
-    py -3 benchmark.py
+The GPU diagnostic expects the standard Windows Ollama installation layout, including `lib/ollama/llama-server.exe` and `lib/ollama/vulkan/ggml-vulkan.dll`. If those files are absent, it records that and stops rather than changing or downloading anything. It also requires the model directory used by the existing Ollama installation to be available.
 
-Optional:
+### How to interpret results
 
-    py -3 benchmark.py --runs 5
-    py -3 benchmark.py --text-model qwen2.5:3b --vision-model qwen2.5vl:3b --runs 3
+- A device is only considered successfully tested when the isolated server starts, the inference requests complete, and the server's `ollama ps` / debug logs show actual GPU allocation. Merely setting a device-selection variable is not proof of acceleration.
+- The device list's Vulkan index is not assumed to match Windows adapter order. Always use the exact device label in the diagnostic output.
+- If a device is absent from `--list-devices`, the report and logs help distinguish a missing backend, driver/device enumeration failure, or unsupported adapter.
+- If a test runs but `ollama ps` reports CPU, the device was not actually used. If it reports a CPU/GPU split, record that as partial offload rather than full GPU acceleration.
+- The diagnostic is an inference benchmark, not a synthetic GPU stress test. It tests text and vision inference, not microphone capture, Vosk, TTS or browser shutdown.
 
-A JSON report is saved under `compatibility/benchmark-results/`. Share that report for analysis. It includes hardware model and driver details; review it before sharing publicly.
+## Original benchmark: baseline modes
 
-## Safety and limitations
-
-- Uses only Python standard library.
-- Sends a short fixed prompt and a generated simple red-square PNG to the local Ollama API at `127.0.0.1:11434`.
-- Does not download models, modify LAZY files, install packages, change Ollama settings, or upload results.
-- CPU-only mode requests Ollama's `num_gpu=0` option. Automatic mode uses Ollama's normal device selection. Verify the `ollama ps` snapshots in the report; if CPU-only and automatic show the same allocation, the installed runtime may not be exposing GPU offload.
-- The script inventories every Windows video controller, including integrated adapters, but does not independently stress-test each physical GPU. Ollama selects the device(s) it supports. A machine with multiple GPUs may need separate, manually configured Ollama runs to isolate a specific adapter; this benchmark intentionally does not change environment variables or device settings.
-- Benchmark runs consume CPU/GPU resources and may temporarily keep models loaded. CPU-only runs can take substantially longer.
-- Compare medians and repeated runs, not a single fastest result.
-- This is an application-level inference benchmark, not a synthetic hardware stress test. Microphone capture, Vosk transcription, pyttsx3 speech playback, and browser-close shutdown are separate tests.
+`run_benchmark_windows.bat` runs `benchmark.py` against the normal local Ollama API. It compares CPU-only (`num_gpu=0`) with Ollama automatic selection. It does not isolate individual GPUs; use the separate GPU diagnostic above for that.
 
 ## Comparison protocol
 
-Capture the current working installation first and retain its JSON report as the baseline. Only after reviewing that baseline should a candidate runtime be tested. Keep model tags, prompts, run count, Windows power mode, and other running applications consistent. Compare CPU-only and automatic modes separately for text and vision. Do not replace production software or models solely because a benchmark result looks faster; follow the LAZY compatibility approval gate.
+Keep the original JSON report as the CPU/automatic baseline. Keep model tags, prompts, run count, Windows power mode and background applications consistent. Test each physical GPU independently before evaluating a supporting-software upgrade. Do not replace production software or models solely because a benchmark result looks faster; follow the LAZY compatibility approval gate.
