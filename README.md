@@ -2,7 +2,17 @@
 
 Open-source LAZY assistant project. The current and supported source release is **LAZY 5.4.1**.
 
-## Latest version
-- [LAZY 5.4.1 — Desktop Assistant with voice controls](lazy/v5.4/README.md)
+## Download for Windows
+A Windows ZIP package is built and published through GitHub Actions:
+1. Open the repository's **Actions** tab.
+2. Select **Build and publish LAZY Windows package**.
+3. Choose **Run workflow** and keep the tag as `v5.4.1`.
+4. When the workflow finishes successfully, open **Releases** and download `LAZY-5.4.1-Windows.zip`.
 
-For the latest Windows installation, open `lazy/v5.4/` and follow its README.
+The ZIP contains the LAZY application source, dependency list, example settings, and Windows install/run scripts. Python, Ollama, and the AI models are separate prerequisites; the installer installs Python packages and the offline voice model.
+
+## Source and installation instructions
+- [LAZY 5.4.1 — Desktop Assistant with voice controls](lazy/v5.4/README.md)
+- [Windows release workflow](.github/workflows/windows-release.yml)
+
+For the latest Windows installation, extract the ZIP and follow its README.
