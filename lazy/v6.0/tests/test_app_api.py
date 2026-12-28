@@ -41,3 +41,21 @@ def test_voice_engine_normal_phrase_does_not_stop_agent():
     engine._handle_phrase(phrases,"open notepad")
     assert phrases==["open notepad"]
     assert calls==[]
+
+def test_voice_stop_phrase_stops_agent(monkeypatch):
+    class FakeVoice:
+        def stop(self,cancel=False):
+            return {"state":"recognized","transcript":"stop task"}
+    class FakeAgent:
+        def __init__(self): self.called=False
+        def stop(self):
+            self.called=True
+            return {"state":"stopping"}
+    fake=FakeAgent()
+    monkeypatch.setattr(app,"voice",FakeVoice())
+    monkeypatch.setattr(app,"agent",fake)
+    with TestClient(app.app) as client:
+        response=client.post("/api/voice/stop")
+    assert response.status_code==200
+    assert response.json()["transcript"]=="Stop command received."
+    assert fake.called
