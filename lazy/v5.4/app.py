@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import asyncio
+import threading
 from typing import Literal
 
 import httpx
@@ -11,6 +12,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
 
 from voice_engine import VoiceEngine
+from update_manager import check_for_updates, stage_update_and_restart
 
 from desktop_agent import (
     capture_screen, click_screen, launch_app, screen_size, scroll_screen, type_text,
@@ -22,7 +24,7 @@ OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
 VISION_MODEL = os.getenv("VISION_MODEL", "qwen2.5vl:3b")
 MAX_HISTORY = max(1, int(os.getenv("MAX_HISTORY", "20")))
 
-app = FastAPI(title="LAZY Desktop Assistant", version="5.4.0")
+app = FastAPI(title="LAZY Desktop Assistant", version="5.4.1")
 voice = VoiceEngine()
 
 
@@ -63,6 +65,26 @@ async def ollama_chat(model: str, messages: list[dict]) -> str:
 async def health() -> dict[str, str]:
     return {"status": "ok", "version": app.version}
 
+
+
+@app.get("/api/update/check")
+async def update_check(request: Request) -> dict:
+    require_local(request)
+    try:
+        return await asyncio.to_thread(check_for_updates, app.version)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Could not check GitHub for updates: {exc}") from exc
+
+
+@app.post("/api/update/install")
+async def update_install(request: Request) -> dict:
+    require_local(request)
+    try:
+        result = await asyncio.to_thread(stage_update_and_restart, app.version, os.getpid())
+        threading.Timer(1.5, os._exit, args=(0,)).start()
+        return result
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Could not prepare the update: {exc}") from exc
 
 
 @app.get("/api/voice/status")
@@ -222,7 +244,7 @@ textarea{min-height:85px;resize:vertical}.line{display:flex;gap:8px}.line input{
 </style></head>
 <body>
 <header><h1>LAZY Desktop Assistant <span class="muted">5.4</span></h1>
-<p>Your local AI assistant with offline voice controls. Screen preview is off until you start it.</p></header>
+<p>Your local AI assistant with offline voice controls. Screen preview is off until you start it.</p><div class="actions"><button id="checkUpdates" class="secondary">Check for updates</button><button id="installUpdate" disabled>Install update &amp; restart</button><span id="updateStatus" class="muted">Updates are checked manually.</span></div></header>
 <div class="layout">
 <section class="panel">
 <h2>Live desktop preview</h2>
@@ -270,6 +292,26 @@ async function api(path,body){
  const d=await r.json();if(!r.ok)throw new Error(d.detail||'Request failed');return d;
 }
 function status(t){$('status').textContent=t}
+let availableUpdate=false;
+$('checkUpdates').onclick=async()=>{
+ $('checkUpdates').disabled=true;$('updateStatus').textContent='Checking GitHub…';
+ try{
+  const d=await api('/api/update/check');
+  availableUpdate=!!d.update_available;
+  $('installUpdate').disabled=!availableUpdate;
+  $('updateStatus').textContent=availableUpdate?('Update '+d.latest_version+' is available. '+(d.notes||'')):'LAZY is up to date ('+d.current_version+').';
+ }catch(e){$('updateStatus').textContent='Update check failed: '+e.message}
+ finally{$('checkUpdates').disabled=false}
+};
+$('installUpdate').onclick=async()=>{
+ if(!availableUpdate)return;
+ $('installUpdate').disabled=true;$('checkUpdates').disabled=true;
+ $('updateStatus').textContent='Downloading update… LAZY will restart automatically.';
+ try{
+  const d=await api('/api/update/install',{});
+  $('updateStatus').textContent=d.message||'Restarting LAZY…';
+ }catch(e){$('updateStatus').textContent='Update failed: '+e.message;$('installUpdate').disabled=false;$('checkUpdates').disabled=false}
+};
 async function refreshScreen(){
  try{
   const d=await api('/api/desktop/screen');
