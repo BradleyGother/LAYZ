@@ -64,10 +64,10 @@
       "id": "upgrade-track",
       "name": "Software Upgrade Comparison",
       "category": "Isolated compatibility testing",
-      "percent": 27,
+      "percent": 33,
       "status": "active",
-      "status_label": "Official candidates verified; Windows CI running",
-      "summary": "Official Python 3.14.11/3.15.3 releases, Ollama 0.40.26 Windows x64 archive and SHA-256, and Qwen3.5 model tags have been verified. Isolated Windows dependency/API tests are running; no production software has been upgraded.",
+      "status_label": "Python 3.14 and 3.15 CI passing; hardware tests pending",
+      "summary": "Official Python 3.14.11/3.15.3 releases, Ollama 0.40.26 Windows x64 archive and SHA-256, and Qwen3.5 model tags are verified. Both isolated Windows Python dependency/compile/LAZY test matrices pass. Same-PC Ollama and GPU benchmarks remain pending.",
       "branch": "testing/lazy-6.0-upgrade-candidates",
       "link": "https://github.com/BradleyGother/LAYZ/tree/testing/lazy-6.0-upgrade-candidates/lazy/v6.0-upgrade-candidates",
       "milestones": [
@@ -80,10 +80,10 @@
         },
         {
           "name": "Verify candidate release assets, model tags and Windows compatibility",
-          "percent": 60,
+          "percent": 90,
           "weight": 20,
           "state": "active",
-          "evidence": "Official Python release pages, Ollama v0.40.26 Windows x64 asset and SHA-256, and Ollama Qwen3.5:4b tag are verified. Windows dependency and LAZY test matrix is in progress."
+          "evidence": "Official Python, Ollama Windows x64 asset/SHA-256 and Qwen3.5:4b tag verified. Windows CI passed dependency installation, compilation and LAZY tests on both Python 3.14.11 and 3.15.3; portable Ollama runtime still needs target-PC verification."
         },
         {
           "name": "Run Python dependency and application tests",
@@ -107,7 +107,7 @@
           "evidence": "No upgrade is approved or published."
         }
       ],
-      "next": "Complete the Python 3.14.11/3.15.3 Windows CI matrix, then run same-machine Ollama/model comparisons and review GPU allocation.",
+      "next": "Run the isolated Ollama 0.40.26 server and same-hardware Qwen 2.5 versus Qwen 3.5 benchmarks on the user's PC; no production upgrade until results are reviewed and approved.",
       "updated": "2026-12-29"
     },
     {
