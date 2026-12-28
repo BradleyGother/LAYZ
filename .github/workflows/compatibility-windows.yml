@@ -39,3 +39,85 @@ jobs:
       - name: Run existing LAZY unit tests
         working-directory: lazy/v5.4
         run: python -m pytest tests -q
+
+  ollama-qwen-windows:
+    name: Ollama 0.40.26 with Qwen text and vision integration
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      OLLAMA_HOST: 127.0.0.1:11434
+      OLLAMA_MODELS: ${{ runner.temp }}\ollama-models
+      OLLAMA_KEEP_ALIVE: "0"
+    steps:
+      - name: Check out candidate branch
+        uses: actions/checkout@v4
+
+      - name: Set up candidate Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14.11"
+          architecture: "x64"
+
+      - name: Install candidate dependencies
+        run: python -m pip install -r compatibility/requirements-python314.txt
+
+      - name: Download and verify pinned Ollama 0.40.26
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP "ollama-windows-amd64.zip"
+          $expected = "29af00634c3e9122d0c48bc4973b96b5a1fd62ce359b0a25043c36c522bfc891"
+          Invoke-WebRequest -Uri "https://github.com/ollama/ollama/releases/download/v0.40.26/ollama-windows-amd64.zip" -OutFile $archive
+          $actual = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "Ollama archive SHA-256 mismatch: $actual" }
+          $destination = Join-Path $env:RUNNER_TEMP "ollama"
+          Expand-Archive -Path $archive -DestinationPath $destination -Force
+          $exe = Get-ChildItem -Path $destination -Filter "ollama.exe" -Recurse | Select-Object -First 1
+          if (-not $exe) { throw "ollama.exe was not found in the verified archive." }
+          "OLLAMA_EXE=$($exe.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+          $exe.DirectoryName | Out-File -FilePath $env:GITHUB_PATH -Append
+
+      - name: Start Ollama and verify exact version
+        shell: pwsh
+        run: |
+          $env:OLLAMA_MODELS = Join-Path $env:RUNNER_TEMP "ollama-models"
+          New-Item -ItemType Directory -Force -Path $env:OLLAMA_MODELS | Out-Null
+          $process = Start-Process -FilePath $env:OLLAMA_EXE -ArgumentList "serve" -PassThru -WindowStyle Hidden
+          "OLLAMA_SERVER_PID=$($process.Id)" | Out-File -FilePath $env:GITHUB_ENV -Append
+          $ready = $false
+          for ($i = 0; $i -lt 90; $i++) {
+            try {
+              $version = Invoke-RestMethod -Uri "http://127.0.0.1:11434/api/version" -TimeoutSec 3
+              if ($version.version -ne "0.40.26") { throw "Expected Ollama 0.40.26, received $($version.version)" }
+              $ready = $true
+              break
+            } catch {
+              Start-Sleep -Seconds 2
+            }
+          }
+          if (-not $ready) { throw "Pinned Ollama server did not become ready with version 0.40.26." }
+
+      - name: Pull configured Qwen models
+        shell: pwsh
+        run: |
+          & $env:OLLAMA_EXE pull qwen2.5:3b
+          if ($LASTEXITCODE -ne 0) { throw "Failed to pull qwen2.5:3b" }
+          & $env:OLLAMA_EXE pull qwen2.5vl:3b
+          if ($LASTEXITCODE -ne 0) { throw "Failed to pull qwen2.5vl:3b" }
+
+      - name: Exercise LAZY chat and screen-analysis APIs against real Qwen models
+        working-directory: lazy/v5.4
+        shell: pwsh
+        env:
+          LAZY_LIVE_OLLAMA: "1"
+          OLLAMA_URL: http://127.0.0.1:11434
+          OLLAMA_MODEL: qwen2.5:3b
+          VISION_MODEL: qwen2.5vl:3b
+        run: python -m pytest tests/test_ollama_live.py -q -s
+
+      - name: Stop isolated Ollama process
+        if: always()
+        shell: pwsh
+        run: |
+          if ($env:OLLAMA_SERVER_PID) {
+            Stop-Process -Id ([int]$env:OLLAMA_SERVER_PID) -Force -ErrorAction SilentlyContinue
+          }
