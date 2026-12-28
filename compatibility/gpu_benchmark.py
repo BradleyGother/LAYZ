@@ -185,8 +185,8 @@ def main():
        "vulkaninfo":run_cmd(["vulkaninfo","--summary"],timeout=45) if shutil.which("vulkaninfo") else "vulkaninfo not found on PATH",
        "rocminfo":run_cmd(["rocminfo"],timeout=45) if shutil.which("rocminfo") else "rocminfo not found on PATH"},
       "vulkan_device_listing":None,"test_plan":[],"device_tests":{},"skipped_tests":[]}
-    if not llama.exists() or (args.gpu in ("all","intel") and not vulkan.exists()):
-        report["diagnostic_error"]="Required Ollama llama-server or Vulkan backend files are missing. No GPU benchmark was started."
+    if not llama.exists():
+        report["diagnostic_error"]="Ollama llama-server is missing. No GPU benchmark was started."
     elif not Path(model_dir).exists():
         report["diagnostic_error"]=f"Existing Ollama model directory was not found: {model_dir}. No isolated server was started."
     else:
