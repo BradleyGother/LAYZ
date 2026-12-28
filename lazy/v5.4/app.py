@@ -460,7 +460,7 @@ async function sendChat(){
  const message=$('message').value.trim();if(!message)return;
  bubble(message,'user');$('message').value='';$('sendButton').disabled=true;
  try{const d=await api('/api/chat',{message,history:chatHistory});bubble(d.response,'assistant');if(speakReplies){try{await api('/api/voice/speak',{text:d.response.slice(0,5000)})}catch(voiceError){$('voiceStatus').textContent='Reply generated; speech unavailable: '+voiceError.message}}chatHistory.push({role:'user',content:message},{role:'assistant',content:d.response});while(chatHistory.length>40)chatHistory.shift()}
- catch(e){bubble('Error: '+e.message,'assistant')}finally{$('send').disabled=false}
+ catch(e){bubble('Error: '+e.message,'assistant')}finally{$('sendButton').disabled=false}
 }
 $('sendButton').onclick=sendChat;$('message').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat()}});
 $('askScreen').onclick=async()=>{
