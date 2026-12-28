@@ -10,7 +10,7 @@ LAZY 6.0 is a local-first Windows assistant prototype. It accepts offline voice 
 - Local screen capture and Qwen vision planning through Ollama.
 - Mouse clicks, typing, a limited keyboard/shortcut set, scrolling, short waits and a small approved application launch list.
 - Observe → plan one action → act → capture again, up to 18 actions per task.
-- Stop button and Escape key in the browser UI; spoken "stop", "stop lazy", "stop task", "cancel", or "cancel task" are recognised when dictation is submitted.
+- Stop button and Escape key in the browser UI; spoken "stop", "stop lazy", "stop task", "cancel", or "cancel task" can interrupt a task when the microphone is active and Vosk recognises the phrase.
 - API binds only to 127.0.0.1.
 - PyAutoGUI emergency fail-safe remains enabled (move the mouse to the upper-left corner to abort a PyAutoGUI action).
 
@@ -29,7 +29,7 @@ The version uses port 8766, separate from LAZY 5.4's port 8765. Keep this develo
 - This is an early development prototype, not a finished general-purpose PC operator.
 - The approved application list currently contains Notepad, Calculator, File Explorer and Paint only.
 - Desktop actions are limited and validated. LAZY does not execute arbitrary shell commands or scripts.
-- The model is instructed not to perform consequential actions such as deleting, sending, purchasing or installing. Those actions must remain manual.
+- The model is instructed not to perform consequential actions such as deleting, sending, purchasing or installing. The keyboard allowlist also excludes Delete and paste shortcuts. Those consequential actions must remain manual.
 - Voice recognition is push-to-talk, not an always-on wake-word listener. Audio is processed locally.
 - Screen capture is used during an active task and can be refreshed manually in the UI. It is not a hidden background recorder.
 - Stop is checked between model planning and desktop actions. If local model inference is in progress, the UI may take time to report the stopped state; no new action is issued after the pending inference returns.
