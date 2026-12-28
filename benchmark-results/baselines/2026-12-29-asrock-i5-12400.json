@@ -1,0 +1,105 @@
+{
+  "schema_version": "1.0",
+  "record_id": "baseline-2026-12-29-asrock-i5-12400",
+  "record_type": "baseline",
+  "submitted_at_utc": "2026-12-28T22:06:24.939169Z",
+  "visibility": "public",
+  "verification": {
+    "level": "reviewed_report",
+    "status": "verified",
+    "checks": [
+      "Original JSON report reviewed.",
+      "Each GPU's Ollama inference-compute log identified the expected adapter and Vulkan backend.",
+      "ollama ps reported 100% GPU allocation for both tested models on each adapter.",
+      "Text and vision inference completed successfully for both adapters."
+    ]
+  },
+  "software": {
+    "os": "Windows 11 build 26300",
+    "python_version": "3.12.0",
+    "ollama_version": "0.40.26",
+    "lazy_version": null,
+    "benchmark_tool": "LAZY isolated AMD and Intel GPU diagnostic",
+    "benchmark_tool_revision": null
+  },
+  "hardware": {
+    "motherboard": "ASRock H610M-HVS/M.2 R2.0",
+    "cpu": {
+      "model": "12th Gen Intel Core i5-12400",
+      "cores": 6,
+      "threads": 12
+    },
+    "ram_gib": 23.8,
+    "gpus": [
+      {
+        "name": "AMD Radeon RX 9060 XT",
+        "driver_version": "32.0.32031.5009",
+        "memory_reported_gib": 15.9,
+        "memory_type_note": "Ollama/Vulkan-reported device memory; not a separate physical VRAM measurement."
+      },
+      {
+        "name": "Intel UHD Graphics 730",
+        "driver_version": "31.0.101.5592",
+        "memory_reported_gib": 11.9,
+        "memory_type_note": "Ollama/Vulkan-reported shared device memory; not dedicated VRAM."
+      }
+    ]
+  },
+  "models": [
+    {
+      "role": "text",
+      "tag": "qwen2.5:3b",
+      "digest_prefix": "357c53fb659c"
+    },
+    {
+      "role": "vision",
+      "tag": "qwen2.5vl:3b",
+      "digest_prefix": "fb90415cde1e"
+    }
+  ],
+  "protocol": {
+    "runs_per_test": 3,
+    "warmup_runs": 1,
+    "notes": "Each GPU was tested in a separate isolated Ollama server session using the Vulkan backend. Text throughput is generated tokens per second. Vision latency uses a simple red-square recognition prompt and only two generated tokens, so it is a smoke-test latency result, not a broad vision-performance score. GPU allocation and selected-device log evidence were checked."
+  },
+  "device_results": [
+    {
+      "device": "AMD Radeon RX 9060 XT",
+      "backend": "Vulkan",
+      "status": "PASS",
+      "gpu_allocation": "100% GPU reported by ollama ps; inference-compute log names AMD Radeon RX 9060 XT.",
+      "text": {
+        "model": "qwen2.5:3b",
+        "average_generation_tokens_per_second": 134.14,
+        "average_wall_seconds": 0.652
+      },
+      "vision": {
+        "model": "qwen2.5vl:3b",
+        "average_wall_seconds": 0.057,
+        "generated_tokens": 2
+      }
+    },
+    {
+      "device": "Intel UHD Graphics 730",
+      "backend": "Vulkan",
+      "status": "PASS",
+      "gpu_allocation": "100% GPU reported by ollama ps; inference-compute log names Intel UHD Graphics 730.",
+      "text": {
+        "model": "qwen2.5:3b",
+        "average_generation_tokens_per_second": 8.54,
+        "average_wall_seconds": 11.492
+      },
+      "vision": {
+        "model": "qwen2.5vl:3b",
+        "average_wall_seconds": 0.28,
+        "generated_tokens": 2
+      }
+    }
+  ],
+  "notes": [
+    "The LAZY application version was not captured in the source report; no version is inferred.",
+    "The benchmark report contained no full GPU serial numbers or unique device identifiers in this published record.",
+    "AMD ROCm was not tested because the installed Ollama package did not contain its rocm_v7_1 backend directory. This is not a ROCm compatibility verdict.",
+    "The test records this software and hardware combination only; it does not establish a universal ranking."
+  ]
+}
