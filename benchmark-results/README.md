@@ -102,3 +102,12 @@ No GitHub token is embedded in the BAT or Python files. GitHub CLI handles authe
 ## Contributor and machine labels
 
 The uploader records the authenticated public GitHub login and asks for a friendly machine label (for example, “Home desktop” or “Office PC”). If left blank, it uses a readable CPU/GPU description. It does not collect Windows computer names, serial numbers or device IDs. The dashboard compares submissions with matching text models and repetition protocols, and shows each contributor and machine label alongside the hardware and verification status.
+
+
+## Each contributor uses their own GitHub account
+
+Every person submitting a benchmark must have their **own GitHub account** and authenticate GitHub CLI on their own computer with `gh auth login`. The uploader reads the currently authenticated account using `gh api user`; it does not contain, request, copy, transmit or store the project maintainer's credentials, access tokens, passwords, SSH keys or private files.
+
+Submissions are pushed to the contributor's **own GitHub fork** (`https://github.com/<their-login>/LAYZ`) and opened as a pull request against the public `BradleyGother/LAYZ` repository. Contributors do not need write access to the maintainer's repository. The public benchmark record contains only the contributor's public GitHub login and the friendly machine label they choose, alongside the benchmark metrics. Authentication remains local to GitHub CLI and is never written into benchmark JSON, the build, the website, or the repository.
+
+Do not share GitHub credentials. If a contributor is signed into the wrong GitHub account, they should cancel and run `gh auth logout` followed by `gh auth login` with their own account before uploading.
