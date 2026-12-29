@@ -277,7 +277,9 @@ def install_voice_controls(app, voice):
         headers.pop("content-encoding", None)
         return Response(body, status_code=response.status_code, headers=headers, media_type=response.media_type)
 
-    app.add_event_handler("shutdown", listener.shutdown)
+    @app.on_event("shutdown")
+    def stop_continuous_voice():
+        listener.shutdown()
     return listener
 
 
