@@ -1,0 +1,441 @@
+{
+  "benchmark": "LAZY isolated AMD and Intel GPU benchmark",
+  "created_utc": "2026-12-29T12:37:55.245078+00:00",
+  "requested_gpu": "all",
+  "ollama_executable": "C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\ollama.exe",
+  "ollama_version": {
+    "returncode": 0,
+    "stdout": "ollama version is 0.40.26",
+    "stderr": ""
+  },
+  "system": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.0 (tags/v3.12.0:0fb18b0, Oct  2 2023, 13:03:39) [MSC v.1935 64 bit (AMD64)]",
+    "computer": "{\"Manufacturer\":\"ASRock\",\"Model\":\"H610M-HVS/M.2 R2.0\",\"RAM_GB\":23.8}",
+    "processors": "{\"Name\":\"12th Gen Intel(R) Core(TM) i5-12400\",\"Manufacturer\":\"GenuineIntel\",\"NumberOfCores\":6,\"NumberOfLogicalProcessors\":12,\"MaxClockSpeed\":2500}",
+    "graphics_adapters": "[{\"Name\":\"AMD Radeon RX 9060 XT\",\"VideoProcessor\":\"AMD Radeon Graphics Processor (0x7590)\",\"DriverVersion\":\"32.0.32031.5009\",\"AdapterRAM\":4293918720,\"PNPDeviceID\":\"PCI\\\\VEN_1002\\u0026DEV_7590\\u0026SUBSYS_86011EAE\\u0026REV_C0\\\\6\\u00261FFC043D\\u00260\\u002600000008\"},{\"Name\":\"Intel(R) UHD Graphics 730\",\"VideoProcessor\":\"Intel(R) UHD Graphics Family\",\"DriverVersion\":\"31.0.101.5592\",\"AdapterRAM\":2147479552,\"PNPDeviceID\":\"PCI\\\\VEN_8086\\u0026DEV_4682\\u0026SUBSYS_46821849\\u0026REV_0C\\\\3\\u002611583659\\u00260\\u002610\"}]",
+    "ollama_list": {
+      "returncode": 0,
+      "stdout": "NAME            ID              SIZE      MODIFIED     \nqwen2.5:3b      357c53fb659c    1.9 GB    42 hours ago    \nqwen2.5vl:3b    fb90415cde1e    3.2 GB    43 hours ago",
+      "stderr": ""
+    },
+    "ollama_ps_original": {
+      "returncode": 0,
+      "stdout": "NAME            ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL              \nqwen2.5:3b      357c53fb659c    2.2 GB    100% CPU     4096       llamacpp    4 minutes from now    \nqwen2.5vl:3b    fb90415cde1e    2.8 GB    100% CPU     4096       llamacpp    4 minutes from now",
+      "stderr": ""
+    },
+    "vulkan_backend_exists": true,
+    "rocm_backend_exists": false,
+    "llama_server_exists": true,
+    "vulkaninfo": {
+      "returncode": 0,
+      "stdout": "==========\nVULKANINFO\n==========\n\nVulkan Instance Version: 1.4.363\n\n\nInstance Extensions: count = 14\n-------------------------------\nVK_EXT_debug_report                    : extension revision 10\nVK_EXT_debug_utils                     : extension revision 2\nVK_EXT_swapchain_colorspace            : extension revision 4\nVK_KHR_device_group_creation           : extension revision 1\nVK_KHR_external_fence_capabilities     : extension revision 1\nVK_KHR_external_memory_capabilities    : extension revision 1\nVK_KHR_external_semaphore_capabilities : extension revision 1\nVK_KHR_get_physical_device_properties2 : extension revision 2\nVK_KHR_get_surface_capabilities2       : extension revision 1\nVK_KHR_portability_enumeration         : extension revision 1\nVK_KHR_surface                         : extension revision 25\nVK_KHR_surface_maintenance1            : extension revision 1\nVK_KHR_win32_surface                   : extension revision 5\nVK_LUNARG_direct_driver_loading        : extension revision 1\n\nInstance Layers: count = 5\n--------------------------\nVK_LAYER_AMD_switchable_graphics AMD switchable graphics layer  1.4.367  version 1\nVK_LAYER_OBS_HOOK                Open Broadcaster Software hook 1.3.216  version 1\nVK_LAYER_RTSS                    RTSS overlay hook bootstrap    1.3.224  version 1\nVK_LAYER_VALVE_steam_fossilize   Steam Pipeline Caching Layer   1.4.303  version 1\nVK_LAYER_VALVE_steam_overlay     Steam Overlay Layer            1.3.207  version 1\n\nDevices:\n========\nGPU0:\n\tapiVersion         = 1.4.367\n\tdriverVersion      = 2.0.424\n\tvendorID           = 0x1002\n\tdeviceID           = 0x7590\n\tdeviceType         = PHYSICAL_DEVICE_TYPE_DISCRETE_GPU\n\tdeviceName         = AMD Radeon RX 9060 XT\n\tdriverID           = DRIVER_ID_AMD_PROPRIETARY\n\tdriverName         = AMD proprietary driver\n\tdriverInfo         = 26.12.1 (LLPC)\n\tconformanceVersion = 1.4.3.3\n\tdeviceUUID         = 00000000-0300-0000-0000-000000000000\n\tdriverUUID         = 414d442d-5749-4e2d-4452-560000000000\nGPU1:\n\tapiVersion         = 1.3.284\n\tdriverVersion      = 101.5592\n\tvendorID           = 0x8086\n\tdeviceID           = 0x4682\n\tdeviceType         = PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU\n\tdeviceName         = Intel(R) UHD Graphics 730\n\tdriverID           = DRIVER_ID_INTEL_PROPRIETARY_WINDOWS\n\tdriverName         = Intel Corporation\n\tdriverInfo         = 101.5592\n\tconformanceVersion = 1.3.6.3\n\tdeviceUUID         = 86808246-0c00-0000-0002-000000000000\n\tdriverUUID         = 33312e30-2e31-3031-2e35-353932000000",
+      "stderr": "ERROR: [Loader Message] Code 0 : loader_get_json: Failed to open JSON file C:\\Program Files (x86)\\Epic Games\\Epic Online Services\\managedArtifacts\\98bc04bc842e4906993fd6d6644ffb8d\\EOSOverlayVkLayer-Win64.json\nWARNING: [Loader Message] Code 0 : windows_read_data_files_in_registry: Registry lookup failed to get layer manifest files.\nWARNING: [Loader Message] Code 0 : Layer VK_LAYER_OBS_HOOK uses API version 1.3 which is older than the application specified API version of 1.4. May cause issues.\nWARNING: [Loader Message] Code 0 : Layer VK_LAYER_RTSS uses API version 1.3 which is older than the application specified API version of 1.4. May cause issues."
+    },
+    "rocminfo": "rocminfo not found on PATH"
+  },
+  "vulkan_device_listing": {
+    "returncode": 0,
+    "stdout": "Available devices:\n  Vulkan0: AMD Radeon RX 9060 XT (16304 MiB, 15419 MiB free)\n  Vulkan1: Intel(R) UHD Graphics 730 (12168 MiB, 11400 MiB free)",
+    "stderr": ""
+  },
+  "test_plan": [
+    {
+      "key": "AMD_Vulkan",
+      "adapter": "AMD Radeon RX 9060 XT (16304 MiB, 15419 MiB free)",
+      "backend": "Vulkan",
+      "library": "vulkan",
+      "expected_device": "AMD Radeon RX 9060 XT",
+      "env": {
+        "OLLAMA_VULKAN": "1",
+        "OLLAMA_IGPU_ENABLE": "1",
+        "OLLAMA_LLM_LIBRARY": "vulkan",
+        "GGML_VK_VISIBLE_DEVICES": "0"
+      }
+    },
+    {
+      "key": "Intel_Vulkan",
+      "adapter": "Intel(R) UHD Graphics 730 (12168 MiB, 11400 MiB free)",
+      "backend": "Vulkan",
+      "library": "vulkan",
+      "expected_device": "Intel(R) UHD Graphics 730",
+      "env": {
+        "OLLAMA_VULKAN": "1",
+        "OLLAMA_IGPU_ENABLE": "1",
+        "OLLAMA_LLM_LIBRARY": "vulkan",
+        "GGML_VK_VISIBLE_DEVICES": "1"
+      }
+    }
+  ],
+  "device_tests": {
+    "AMD_Vulkan": {
+      "key": "AMD_Vulkan",
+      "adapter": "AMD Radeon RX 9060 XT (16304 MiB, 15419 MiB free)",
+      "backend": "Vulkan",
+      "library": "vulkan",
+      "expected_device": "AMD Radeon RX 9060 XT",
+      "env": {
+        "OLLAMA_VULKAN": "1",
+        "OLLAMA_IGPU_ENABLE": "1",
+        "OLLAMA_LLM_LIBRARY": "vulkan",
+        "GGML_VK_VISIBLE_DEVICES": "0"
+      },
+      "server_log": "benchmark-results\\ollama-amd_vulkan.log",
+      "status": "PASS",
+      "server_version": {
+        "version": "0.40.26"
+      },
+      "text": {
+        "model": "qwen2.5:3b",
+        "runs": [
+          {
+            "wall_seconds": 0.674,
+            "load_seconds": 0.004,
+            "prompt_tokens": 50,
+            "generated_tokens": 85,
+            "generation_tokens_per_second": 133.63,
+            "prompt_processing_tokens_per_second": 5938.24,
+            "response": "Measuring latency and throughput separately is crucial when evaluating a local AI assistant because latency directly impacts the responsiveness and user experience, while throughput indicates the system's ability to process multiple requests concurrently. By optimizing latency, the AI assistant can respond more quickly to user queries, enhancing usability. Conversely, managing throughput ensures the system can handle multiple requests simultaneously without compromising performance, which is ess"
+          },
+          {
+            "wall_seconds": 0.67,
+            "load_seconds": 0.003,
+            "prompt_tokens": 50,
+            "generated_tokens": 85,
+            "generation_tokens_per_second": 134.09,
+            "prompt_processing_tokens_per_second": 5998.8,
+            "response": "Measuring latency and throughput separately is crucial when evaluating a local AI assistant because latency directly impacts the responsiveness and user experience, while throughput indicates the system's ability to process multiple requests concurrently. By optimizing latency, the AI assistant can respond more quickly to user queries, enhancing usability. Conversely, managing throughput ensures the system can handle multiple requests simultaneously without compromising performance, which is ess"
+          },
+          {
+            "wall_seconds": 0.652,
+            "load_seconds": 0.004,
+            "prompt_tokens": 50,
+            "generated_tokens": 85,
+            "generation_tokens_per_second": 133.75,
+            "prompt_processing_tokens_per_second": 5955.93,
+            "response": "Measuring latency and throughput separately is crucial when evaluating a local AI assistant because latency directly impacts the responsiveness and user experience, while throughput indicates the system's ability to process multiple requests concurrently. By optimizing latency, the AI assistant can respond more quickly to user queries, enhancing usability. Conversely, managing throughput ensures the system can handle multiple requests simultaneously without compromising performance, which is ess"
+          }
+        ],
+        "average_wall_seconds": 0.665,
+        "median_wall_seconds": 0.67,
+        "average_generation_tokens_per_second": 133.82
+      },
+      "vision": {
+        "model": "qwen2.5vl:3b",
+        "runs": [
+          {
+            "wall_seconds": 0.062,
+            "load_seconds": 0.003,
+            "prompt_tokens": 1069,
+            "generated_tokens": 2,
+            "generation_tokens_per_second": 251.04,
+            "prompt_processing_tokens_per_second": 93102.25,
+            "response": "Red"
+          },
+          {
+            "wall_seconds": 0.036,
+            "load_seconds": 0.004,
+            "prompt_tokens": 1069,
+            "generated_tokens": 2,
+            "generation_tokens_per_second": 248.73,
+            "prompt_processing_tokens_per_second": 117176.37,
+            "response": "Red"
+          },
+          {
+            "wall_seconds": 0.035,
+            "load_seconds": 0.004,
+            "prompt_tokens": 1069,
+            "generated_tokens": 2,
+            "generation_tokens_per_second": 251.98,
+            "prompt_processing_tokens_per_second": 123114.13,
+            "response": "Red"
+          }
+        ],
+        "average_wall_seconds": 0.044,
+        "median_wall_seconds": 0.036,
+        "average_generation_tokens_per_second": 250.58
+      },
+      "ollama_ps": {
+        "returncode": 0,
+        "stdout": "NAME            ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL              \nqwen2.5vl:3b    fb90415cde1e    2.8 GB    100% GPU     4096       llamacpp    4 minutes from now    \nqwen2.5:3b      357c53fb659c    2.2 GB    100% GPU     4096       llamacpp    4 minutes from now",
+        "stderr": ""
+      },
+      "compute_log_lines": [
+        "time=2026-12-29T14:37:58.029+02:00 level=INFO source=routes.go:2533 msg=\"server config\" env=\"map[CUDA_VISIBLE_DEVICES: GGML_VK_VISIBLE_DEVICES:0 GPU_DEVICE_ORDINAL: HIP_VISIBLE_DEVICES: HSA_OVERRIDE_GFX_VERSION: HTTPS_PROXY: HTTP_PROXY: LLAMA_ARG_FIT: LLAMA_ARG_FIT_TARGET: NO_PROXY: OLLAMA_CONTEXT_LENGTH:0 OLLAMA_CREATE_REMOTE:false OLLAMA_DEBUG:DEBUG-4 OLLAMA_DEBUG_LOG_REQUESTS:false OLLAMA_EDITOR: OLLAMA_FLASH_ATTENTION:false OLLAMA_GO_TEMPLATE:true OLLAMA_GPU_OVERHEAD:0 OLLAMA_HOST:http://127.0.0.1:63719 OLLAMA_IGPU_ENABLE:1 OLLAMA_KEEP_ALIVE:5m0s OLLAMA_KV_CACHE_DIR: OLLAMA_KV_CACHE_DISK_SIZE: OLLAMA_KV_CACHE_DISK_TTL: OLLAMA_KV_CACHE_POLICY: OLLAMA_KV_CACHE_TYPE: OLLAMA_LLM_LIBRARY:vulkan OLLAMA_LOAD_TIMEOUT:5m0s OLLAMA_MAX_LOADED_MODELS:0 OLLAMA_MAX_QUEUE:512 OLLAMA_MAX_TRANSFER_STREAMS:4 OLLAMA_MODELS:C:\\\\Users\\\\BMG\\\\.ollama\\\\models OLLAMA_NOHISTORY:true OLLAMA_NOPRUNE:true OLLAMA_NO_CLOUD:false OLLAMA_NUM_PARALLEL:0 OLLAMA_ORIGINS:[http://localhost https://localhost http://localhost:* https://localhost:* http://127.0.0.1 https://127.0.0.1 http://127.0.0.1:* https://127.0.0.1:* http://0.0.0.0 https://0.0.0.0 http://0.0.0.0:* https://0.0.0.0:* app://* file://* tauri://* vscode-webview://* vscode-file://*] OLLAMA_REMOTES:[ollama.com] OLLAMA_SCHED_SPREAD:false OLLAMA_VULKAN:true ROCR_VISIBLE_DEVICES:]\"",
+        "time=2026-12-29T14:37:58.035+02:00 level=DEBUG source=runner.go:101 msg=\"skipping available library at user's request\" requested=vulkan libDir=C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\cuda_v13",
+        "time=2026-12-29T14:37:58.035+02:00 level=DEBUG source=runner.go:101 msg=\"skipping available library at user's request\" requested=vulkan libDir=C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\rocm_v7_1",
+        "time=2026-12-29T14:37:58.036+02:00 level=DEBUG source=vulkan_windows.go:37 msg=\"selected windows Vulkan loader\" path=C:\\WINDOWS\\system32\\vulkan-1.dll",
+        "time=2026-12-29T14:37:58.036+02:00 level=TRACE source=llama_server.go:71 msg=\"running llama-server for discovery\" cmd=C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\llama-server.exe libDirs=\"[C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama\\\\vulkan]\"",
+        "0.00.088.422 D ggml_vulkan: Found 1 Vulkan devices:",
+        "0.00.090.311 D ggml_vulkan: 0 = AMD Radeon RX 9060 XT (AMD proprietary driver) | uma: 0 | rebar: 1 | fp16: 1 | bf16: 1 | fp8: 1 | fp4: 0 | warp size: 64 | shared memory: 65536 | int dot: 1 | matrix cores: KHR_coopmat_m1",
+        "0.00.090.321 D ggml_vulkan: codegen: on (shaderc)",
+        "0.00.090.329 I load_backend: loaded Vulkan backend from C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan\\ggml-vulkan.dll",
+        "0.00.120.071 I cmn  common_param: system_info: n_threads = 6 (n_threads_batch = 6) / 12 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | Vulkan : NATIVE_FP8 = 1 | ",
+        "time=2026-12-29T14:37:58.183+02:00 level=DEBUG source=llama_server.go:121 msg=\"llama-server discovery: stopped subprocess after collecting GPU info\" exit=1 libDirs=\"[C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama\\\\vulkan]\"",
+        "  Vulkan0: AMD Radeon RX 9060 XT (16304 MiB, 15419 MiB free)",
+        "time=2026-12-29T14:37:58.316+02:00 level=DEBUG source=vulkan_windows.go:37 msg=\"selected windows Vulkan loader\" path=C:\\WINDOWS\\system32\\vulkan-1.dll",
+        "ggml_vulkan: Found 1 Vulkan devices:",
+        "ggml_vulkan: 0 = AMD Radeon RX 9060 XT (AMD proprietary driver) | uma: 0 | rebar: 1 | fp16: 1 | bf16: 1 | fp8: 1 | fp4: 0 | warp size: 64 | shared memory: 65536 | int dot: 1 | matrix cores: KHR_coopmat_m1",
+        "ggml_vulkan: codegen: on (shaderc)",
+        "load_backend: loaded Vulkan backend from C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan\\ggml-vulkan.dll",
+        "time=2026-12-29T14:37:58.594+02:00 level=DEBUG source=vulkan.go:138 msg=\"windows vulkan device refinement applied\" devices=1",
+        "time=2026-12-29T14:37:58.594+02:00 level=DEBUG source=llama_server.go:52 msg=\"llama-server device discovery took\" duration=558.5373ms libDirs=\"[C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama\\\\vulkan]\"",
+        "time=2026-12-29T14:37:58.594+02:00 level=DEBUG source=runner.go:494 msg=\"bootstrap discovery took\" duration=559.0513ms OLLAMA_LIBRARY_PATH=\"[C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama\\\\vulkan]\" extra_envs=map[]",
+        "time=2026-12-29T14:37:58.594+02:00 level=DEBUG source=runner.go:101 msg=\"skipping available library at user's request\" requested=vulkan libDir=C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\cuda_v12",
+        "time=2026-12-29T14:37:58.594+02:00 level=TRACE source=runner.go:181 msg=\"supported GPU library combinations before filtering\" supported=map[Vulkan:map[C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan:map[0:0]]]",
+        "time=2026-12-29T14:37:58.594+02:00 level=INFO source=types.go:32 msg=\"inference compute\" id=0 filter_id=0 library=Vulkan compute=0.0 name=Vulkan0 description=\"AMD Radeon RX 9060 XT\" libdirs=ollama,vulkan driver=0.0 pci_id=\"\" type=discrete total=\"15.9 GiB\" available=\"15.1 GiB\"",
+        "time=2026-12-29T14:37:58.616+02:00 level=DEBUG source=vulkan_windows.go:37 msg=\"selected windows Vulkan loader\" path=C:\\WINDOWS\\system32\\vulkan-1.dll",
+        "time=2026-12-29T14:37:58.616+02:00 level=TRACE source=llama_server.go:71 msg=\"running llama-server for discovery\" cmd=C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\llama-server.exe libDirs=\"[C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama\\\\vulkan]\"",
+        "0.00.146.214 D ggml_vulkan: Found 1 Vulkan devices:",
+        "0.00.149.078 D ggml_vulkan: 0 = AMD Radeon RX 9060 XT (AMD proprietary driver) | uma: 0 | rebar: 1 | fp16: 1 | bf16: 1 | fp8: 1 | fp4: 0 | warp size: 64 | shared memory: 65536 | int dot: 1 | matrix cores: KHR_coopmat_m1",
+        "0.00.149.132 D ggml_vulkan: codegen: on (shaderc)",
+        "0.00.149.141 I load_backend: loaded Vulkan backend from C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan\\ggml-vulkan.dll",
+        "0.00.182.258 I cmn  common_param: system_info: n_threads = 6 (n_threads_batch = 6) / 12 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | Vulkan : NATIVE_FP8 = 1 | ",
+        "time=2026-12-29T14:37:58.883+02:00 level=DEBUG source=llama_server.go:121 msg=\"llama-server discovery: stopped subprocess after collecting GPU info\" exit=1 libDirs=\"[C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama\\\\vulkan]\"",
+        "  Vulkan0: AMD Radeon RX 9060 XT (16304 MiB, 15419 MiB free)",
+        "time=2026-12-29T14:37:59.002+02:00 level=DEBUG source=vulkan_windows.go:37 msg=\"selected windows Vulkan loader\" path=C:\\WINDOWS\\system32\\vulkan-1.dll",
+        "ggml_vulkan: Found 1 Vulkan devices:",
+        "ggml_vulkan: 0 = AMD Radeon RX 9060 XT (AMD proprietary driver) | uma: 0 | rebar: 1 | fp16: 1 | bf16: 1 | fp8: 1 | fp4: 0 | warp size: 64 | shared memory: 65536 | int dot: 1 | matrix cores: KHR_coopmat_m1",
+        "ggml_vulkan: codegen: on (shaderc)",
+        "load_backend: loaded Vulkan backend from C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan\\ggml-vulkan.dll",
+        "time=2026-12-29T14:37:59.233+02:00 level=DEBUG source=vulkan.go:138 msg=\"windows vulkan device refinement applied\" devices=1",
+        "time=2026-12-29T14:37:59.233+02:00 level=DEBUG source=llama_server.go:52 msg=\"llama-server device discovery took\" duration=617.6482ms libDirs=\"[C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama\\\\vulkan]\"",
+        "time=2026-12-29T14:37:59.233+02:00 level=DEBUG source=runner.go:494 msg=\"bootstrap discovery took\" duration=618.1947ms OLLAMA_LIBRARY_PATH=\"[C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama\\\\vulkan]\" extra_envs=map[GGML_VK_VISIBLE_DEVICES:0]",
+        "time=2026-12-29T14:37:59.261+02:00 level=DEBUG source=vulkan_windows.go:37 msg=\"selected windows Vulkan loader\" path=C:\\WINDOWS\\system32\\vulkan-1.dll",
+        "time=2026-12-29T14:37:59.261+02:00 level=DEBUG source=llama_server.go:581 msg=subprocess PATH=\"C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama;C:\\\\WINDOWS\\\\system32;C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama\\\\vulkan;C:\\\\WINDOWS;C:\\\\WINDOWS\\\\System32\\\\Wbem;C:\\\\WINDOWS\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\;C:\\\\WINDOWS\\\\System32\\\\OpenSSH\\\\;C:\\\\Program Files\\\\dotnet\\\\;c:\\\\program files (x86)\\\\steam\\\\steamapps\\\\common\\\\iracing\\\\d3dgear;C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\Scripts\\\\;C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\;C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Microsoft\\\\WindowsApps;C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Python\\\\bin;C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\" GGML_VK_VISIBLE_DEVICES=0 GGML_BACKEND_PATH=C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan\\ggml-vulkan.dll",
+        "time=2026-12-29T14:37:59.265+02:00 level=INFO source=sched.go:683 msg=\"gpu memory\" id=0 library=Vulkan available=\"14.6 GiB\" free=\"15.1 GiB\" minimum=\"457.0 MiB\" overhead=\"0 B\"",
+        "time=2026-12-29T14:37:59.266+02:00 level=INFO source=llama_server.go:1545 msg=\"waiting for llama-server to become available\" status=\"llm server error\"",
+        "load_backend: loaded Vulkan backend from C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan\\ggml-vulkan.dll",
+        "cmn  common_param:   - Vulkan0 : AMD Radeon RX 9060 XT (16304 MiB, 15419 MiB free)",
+        "cmn  common_param: system_info: n_threads = 6 (n_threads_batch = 6) / 12 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | Vulkan : NATIVE_FP8 = 1 | ",
+        "common_memory_breakdown_print: |   - Vulkan0 (RX 9060 XT) | 16304 = 15414 + (2063 =  1834 +     144 +      84) +       -1174 |",
+        "llama_prepare_model_devices: using device Vulkan0 (AMD Radeon RX 9060 XT) (unknown id) - 15414 MiB free",
+        "load_tensors:      Vulkan0 model buffer size =  1834.82 MiB",
+        "llama_context: Vulkan_Host  output buffer size =     0.58 MiB",
+        "llama_kv_cache:    Vulkan0 KV buffer size =   144.00 MiB",
+        "sched_reserve:    Vulkan0 compute buffer size =    80.51 MiB",
+        "sched_reserve: Vulkan_Host compute buffer size =    24.02 MiB",
+        "time=2026-12-29T14:38:05.095+02:00 level=DEBUG source=sched.go:557 msg=\"context for request finished\" runner.name=registry.ollama.ai/library/qwen2.5:3b runner.inference=\"[{ID:0 Library:Vulkan}]\" runner.pid=6796 runner.num_ctx=4096 runner.size=\"2.0 GiB\" runner.vram=\"2.0 GiB\" runner.parallel=1 runner.model=C:\\Users\\BMG\\.ollama\\models\\blobs\\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6",
+        "time=2026-12-29T14:38:05.764+02:00 level=DEBUG source=sched.go:557 msg=\"context for request finished\" runner.name=registry.ollama.ai/library/qwen2.5:3b runner.inference=\"[{ID:0 Library:Vulkan}]\" runner.pid=6796 runner.num_ctx=4096 runner.size=\"2.0 GiB\" runner.vram=\"2.0 GiB\" runner.parallel=1 runner.model=C:\\Users\\BMG\\.ollama\\models\\blobs\\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6",
+        "time=2026-12-29T14:38:06.416+02:00 level=DEBUG source=sched.go:557 msg=\"context for request finished\" runner.name=registry.ollama.ai/library/qwen2.5:3b runner.inference=\"[{ID:0 Library:Vulkan}]\" runner.pid=6796 runner.num_ctx=4096 runner.size=\"2.0 GiB\" runner.vram=\"2.0 GiB\" runner.parallel=1 runner.model=C:\\Users\\BMG\\.ollama\\models\\blobs\\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6",
+        "time=2026-12-29T14:38:06.420+02:00 level=DEBUG source=sched.go:1391 msg=\"gpu reported\" gpu=0 library=Vulkan available=\"13.0 GiB\"",
+        "time=2026-12-29T14:38:06.420+02:00 level=INFO source=sched.go:1402 msg=\"updated VRAM based on existing loaded models\" gpu=0 library=Vulkan total=\"15.9 GiB\" available=\"13.0 GiB\"",
+        "time=2026-12-29T14:38:06.448+02:00 level=DEBUG source=vulkan_windows.go:37 msg=\"selected windows Vulkan loader\" path=C:\\WINDOWS\\system32\\vulkan-1.dll",
+        "time=2026-12-29T14:38:06.448+02:00 level=DEBUG source=llama_server.go:581 msg=subprocess PATH=\"C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama;C:\\\\WINDOWS\\\\system32;C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama\\\\vulkan;C:\\\\WINDOWS;C:\\\\WINDOWS\\\\System32\\\\Wbem;C:\\\\WINDOWS\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\;C:\\\\WINDOWS\\\\System32\\\\OpenSSH\\\\;C:\\\\Program Files\\\\dotnet\\\\;c:\\\\program files (x86)\\\\steam\\\\steamapps\\\\common\\\\iracing\\\\d3dgear;C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\Scripts\\\\;C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\;C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Microsoft\\\\WindowsApps;C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Python\\\\bin;C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\" GGML_VK_VISIBLE_DEVICES=0 GGML_BACKEND_PATH=C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan\\ggml-vulkan.dll",
+        "time=2026-12-29T14:38:06.452+02:00 level=INFO source=sched.go:683 msg=\"gpu memory\" id=0 library=Vulkan available=\"12.6 GiB\" free=\"13.0 GiB\" minimum=\"457.0 MiB\" overhead=\"0 B\"",
+        "time=2026-12-29T14:38:06.452+02:00 level=INFO source=llama_server.go:1545 msg=\"waiting for llama-server to become available\" status=\"llm server error\"",
+        "load_backend: loaded Vulkan backend from C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan\\ggml-vulkan.dll",
+        "cmn  common_param:   - Vulkan0 : AMD Radeon RX 9060 XT (16304 MiB, 15419 MiB free)",
+        "cmn  common_param: system_info: n_threads = 6 (n_threads_batch = 6) / 12 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | Vulkan : NATIVE_FP8 = 1 | ",
+        "common_memory_breakdown_print: |   - Vulkan0 (RX 9060 XT) | 16304 = 15414 + (2063 =  1834 +     144 +      84) +       -1173 |",
+        "llama_prepare_model_devices: using device Vulkan0 (AMD Radeon RX 9060 XT) (unknown id) - 15414 MiB free",
+        "load_tensors:      Vulkan0 model buffer size =  1834.69 MiB",
+        "llama_context: Vulkan_Host  output buffer size =     0.58 MiB",
+        "llama_kv_cache:    Vulkan0 KV buffer size =   144.00 MiB",
+        "sched_reserve:    Vulkan0 compute buffer size =    80.52 MiB",
+        "sched_reserve: Vulkan_Host compute buffer size =    24.02 MiB",
+        "mtmd_backends: using Vulkan0 backend",
+        "mtmd_context:    Vulkan0 compute buffer size =   569.70 MiB",
+        "reserve_output:    Vulkan0 output buffer size =    16.53 MiB",
+        "time=2026-12-29T14:38:13.737+02:00 level=DEBUG source=sched.go:557 msg=\"context for request finished\" runner.name=registry.ollama.ai/library/qwen2.5vl:3b runner.inference=\"[{ID:0 Library:Vulkan}]\" runner.pid=6212 runner.num_ctx=4096 runner.size=\"2.6 GiB\" runner.vram=\"2.6 GiB\" runner.parallel=1 runner.model=C:\\Users\\BMG\\.ollama\\models\\blobs\\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d",
+        "time=2026-12-29T14:38:13.775+02:00 level=DEBUG source=sched.go:557 msg=\"context for request finished\" runner.name=registry.ollama.ai/library/qwen2.5vl:3b runner.inference=\"[{ID:0 Library:Vulkan}]\" runner.pid=6212 runner.num_ctx=4096 runner.size=\"2.6 GiB\" runner.vram=\"2.6 GiB\" runner.parallel=1 runner.model=C:\\Users\\BMG\\.ollama\\models\\blobs\\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d",
+        "time=2026-12-29T14:38:13.809+02:00 level=DEBUG source=sched.go:557 msg=\"context for request finished\" runner.name=registry.ollama.ai/library/qwen2.5vl:3b runner.inference=\"[{ID:0 Library:Vulkan}]\" runner.pid=6212 runner.num_ctx=4096 runner.size=\"2.6 GiB\" runner.vram=\"2.6 GiB\" runner.parallel=1 runner.model=C:\\Users\\BMG\\.ollama\\models\\blobs\\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d"
+      ],
+      "inference_compute_evidence": [
+        "time=2026-12-29T14:37:58.594+02:00 level=INFO source=types.go:32 msg=\"inference compute\" id=0 filter_id=0 library=Vulkan compute=0.0 name=Vulkan0 description=\"AMD Radeon RX 9060 XT\" libdirs=ollama,vulkan driver=0.0 pci_id=\"\" type=discrete total=\"15.9 GiB\" available=\"15.1 GiB\""
+      ],
+      "selected_device_evidence": [
+        "time=2026-12-29T14:37:58.594+02:00 level=INFO source=types.go:32 msg=\"inference compute\" id=0 filter_id=0 library=Vulkan compute=0.0 name=Vulkan0 description=\"AMD Radeon RX 9060 XT\" libdirs=ollama,vulkan driver=0.0 pci_id=\"\" type=discrete total=\"15.9 GiB\" available=\"15.1 GiB\""
+      ],
+      "ollama_reports_gpu": true
+    },
+    "Intel_Vulkan": {
+      "key": "Intel_Vulkan",
+      "adapter": "Intel(R) UHD Graphics 730 (12168 MiB, 11400 MiB free)",
+      "backend": "Vulkan",
+      "library": "vulkan",
+      "expected_device": "Intel(R) UHD Graphics 730",
+      "env": {
+        "OLLAMA_VULKAN": "1",
+        "OLLAMA_IGPU_ENABLE": "1",
+        "OLLAMA_LLM_LIBRARY": "vulkan",
+        "GGML_VK_VISIBLE_DEVICES": "1"
+      },
+      "server_log": "benchmark-results\\ollama-intel_vulkan.log",
+      "status": "PASS",
+      "server_version": {
+        "version": "0.40.26"
+      },
+      "text": {
+        "model": "qwen2.5:3b",
+        "runs": [
+          {
+            "wall_seconds": 11.418,
+            "load_seconds": 0.003,
+            "prompt_tokens": 50,
+            "generated_tokens": 97,
+            "generation_tokens_per_second": 8.61,
+            "prompt_processing_tokens_per_second": 427.46,
+            "response": "Measuring latency and throughput separately is crucial when evaluating a local AI assistant because latency directly impacts the responsiveness and user experience, while throughput reveals the system's ability to process multiple requests concurrently. By optimizing latency, the AI assistant can respond quickly to user queries, ensuring a seamless interaction. Conversely, managing throughput allows the system to handle multiple requests simultaneously without compromising performance, ensuring "
+          },
+          {
+            "wall_seconds": 11.388,
+            "load_seconds": 0.003,
+            "prompt_tokens": 50,
+            "generated_tokens": 97,
+            "generation_tokens_per_second": 8.62,
+            "prompt_processing_tokens_per_second": 424.28,
+            "response": "Measuring latency and throughput separately is crucial when evaluating a local AI assistant because latency directly impacts the responsiveness and user experience, while throughput reveals the system's ability to process multiple requests concurrently. By optimizing latency, the AI assistant can respond quickly to user queries, ensuring a seamless interaction. Conversely, managing throughput allows the system to handle multiple requests simultaneously without compromising performance, ensuring "
+          },
+          {
+            "wall_seconds": 11.406,
+            "load_seconds": 0.003,
+            "prompt_tokens": 50,
+            "generated_tokens": 97,
+            "generation_tokens_per_second": 8.62,
+            "prompt_processing_tokens_per_second": 427.09,
+            "response": "Measuring latency and throughput separately is crucial when evaluating a local AI assistant because latency directly impacts the responsiveness and user experience, while throughput reveals the system's ability to process multiple requests concurrently. By optimizing latency, the AI assistant can respond quickly to user queries, ensuring a seamless interaction. Conversely, managing throughput allows the system to handle multiple requests simultaneously without compromising performance, ensuring "
+          }
+        ],
+        "average_wall_seconds": 11.404,
+        "median_wall_seconds": 11.406,
+        "average_generation_tokens_per_second": 8.62
+      },
+      "vision": {
+        "model": "qwen2.5vl:3b",
+        "runs": [
+          {
+            "wall_seconds": 0.269,
+            "load_seconds": 0.005,
+            "prompt_tokens": 1069,
+            "generated_tokens": 2,
+            "generation_tokens_per_second": 16.23,
+            "prompt_processing_tokens_per_second": 8570.31,
+            "response": "Red"
+          },
+          {
+            "wall_seconds": 0.267,
+            "load_seconds": 0.004,
+            "prompt_tokens": 1069,
+            "generated_tokens": 2,
+            "generation_tokens_per_second": 16.24,
+            "prompt_processing_tokens_per_second": 8620.48,
+            "response": "Red"
+          },
+          {
+            "wall_seconds": 0.268,
+            "load_seconds": 0.004,
+            "prompt_tokens": 1069,
+            "generated_tokens": 2,
+            "generation_tokens_per_second": 16.32,
+            "prompt_processing_tokens_per_second": 8609.23,
+            "response": "Red"
+          }
+        ],
+        "average_wall_seconds": 0.268,
+        "median_wall_seconds": 0.268,
+        "average_generation_tokens_per_second": 16.26
+      },
+      "ollama_ps": {
+        "returncode": 0,
+        "stdout": "NAME            ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL              \nqwen2.5vl:3b    fb90415cde1e    2.8 GB    100% GPU     4096       llamacpp    4 minutes from now    \nqwen2.5:3b      357c53fb659c    2.2 GB    100% GPU     4096       llamacpp    4 minutes from now",
+        "stderr": ""
+      },
+      "compute_log_lines": [
+        "time=2026-12-29T14:38:13.955+02:00 level=INFO source=routes.go:2533 msg=\"server config\" env=\"map[CUDA_VISIBLE_DEVICES: GGML_VK_VISIBLE_DEVICES:1 GPU_DEVICE_ORDINAL: HIP_VISIBLE_DEVICES: HSA_OVERRIDE_GFX_VERSION: HTTPS_PROXY: HTTP_PROXY: LLAMA_ARG_FIT: LLAMA_ARG_FIT_TARGET: NO_PROXY: OLLAMA_CONTEXT_LENGTH:0 OLLAMA_CREATE_REMOTE:false OLLAMA_DEBUG:DEBUG-4 OLLAMA_DEBUG_LOG_REQUESTS:false OLLAMA_EDITOR: OLLAMA_FLASH_ATTENTION:false OLLAMA_GO_TEMPLATE:true OLLAMA_GPU_OVERHEAD:0 OLLAMA_HOST:http://127.0.0.1:63811 OLLAMA_IGPU_ENABLE:1 OLLAMA_KEEP_ALIVE:5m0s OLLAMA_KV_CACHE_DIR: OLLAMA_KV_CACHE_DISK_SIZE: OLLAMA_KV_CACHE_DISK_TTL: OLLAMA_KV_CACHE_POLICY: OLLAMA_KV_CACHE_TYPE: OLLAMA_LLM_LIBRARY:vulkan OLLAMA_LOAD_TIMEOUT:5m0s OLLAMA_MAX_LOADED_MODELS:0 OLLAMA_MAX_QUEUE:512 OLLAMA_MAX_TRANSFER_STREAMS:4 OLLAMA_MODELS:C:\\\\Users\\\\BMG\\\\.ollama\\\\models OLLAMA_NOHISTORY:true OLLAMA_NOPRUNE:true OLLAMA_NO_CLOUD:false OLLAMA_NUM_PARALLEL:0 OLLAMA_ORIGINS:[http://localhost https://localhost http://localhost:* https://localhost:* http://127.0.0.1 https://127.0.0.1 http://127.0.0.1:* https://127.0.0.1:* http://0.0.0.0 https://0.0.0.0 http://0.0.0.0:* https://0.0.0.0:* app://* file://* tauri://* vscode-webview://* vscode-file://*] OLLAMA_REMOTES:[ollama.com] OLLAMA_SCHED_SPREAD:false OLLAMA_VULKAN:true ROCR_VISIBLE_DEVICES:]\"",
+        "time=2026-12-29T14:38:13.962+02:00 level=DEBUG source=runner.go:101 msg=\"skipping available library at user's request\" requested=vulkan libDir=C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\cuda_v12",
+        "time=2026-12-29T14:38:13.962+02:00 level=DEBUG source=runner.go:101 msg=\"skipping available library at user's request\" requested=vulkan libDir=C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\cuda_v13",
+        "time=2026-12-29T14:38:13.962+02:00 level=DEBUG source=runner.go:101 msg=\"skipping available library at user's request\" requested=vulkan libDir=C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\rocm_v7_1",
+        "time=2026-12-29T14:38:13.963+02:00 level=DEBUG source=vulkan_windows.go:37 msg=\"selected windows Vulkan loader\" path=C:\\WINDOWS\\system32\\vulkan-1.dll",
+        "time=2026-12-29T14:38:13.963+02:00 level=TRACE source=llama_server.go:71 msg=\"running llama-server for discovery\" cmd=C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\llama-server.exe libDirs=\"[C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama\\\\vulkan]\"",
+        "0.00.127.503 D ggml_vulkan: Found 1 Vulkan devices:",
+        "0.00.130.013 D ggml_vulkan: 0 = Intel(R) UHD Graphics 730 (Intel Corporation) | uma: 1 | rebar: 1 | fp16: 1 | bf16: 0 | fp8: 0 | fp4: 0 | warp size: 32 | shared memory: 32768 | int dot: 1 | matrix cores: none",
+        "0.00.130.025 D ggml_vulkan: codegen: on (shaderc)",
+        "0.00.130.034 I load_backend: loaded Vulkan backend from C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan\\ggml-vulkan.dll",
+        "0.00.162.251 I cmn  common_param: system_info: n_threads = 6 (n_threads_batch = 6) / 12 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | Vulkan : ",
+        "time=2026-12-29T14:38:14.166+02:00 level=DEBUG source=llama_server.go:121 msg=\"llama-server discovery: stopped subprocess after collecting GPU info\" exit=1 libDirs=\"[C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama\\\\vulkan]\"",
+        "  Vulkan0: Intel(R) UHD Graphics 730 (12168 MiB, 11400 MiB free)",
+        "time=2026-12-29T14:38:14.286+02:00 level=DEBUG source=vulkan_windows.go:37 msg=\"selected windows Vulkan loader\" path=C:\\WINDOWS\\system32\\vulkan-1.dll",
+        "ggml_vulkan: Found 1 Vulkan devices:",
+        "ggml_vulkan: 0 = Intel(R) UHD Graphics 730 (Intel Corporation) | uma: 1 | rebar: 1 | fp16: 1 | bf16: 0 | fp8: 0 | fp4: 0 | warp size: 32 | shared memory: 32768 | int dot: 1 | matrix cores: none",
+        "ggml_vulkan: codegen: on (shaderc)",
+        "load_backend: loaded Vulkan backend from C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan\\ggml-vulkan.dll",
+        "time=2026-12-29T14:38:14.493+02:00 level=DEBUG source=vulkan.go:138 msg=\"windows vulkan device refinement applied\" devices=1",
+        "time=2026-12-29T14:38:14.493+02:00 level=DEBUG source=llama_server.go:52 msg=\"llama-server device discovery took\" duration=531.3369ms libDirs=\"[C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama\\\\vulkan]\"",
+        "time=2026-12-29T14:38:14.493+02:00 level=DEBUG source=runner.go:494 msg=\"bootstrap discovery took\" duration=531.3369ms OLLAMA_LIBRARY_PATH=\"[C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama\\\\vulkan]\" extra_envs=map[]",
+        "time=2026-12-29T14:38:14.493+02:00 level=TRACE source=runner.go:181 msg=\"supported GPU library combinations before filtering\" supported=map[Vulkan:map[C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan:map[0:0]]]",
+        "time=2026-12-29T14:38:14.493+02:00 level=INFO source=types.go:32 msg=\"inference compute\" id=0 filter_id=1 library=Vulkan compute=0.0 name=Vulkan0 description=\"Intel(R) UHD Graphics 730\" libdirs=ollama,vulkan driver=0.0 pci_id=\"\" type=iGPU total=\"11.9 GiB\" available=\"11.1 GiB\"",
+        "time=2026-12-29T14:38:14.516+02:00 level=DEBUG source=vulkan_windows.go:37 msg=\"selected windows Vulkan loader\" path=C:\\WINDOWS\\system32\\vulkan-1.dll",
+        "time=2026-12-29T14:38:14.516+02:00 level=TRACE source=llama_server.go:71 msg=\"running llama-server for discovery\" cmd=C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\llama-server.exe libDirs=\"[C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama\\\\vulkan]\"",
+        "0.00.089.946 D ggml_vulkan: Found 1 Vulkan devices:",
+        "0.00.091.560 D ggml_vulkan: 0 = Intel(R) UHD Graphics 730 (Intel Corporation) | uma: 1 | rebar: 1 | fp16: 1 | bf16: 0 | fp8: 0 | fp4: 0 | warp size: 32 | shared memory: 32768 | int dot: 1 | matrix cores: none",
+        "0.00.091.569 D ggml_vulkan: codegen: on (shaderc)",
+        "0.00.091.577 I load_backend: loaded Vulkan backend from C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan\\ggml-vulkan.dll",
+        "0.00.117.138 I cmn  common_param: system_info: n_threads = 6 (n_threads_batch = 6) / 12 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | Vulkan : ",
+        "time=2026-12-29T14:38:14.656+02:00 level=DEBUG source=llama_server.go:121 msg=\"llama-server discovery: stopped subprocess after collecting GPU info\" exit=1 libDirs=\"[C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama\\\\vulkan]\"",
+        "  Vulkan0: Intel(R) UHD Graphics 730 (12168 MiB, 11400 MiB free)",
+        "time=2026-12-29T14:38:14.771+02:00 level=DEBUG source=vulkan_windows.go:37 msg=\"selected windows Vulkan loader\" path=C:\\WINDOWS\\system32\\vulkan-1.dll",
+        "ggml_vulkan: Found 1 Vulkan devices:",
+        "ggml_vulkan: 0 = Intel(R) UHD Graphics 730 (Intel Corporation) | uma: 1 | rebar: 1 | fp16: 1 | bf16: 0 | fp8: 0 | fp4: 0 | warp size: 32 | shared memory: 32768 | int dot: 1 | matrix cores: none",
+        "ggml_vulkan: codegen: on (shaderc)",
+        "load_backend: loaded Vulkan backend from C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan\\ggml-vulkan.dll",
+        "time=2026-12-29T14:38:15.015+02:00 level=DEBUG source=vulkan.go:138 msg=\"windows vulkan device refinement applied\" devices=1",
+        "time=2026-12-29T14:38:15.015+02:00 level=DEBUG source=llama_server.go:52 msg=\"llama-server device discovery took\" duration=498.2751ms libDirs=\"[C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama\\\\vulkan]\"",
+        "time=2026-12-29T14:38:15.015+02:00 level=DEBUG source=runner.go:494 msg=\"bootstrap discovery took\" duration=498.7944ms OLLAMA_LIBRARY_PATH=\"[C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama\\\\vulkan]\" extra_envs=map[GGML_VK_VISIBLE_DEVICES:1]",
+        "time=2026-12-29T14:38:15.041+02:00 level=DEBUG source=vulkan_windows.go:37 msg=\"selected windows Vulkan loader\" path=C:\\WINDOWS\\system32\\vulkan-1.dll",
+        "time=2026-12-29T14:38:15.041+02:00 level=DEBUG source=llama_server.go:581 msg=subprocess PATH=\"C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama;C:\\\\WINDOWS\\\\system32;C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama\\\\vulkan;C:\\\\WINDOWS;C:\\\\WINDOWS\\\\System32\\\\Wbem;C:\\\\WINDOWS\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\;C:\\\\WINDOWS\\\\System32\\\\OpenSSH\\\\;C:\\\\Program Files\\\\dotnet\\\\;c:\\\\program files (x86)\\\\steam\\\\steamapps\\\\common\\\\iracing\\\\d3dgear;C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\Scripts\\\\;C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\;C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Microsoft\\\\WindowsApps;C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Python\\\\bin;C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\" GGML_VK_VISIBLE_DEVICES=1 GGML_BACKEND_PATH=C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan\\ggml-vulkan.dll",
+        "time=2026-12-29T14:38:15.044+02:00 level=INFO source=sched.go:683 msg=\"gpu memory\" id=0 library=Vulkan available=\"10.7 GiB\" free=\"11.1 GiB\" minimum=\"457.0 MiB\" overhead=\"0 B\"",
+        "time=2026-12-29T14:38:15.045+02:00 level=INFO source=llama_server.go:1545 msg=\"waiting for llama-server to become available\" status=\"llm server error\"",
+        "load_backend: loaded Vulkan backend from C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan\\ggml-vulkan.dll",
+        "cmn  common_param:   - Vulkan0 : Intel(R) UHD Graphics 730 (12168 MiB, 11400 MiB free)",
+        "cmn  common_param: system_info: n_threads = 6 (n_threads_batch = 6) / 12 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | Vulkan : ",
+        "common_memory_breakdown_print: |   - Vulkan0 (Intel(R) UHD Graphics 730) | 12168 = 11399 + (2063 =  1834 +     144 +      84) +       -1294 |",
+        "llama_prepare_model_devices: using device Vulkan0 (Intel(R) UHD Graphics 730) (unknown id) - 11399 MiB free",
+        "load_tensors:      Vulkan0 model buffer size =  1834.82 MiB",
+        "llama_context: Vulkan_Host  output buffer size =     0.58 MiB",
+        "llama_kv_cache:    Vulkan0 KV buffer size =   144.00 MiB",
+        "sched_reserve:    Vulkan0 compute buffer size =    80.51 MiB",
+        "sched_reserve: Vulkan_Host compute buffer size =    24.02 MiB",
+        "time=2026-12-29T14:38:46.933+02:00 level=DEBUG source=sched.go:557 msg=\"context for request finished\" runner.name=registry.ollama.ai/library/qwen2.5:3b runner.inference=\"[{ID:0 Library:Vulkan}]\" runner.pid=11480 runner.num_ctx=4096 runner.size=\"2.0 GiB\" runner.vram=\"2.0 GiB\" runner.parallel=1 runner.model=C:\\Users\\BMG\\.ollama\\models\\blobs\\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6",
+        "time=2026-12-29T14:38:58.321+02:00 level=DEBUG source=sched.go:557 msg=\"context for request finished\" runner.name=registry.ollama.ai/library/qwen2.5:3b runner.inference=\"[{ID:0 Library:Vulkan}]\" runner.pid=11480 runner.num_ctx=4096 runner.size=\"2.0 GiB\" runner.vram=\"2.0 GiB\" runner.parallel=1 runner.model=C:\\Users\\BMG\\.ollama\\models\\blobs\\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6",
+        "time=2026-12-29T14:39:09.726+02:00 level=DEBUG source=sched.go:557 msg=\"context for request finished\" runner.name=registry.ollama.ai/library/qwen2.5:3b runner.inference=\"[{ID:0 Library:Vulkan}]\" runner.pid=11480 runner.num_ctx=4096 runner.size=\"2.0 GiB\" runner.vram=\"2.0 GiB\" runner.parallel=1 runner.model=C:\\Users\\BMG\\.ollama\\models\\blobs\\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6",
+        "time=2026-12-29T14:39:09.750+02:00 level=DEBUG source=sched.go:1391 msg=\"gpu reported\" gpu=0 library=Vulkan available=\"9.1 GiB\"",
+        "time=2026-12-29T14:39:09.750+02:00 level=INFO source=sched.go:1402 msg=\"updated VRAM based on existing loaded models\" gpu=0 library=Vulkan total=\"11.9 GiB\" available=\"9.1 GiB\"",
+        "time=2026-12-29T14:39:09.776+02:00 level=DEBUG source=vulkan_windows.go:37 msg=\"selected windows Vulkan loader\" path=C:\\WINDOWS\\system32\\vulkan-1.dll",
+        "time=2026-12-29T14:39:09.776+02:00 level=DEBUG source=llama_server.go:581 msg=subprocess PATH=\"C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama;C:\\\\WINDOWS\\\\system32;C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\lib\\\\ollama\\\\vulkan;C:\\\\WINDOWS;C:\\\\WINDOWS\\\\System32\\\\Wbem;C:\\\\WINDOWS\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\;C:\\\\WINDOWS\\\\System32\\\\OpenSSH\\\\;C:\\\\Program Files\\\\dotnet\\\\;c:\\\\program files (x86)\\\\steam\\\\steamapps\\\\common\\\\iracing\\\\d3dgear;C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\Scripts\\\\;C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\;C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Microsoft\\\\WindowsApps;C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Python\\\\bin;C:\\\\Users\\\\BMG\\\\AppData\\\\Local\\\\Programs\\\\Ollama\" GGML_VK_VISIBLE_DEVICES=1 GGML_BACKEND_PATH=C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan\\ggml-vulkan.dll",
+        "time=2026-12-29T14:39:09.780+02:00 level=INFO source=sched.go:683 msg=\"gpu memory\" id=0 library=Vulkan available=\"8.7 GiB\" free=\"9.1 GiB\" minimum=\"457.0 MiB\" overhead=\"0 B\"",
+        "time=2026-12-29T14:39:09.780+02:00 level=INFO source=llama_server.go:1545 msg=\"waiting for llama-server to become available\" status=\"llm server error\"",
+        "load_backend: loaded Vulkan backend from C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan\\ggml-vulkan.dll",
+        "cmn  common_param:   - Vulkan0 : Intel(R) UHD Graphics 730 (12168 MiB, 11400 MiB free)",
+        "cmn  common_param: system_info: n_threads = 6 (n_threads_batch = 6) / 12 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | Vulkan : ",
+        "common_memory_breakdown_print: |   - Vulkan0 (Intel(R) UHD Graphics 730) | 12168 = 11399 + (2063 =  1834 +     144 +      84) +       -1294 |",
+        "llama_prepare_model_devices: using device Vulkan0 (Intel(R) UHD Graphics 730) (unknown id) - 11399 MiB free",
+        "load_tensors:      Vulkan0 model buffer size =  1834.69 MiB",
+        "llama_context: Vulkan_Host  output buffer size =     0.58 MiB",
+        "llama_kv_cache:    Vulkan0 KV buffer size =   144.00 MiB",
+        "sched_reserve:    Vulkan0 compute buffer size =    80.52 MiB",
+        "sched_reserve: Vulkan_Host compute buffer size =    24.02 MiB",
+        "mtmd_backends: using Vulkan0 backend",
+        "mtmd_context:    Vulkan0 compute buffer size =   569.70 MiB",
+        "reserve_output:    Vulkan0 output buffer size =    16.53 MiB",
+        "time=2026-12-29T14:40:01.026+02:00 level=DEBUG source=sched.go:557 msg=\"context for request finished\" runner.name=registry.ollama.ai/library/qwen2.5vl:3b runner.inference=\"[{ID:0 Library:Vulkan}]\" runner.pid=18628 runner.num_ctx=4096 runner.size=\"2.6 GiB\" runner.vram=\"2.6 GiB\" runner.parallel=1 runner.model=C:\\Users\\BMG\\.ollama\\models\\blobs\\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d",
+        "time=2026-12-29T14:40:01.294+02:00 level=DEBUG source=sched.go:557 msg=\"context for request finished\" runner.name=registry.ollama.ai/library/qwen2.5vl:3b runner.inference=\"[{ID:0 Library:Vulkan}]\" runner.pid=18628 runner.num_ctx=4096 runner.size=\"2.6 GiB\" runner.vram=\"2.6 GiB\" runner.parallel=1 runner.model=C:\\Users\\BMG\\.ollama\\models\\blobs\\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d",
+        "time=2026-12-29T14:40:01.562+02:00 level=DEBUG source=sched.go:557 msg=\"context for request finished\" runner.name=registry.ollama.ai/library/qwen2.5vl:3b runner.inference=\"[{ID:0 Library:Vulkan}]\" runner.pid=18628 runner.num_ctx=4096 runner.size=\"2.6 GiB\" runner.vram=\"2.6 GiB\" runner.parallel=1 runner.model=C:\\Users\\BMG\\.ollama\\models\\blobs\\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d"
+      ],
+      "inference_compute_evidence": [
+        "time=2026-12-29T14:38:14.493+02:00 level=INFO source=types.go:32 msg=\"inference compute\" id=0 filter_id=1 library=Vulkan compute=0.0 name=Vulkan0 description=\"Intel(R) UHD Graphics 730\" libdirs=ollama,vulkan driver=0.0 pci_id=\"\" type=iGPU total=\"11.9 GiB\" available=\"11.1 GiB\""
+      ],
+      "selected_device_evidence": [
+        "time=2026-12-29T14:38:14.493+02:00 level=INFO source=types.go:32 msg=\"inference compute\" id=0 filter_id=1 library=Vulkan compute=0.0 name=Vulkan0 description=\"Intel(R) UHD Graphics 730\" libdirs=ollama,vulkan driver=0.0 pci_id=\"\" type=iGPU total=\"11.9 GiB\" available=\"11.1 GiB\""
+      ],
+      "ollama_reports_gpu": true
+    }
+  },
+  "skipped_tests": [
+    "AMD_ROCm: Ollama rocm_v7_1 backend directory was not found."
+  ],
+  "summary": {
+    "AMD_Vulkan": "PASS",
+    "Intel_Vulkan": "PASS"
+  }
+}
