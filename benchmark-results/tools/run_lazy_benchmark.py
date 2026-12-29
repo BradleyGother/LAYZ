@@ -8,17 +8,20 @@ software, or alter GPU/model configuration.
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import math
 import os
 import platform
 import statistics
+import struct
 import subprocess
 import sys
 import time
 import urllib.error
 import urllib.request
 import uuid
+import zlib
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -27,11 +30,19 @@ DEFAULT_LAZY_URL = "http://127.0.0.1:8766"
 DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434"
 TEXT_MODEL = os.getenv("CHAT_MODEL", "qwen2.5:3b")
 VISION_MODEL = os.getenv("VISION_MODEL", "qwen2.5vl:3b")
-# A tiny generated red-square image. No user image or filesystem access.
-RED_SQUARE_PNG = (
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8"
-    "/x8AAwMCAO+/p7sAAAAASUVORK5CYII="
-)
+def make_red_square_png() -> str:
+    """Create a deterministic 64x64 red PNG using only the Python standard library."""
+    def chunk(kind: bytes, payload: bytes) -> bytes:
+        body = kind + payload
+        return struct.pack(">I", len(payload)) + body + struct.pack(">I", zlib.crc32(body) & 0xffffffff)
+    width = height = 64
+    scanline = b"\\x00" + (b"\\xff\\x00\\x00" * width)
+    raw = scanline * height
+    png = (b"\\x89PNG\\r\\n\\x1a\\n"
+           + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+           + chunk(b"IDAT", zlib.compress(raw))
+           + chunk(b"IEND", b""))
+    return base64.b64encode(png).decode("ascii")
 
 
 def request_json(url: str, payload: dict[str, Any] | None = None, timeout: float = 90) -> dict[str, Any]:
@@ -74,11 +85,11 @@ def safe_host_metadata() -> dict[str, Any]:
     }
     if sys.platform == "win32":
         command = (
-            "$cpu=Get-CimInstance Win32_Processor | Select-Object -First 1 -ExpandProperty Name;"
+            "$proc=Get-CimInstance Win32_Processor | Select-Object -First 1;"
             "$os=Get-CimInstance Win32_OperatingSystem;"
             "$gpu=Get-CimInstance Win32_VideoController | Select-Object Name,DriverVersion;"
             "$ram=[math]::Round($os.TotalVisibleMemorySize/1MB,2);"
-            "@{cpu=$cpu;ram_gib=$ram;gpus=@($gpu)} | ConvertTo-Json -Compress -Depth 4"
+            "@{cpu=$proc.Name;cores=$proc.NumberOfCores;threads=$proc.NumberOfLogicalProcessors;ram_gib=$ram;gpus=@($gpu)} | ConvertTo-Json -Compress -Depth 4"
         )
         try:
             completed = subprocess.run(
@@ -88,6 +99,8 @@ def safe_host_metadata() -> dict[str, Any]:
             raw = json.loads(completed.stdout.strip())
             if raw.get("cpu"):
                 data["cpu"]["model"] = raw["cpu"]
+                data["cpu"]["cores"] = int(raw.get("cores") or data["cpu"]["cores"])
+                data["cpu"]["threads"] = int(raw.get("threads") or data["cpu"]["threads"])
             data["ram_gib"] = float(raw.get("ram_gib") or 0)
             gpus = raw.get("gpus") or []
             if isinstance(gpus, dict):
@@ -153,6 +166,10 @@ def run_benchmark(lazy_url: str, ollama_url: str, runs: int) -> dict[str, Any]:
     desktop_time, desktop = timed_request(lazy_url.rstrip("/") + "/api/desktop/status", timeout=8)
 
     tags = request_json(ollama_url.rstrip("/") + "/api/tags", timeout=8)
+    try:
+        ollama_version = request_json(ollama_url.rstrip("/") + "/api/version", timeout=8).get("version")
+    except (OSError, ValueError, urllib.error.URLError):
+        ollama_version = None
     available = {item.get("name") for item in tags.get("models", [])}
     missing = [name for name in (TEXT_MODEL, VISION_MODEL) if name not in available]
     if missing:
@@ -174,7 +191,7 @@ def run_benchmark(lazy_url: str, ollama_url: str, runs: int) -> dict[str, Any]:
     vision = benchmark_generate(
         ollama_url.rstrip("/"), VISION_MODEL,
         "Describe the main colour in this image in one word.", runs,
-        images=[RED_SQUARE_PNG],
+        images=[make_red_square_png()],
     )
     try:
         ps = request_json(ollama_url.rstrip("/") + "/api/ps", timeout=8)
@@ -226,12 +243,12 @@ def run_benchmark(lazy_url: str, ollama_url: str, runs: int) -> dict[str, Any]:
         },
         "software": {
             "os": os_name, "python_version": python_version,
-            "ollama_version": None, "lazy_version": str(health.get("version") or "unknown"),
+            "ollama_version": ollama_version, "lazy_version": str(health.get("version") or "unknown"),
             "benchmark_tool": "LAZY performance benchmark runner",
             "benchmark_tool_revision": "1.0",
         },
         "hardware": {
-            "cpu": cpu, "ram_gib": ram if ram > 0 else 1.0,
+            "cpu": cpu, "ram_gib": ram if ram > 0 else None,
             "motherboard": motherboard, "gpus": gpu_names,
         },
         "models": [{"role": "text", "tag": TEXT_MODEL}, {"role": "vision", "tag": VISION_MODEL}],
