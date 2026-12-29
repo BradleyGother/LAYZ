@@ -273,18 +273,18 @@ def install_voice_controls(app, voice):
         if request.url.path != "/" or response.status_code != 200:
             return response
         body = b"".join([chunk async for chunk in response.body_iterator])
-        marker = b"</body>"
+        marker = b'<div class="layout">'
         if marker not in body:
             return Response(body, status_code=response.status_code, headers=dict(response.headers),
                             media_type=response.media_type)
         ui = r"""
-<div id="alwaysVoicePanel" style="margin-top:12px;padding:12px;border:1px solid #536b82;background:#111a26">
+<div id="alwaysVoicePanel" style="display:grid;grid-template-columns:minmax(220px,auto) minmax(180px,auto) minmax(180px,auto) minmax(260px,1fr);align-items:center;gap:8px 18px;margin-top:12px;padding:12px;border:1px solid #536b82;background:#111a26">
 <label style="display:flex;align-items:center;gap:10px"><input id="alwaysVoiceToggle" type="checkbox" style="width:auto"> Always-on voice chat (local/offline, interruptible)</label>
 <div id="alwaysVoiceStatus" class="muted" style="margin-top:6px">AEC + Hush noise filtering ready. No audio recordings are stored.</div>
 <div class="muted" style="margin-top:6px">Short in-memory buffers only: up to 0.5 seconds for AEC capture and 120 ms of cleaned audio. No audio cache files are written.</div>
 <div class="muted" style="margin-top:6px">Talk over LAZY to interrupt him. He pauses and waits until you finish.</div>
 <div class="muted" style="margin-top:6px">Time until LAZY responds (resets when you speak): <span id="alwaysVoiceCountdown" aria-live="polite" style="font-weight:600;font-variant-numeric:tabular-nums"></span></div>
-<div class="muted" style="margin-top:6px">Voice commands: start recording, stop recording, cancel recording, run task, stop task, refresh screen preview, expand task diagnostics, copy task diagnostics, paste clipboard, check for updates, install update and restart, turn voice replies on or off.</div>
+<div class="muted" style="margin-top:0">Voice commands: start recording, stop recording, cancel recording, run task, stop task, refresh screen preview, expand task diagnostics, copy task diagnostics, paste clipboard, check for updates, install update and restart, turn voice replies on or off.</div>
 </div>
 <script>
 (()=>{
@@ -332,7 +332,7 @@ def install_voice_controls(app, voice):
 })();
 </script>
 """
-        body = body.replace(marker, ui.encode("utf-8") + marker)
+        body = body.replace(marker, ui.encode("utf-8") + marker, 1)
         headers = dict(response.headers)
         headers.pop("content-length", None)
         headers.pop("content-encoding", None)
@@ -392,7 +392,7 @@ async def update_install(request: Request):
 @app.get("/",response_class=HTMLResponse)
 async def home():
     html = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LAZY 6.0</title><style>
-*{box-sizing:border-box}body{font:15px system-ui;background:#10151e;color:#eef;margin:0;padding:22px;max-width:1050px;margin:auto}h1{margin:0 0 4px}small,.muted{color:#aab8c8}.layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(280px,.8fr);gap:18px;margin-top:18px}.panel{background:#182230;border:1px solid #39495d;padding:16px;min-width:0}.chatlog{height: min(55vh,520px);min-height:300px;overflow:auto;background:#111a26;border:1px solid #39495d;padding:12px}.message{padding:11px 13px;margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #34465b}.user{background:#24364b}.assistant{background:#1b2938}.who{font-size:12px;color:#aab8c8;margin-bottom:4px}button,input,textarea{font:inherit;color:#eef;background:#25364a;border:1px solid #566b82;border-radius:0;padding:10px}button{cursor:pointer}button:hover{background:#344a63}input,textarea{width:100%;background:#111a26}textarea{resize:vertical;min-height:72px}.chatentry{display:flex;gap:8px;margin-top:10px}.chatentry textarea{flex:1}.chatentry button{min-width:84px}.taskinput{margin:10px 0}.taskbuttons{display:flex;gap:8px;flex-wrap:wrap}.status{padding:10px;background:#111a26;margin:10px 0}.chat-actions{margin-top:7px}.chat-actions button{font-size:12px;padding:5px 8px}.screen{width:100%;margin-top:10px;border:1px solid #53657b}.screen-placeholder{display:flex;align-items:center;gap:9px;width:100%;min-height:58px;margin-top:10px;padding:12px;border:1px solid #53657b;background:#111a26;color:#aab8c8}.info-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 20px;width:20px;height:20px;border:1px solid #91a7bf;border-radius:50%;font-size:13px;font-weight:700;font-style:normal;color:#d6e3f1}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#111a26;padding:10px;font-size:12px}@media(max-width:760px){.layout{grid-template-columns:1fr}.chatlog{height:45vh}}
+*{box-sizing:border-box}body{font:15px system-ui;background:#10151e;color:#eef;margin:0;padding:clamp(12px,1.6vw,28px);width:100%;max-width:none;min-height:100vh}h1{margin:0 0 4px}small,.muted{color:#aab8c8}.layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(340px,.85fr);gap:clamp(12px,1.4vw,22px);margin-top:16px;align-items:start}.panel{background:#182230;border:1px solid #39495d;padding:16px;min-width:0}.chatlog{height:clamp(260px,calc(100vh - 390px),560px);min-height:260px;overflow:auto;background:#111a26;border:1px solid #39495d;padding:12px}.message{padding:11px 13px;margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #34465b}.user{background:#24364b}.assistant{background:#1b2938}.who{font-size:12px;color:#aab8c8;margin-bottom:4px}button,input,textarea{font:inherit;color:#eef;background:#25364a;border:1px solid #566b82;border-radius:0;padding:10px}button{cursor:pointer}button:hover{background:#344a63}input,textarea{width:100%;background:#111a26}textarea{resize:vertical;min-height:72px}.chatentry{display:flex;gap:8px;margin-top:10px}.chatentry textarea{flex:1}.chatentry button{min-width:84px}.taskinput{margin:10px 0}.taskbuttons{display:flex;gap:8px;flex-wrap:wrap}.status{padding:10px;background:#111a26;margin:10px 0}.chat-actions{margin-top:7px}.chat-actions button{font-size:12px;padding:5px 8px}.screen{width:100%;margin-top:10px;border:1px solid #53657b}.screen-placeholder{display:flex;align-items:center;gap:9px;width:100%;min-height:58px;margin-top:10px;padding:12px;border:1px solid #53657b;background:#111a26;color:#aab8c8}.info-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 20px;width:20px;height:20px;border:1px solid #91a7bf;border-radius:50%;font-size:13px;font-weight:700;font-style:normal;color:#d6e3f1}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#111a26;padding:10px;font-size:12px}@media(max-width:760px){.layout{grid-template-columns:1fr}#alwaysVoicePanel{grid-template-columns:1fr!important}.chatlog{height:45vh}}
 </style></head><body><h1>LAZY 6.0 <small>Development</small></h1><div class="muted">Talk naturally first. Desktop actions only happen when you explicitly start a task.</div><div class="taskbuttons" style="margin-top:12px"><button id="checkUpdates">Check for updates</button><button id="installUpdate" disabled>Install update &amp; restart</button><span id="updateStatus" class="muted">Updates are checked manually.</span></div><div class="layout">
 <section class="panel"><h2>Conversation</h2><div id="chatlog" class="chatlog" aria-live="polite"><div class="message assistant"><div class="who">LAZY</div>Hello! I'm ready to chat. You can type or use the microphone. Nothing in this conversation will operate your desktop unless you add it as a task and start it.</div></div>
 <div class="chatentry"><textarea id="chatInput" rows="2" placeholder="Message LAZY… (Enter to send, Shift+Enter for a new line)"></textarea><button onclick="sendChat()">Send</button></div>
