@@ -5,7 +5,7 @@ def test_health():
     with TestClient(app.app) as client:
         response=client.get("/health")
     assert response.status_code==200
-    assert response.json()["version"]=="6.0.0-dev"
+    assert response.json()["version"]=="6.0.1"
 
 def test_desktop_routes_are_local_only():
     client=TestClient(app.app,client=("192.0.2.9",1234))
