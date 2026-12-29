@@ -4,11 +4,7 @@
   "files": [
     {
       "name": "app.py",
-      "git_blob_sha": "e82cea040aa562f6c52ff51918e18d43cfd6a80c"
-    },
-    {
-      "name": "desktop_agent.py",
-      "git_blob_sha": "bdf909ea9e380c3636e53a77b3d5e704e964b0d2"
+      "git_blob_sha": "b94f2b9933e9524f00a318a268905471e79001c5"
     }
   ]
 }
