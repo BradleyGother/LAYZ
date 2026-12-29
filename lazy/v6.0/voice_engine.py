@@ -207,6 +207,7 @@ class VoiceEngine:
             raise RuntimeError("LAZY is shutting down.")
         if not isinstance(text, str) or not text.strip():
             return
+        engine = None
         try:
             import pyttsx3
             engine = pyttsx3.init()
@@ -238,7 +239,7 @@ class VoiceEngine:
             raise RuntimeError(f"Speech output failed: {exc}") from exc
         finally:
             with self._speech_lock:
-                if self._speech_engine is engine if "engine" in locals() else False:
+                if engine is not None and self._speech_engine is engine:
                     self._speech_engine = None
                 self._speech_active = False
                 self._speech_text = ""
