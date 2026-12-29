@@ -8,6 +8,7 @@ on:
         required: true
         type: choice
         options:
+          - "6.0.21"
           - "6.0.20"
           - "6.0.18"
           - "6.0.17"
@@ -21,11 +22,12 @@ on:
           - "6.0.9"
           - "6.0.8"
           - "5.4.1"
-        default: "6.0.8"
+        default: "6.0.21"
   push:
     branches:
       - "release/lazy-6.0.8"
       - "release/lazy-6.0.9"
+      - "release/lazy-6.0.21"
       - "release/lazy-6.0.20"
       - "release/lazy-6.0.18"
       - "release/lazy-6.0.17"
@@ -64,6 +66,11 @@ jobs:
           }
 
           switch ($version) {
+            "6.0.21" {
+              $source = "lazy/v6.0"
+              $releaseName = "LAZY 6.0.21 for Windows (Public Preview)"
+              $releaseNotes = "Public preview of LAZY 6.0.21. Refines the always-on voice panel so the three switches are vertically stacked in a left column with their descriptions beside them, and places Voice commands above the Voice state / response timer. Fixes repeated-word transcription caused by substantially overlapping Vosk word timestamps while preserving genuine repeated words with separate timings. If timing metadata is unavailable, the original transcript is left unchanged. All speech recognition and audio processing remain local/offline. The existing Vosk model, three-second silence handoff, bounded temporary audio buffers and pinned supporting-software versions are unchanged. Real-PC microphone acceptance testing is still required."
+            }
             "6.0.20" {
               $source = "lazy/v6.0"
               $releaseName = "LAZY 6.0.20 for Windows (Public Preview)"
