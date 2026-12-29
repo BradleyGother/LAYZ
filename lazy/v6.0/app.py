@@ -142,7 +142,7 @@ class ContinuousVoiceListener:
         self.stop()
 
 
-def voice_listener = install_voice_controls(app, voice):
+def install_voice_controls(app, voice):
     listener = ContinuousVoiceListener()
     router = APIRouter()
 
