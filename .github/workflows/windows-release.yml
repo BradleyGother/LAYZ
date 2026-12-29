@@ -59,7 +59,7 @@ jobs:
             "6.0.15" {
               $source = "lazy/v6.0"
               $releaseName = "LAZY 6.0.15 for Windows (Public Preview)"
-              $releaseNotes = "Public preview of LAZY 6.0.15. Fixes always-on speech timing by removing premature forced Vosk phrase finalisation; Vosk's normal endpoint detection now determines when a phrase is complete, and the visible three-second countdown resets when new speech is recognised. Speech recognition remains local/offline. No supporting software or dependencies are upgraded."
+              $releaseNotes = "Public preview of LAZY 6.0.15. Fixes always-on speech timing by removing premature forced Vosk phrase finalisation; Vosk's normal endpoint detection now determines when a phrase is complete, and the visible three-second countdown resets when new speech is recognised. Fixes Notepad task typing by launching the Windows executable directly, allowing the editor time to open, and reporting failures instead of claiming text was entered. Speech recognition remains local/offline. No supporting software or dependencies are upgraded."
             }
             "6.0.14" {
               $source = "lazy/v6.0"
