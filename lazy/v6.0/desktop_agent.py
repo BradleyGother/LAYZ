@@ -58,6 +58,10 @@ def execute_action(action: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("Action contains fields that are not valid for its action type.")
     if kind == "launch":
         name = str(action.get("application", "")).strip().lower()
+        if name == "google chrome":
+            # Chrome is allowlisted for Start-menu discovery; reuse that safe route
+            # rather than invoking a shell or accepting an executable path.
+            return execute_action({"type": "launch_search", "application": "Google Chrome"})
         command = ALLOWED_APPS.get(name)
         if not command:
             raise ValueError("Application is not on the approved launch list.")
