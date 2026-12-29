@@ -192,7 +192,7 @@ def install_voice_controls(app, voice):
 <div id="alwaysVoicePanel" style="margin-top:12px;padding:12px;border:1px solid #536b82;background:#111a26">
 <label style="display:flex;align-items:center;gap:10px"><input id="alwaysVoiceToggle" type="checkbox" style="width:auto"> Always-on microphone (local/offline)</label>
 <div id="alwaysVoiceStatus" class="muted" style="margin-top:6px">Microphone off. Audio is never saved.</div>
-<div class="muted" style="margin-top:6px">Voice commands: start/stop/cancel recording, run/stop task, refresh screen preview, expand diagnostics, copy diagnostics, check for updates, install update and restart.</div>
+<div class="muted" style="margin-top:6px">Voice commands: start recording, stop recording, cancel recording, run task, stop task, refresh screen preview, expand task diagnostics, copy task diagnostics, paste, check for updates, install update and restart, turn voice replies on or off.</div>
 </div>
 <script>
 (()=>{
