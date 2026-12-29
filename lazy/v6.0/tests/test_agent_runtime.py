@@ -278,12 +278,11 @@ def test_agent_directly_opens_movie_images_in_approved_chrome(monkeypatch):
 
 @pytest.mark.parametrize("task,expected_query", [
     ("open chrome and search for cats", "cats"),
-    ("Please open Google Chrome and search for baby cats.", "baby+cats"),
+    ("Please open Google Chrome and search for baby cats.", "baby cats"),
+    ("Open up Chrome and search for the best local weather.", "the best local weather"),
 ])
-def test_extract_chrome_search_request_builds_fixed_google_url(task, expected_query):
-    assert agent_runtime.extract_chrome_search_request(task) == (
-        "https://www.google.com/search?q=" + expected_query
-    )
+def test_extract_chrome_search_request_returns_only_search_terms(task, expected_query):
+    assert agent_runtime.extract_chrome_search_request(task) == expected_query
 
 
 def test_extract_chrome_search_request_rejects_other_or_unsafe_tasks():
@@ -316,7 +315,7 @@ def test_agent_directly_runs_explicit_chrome_search_instead_of_single_vision_cli
     assert executed == [
         {"type": "launch_search", "application": "Google Chrome"},
         {"type": "hotkey", "text": "ctrl+l"},
-        {"type": "type", "text": "https://www.google.com/search?q=cats"},
+        {"type": "type", "text": "cats"},
         {"type": "press", "key": "enter"},
     ]
     assert controller.status()["state"] == "completed"
