@@ -162,3 +162,26 @@ def test_launch_rejects_missing_or_non_exe_paths(tmp_path):
     not_exe.write_text("echo unsafe")
     with pytest.raises(FileNotFoundError):
         desktop_agent.execute_action({"type":"launch","application":str(not_exe)})
+
+
+def test_launch_bare_exe_resolves_through_path_without_shell(monkeypatch, tmp_path):
+    executable=tmp_path/"notepad.exe"
+    executable.write_bytes(b"test")
+    calls=[]
+    monkeypatch.setattr(desktop_agent.shutil,"which",lambda name:str(executable) if name=="notepad.exe" else None)
+    monkeypatch.setattr(desktop_agent.subprocess,"Popen",lambda command,**kwargs:calls.append((command,kwargs)))
+    result=desktop_agent.execute_action({"type":"launch","application":"notepad.exe"})
+    assert result["status"]=="launched"
+    assert calls[0][0]==[str(executable.resolve())]
+    assert calls[0][1]["shell"] is False
+
+
+def test_launch_bare_exe_falls_back_to_start_menu_search(monkeypatch):
+    calls=[]
+    monkeypatch.setattr(desktop_agent.shutil,"which",lambda name:None)
+    monkeypatch.setattr(desktop_agent.pyautogui,"press",lambda key:calls.append(("press",key)))
+    monkeypatch.setattr(desktop_agent.pyautogui,"write",lambda text,interval:calls.append(("write",text)))
+    monkeypatch.setattr(desktop_agent.time,"sleep",lambda seconds:None)
+    result=desktop_agent.execute_action({"type":"launch","application":"SomeInstalledApp.exe"})
+    assert result=={"status":"search_launched","application":"SomeInstalledApp"}
+    assert ("write","SomeInstalledApp") in calls
