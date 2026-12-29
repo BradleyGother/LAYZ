@@ -21,7 +21,6 @@ ALLOWED_FILES = {
     "agent_runtime.py",
     "desktop_agent.py",
     "voice_engine.py",
-    "voice_audio.py",
     "run_lazy.py",
 }
 TIMEOUT = 30
@@ -148,7 +147,7 @@ if handle:
 elif ctypes.get_last_error() != 87:
     log("Could not verify that LAZY stopped; update not applied.")
     raise SystemExit(2)
-allowed = {"app.py", "update_manager.py", "agent_runtime.py", "desktop_agent.py", "voice_engine.py", "voice_audio.py", "run_lazy.py"}
+allowed = {"app.py", "update_manager.py", "agent_runtime.py", "desktop_agent.py", "voice_engine.py", "run_lazy.py"}
 backup = os.path.join(log_dir, "backup")
 os.makedirs(backup, exist_ok=True)
 created = []
