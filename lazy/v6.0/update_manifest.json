@@ -1,6 +1,6 @@
 {
   "version": "6.0.20",
-  "notes": "LAZY 6.0.20 voice panel layout refinement: the three independent voice switches remain vertically stacked on the left, with their labels and descriptions aligned in a wider column to the right. Voice commands appear immediately above the voice state / response timer, which remains the final status line. Audio processing, local/offline behavior, temporary buffer limits, Vosk model, three-second silence handoff and pinned supporting-software versions are unchanged.",
+  "notes": "Local Vosk recognition now requests word timestamps and removes only adjacent duplicate words whose recognized time spans overlap, preserving genuine repeated words with separate timings. No forced partial-phrase finalization, silence debounce, audio buffer sizes, local/offline behavior, model or dependency versions changed.",
   "pip_packages": [
     "echoff==0.3.0",
     "livekit==1.1.18",
@@ -11,7 +11,7 @@
   "files": [
     {
       "name": "app.py",
-      "git_blob_sha": "d6c9d0eff34ead6282c05986cb29eb61714c5b46"
+      "git_blob_sha": "d39560e10a364ca7476cf2f8157a19731694c373"
     },
     {
       "name": "update_manager.py",
