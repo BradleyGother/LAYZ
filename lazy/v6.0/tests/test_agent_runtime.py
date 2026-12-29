@@ -227,6 +227,54 @@ def test_agent_directly_launches_notepad_without_typing(monkeypatch):
     assert controller.status()["steps"] == 1
 
 
+@pytest.mark.parametrize("task,expected_query", [
+    ("open up blade in chrome that the movie blade a picture of it at least", "blade"),
+    ("Please open The Matrix in Google Chrome and show me an image", "The+Matrix+movie"),
+    ("open up Blade Runner in chrome and find a photo", "Blade+Runner+movie"),
+])
+def test_extract_chrome_image_request_builds_fixed_google_images_url(task, expected_query):
+    from urllib.parse import quote_plus
+    url = agent_runtime.extract_chrome_image_request(task)
+    assert url == "https://www.google.com/search?tbm=isch&q=" + quote_plus(expected_query.replace("+", " "))
+
+
+def test_extract_chrome_image_request_rejects_non_image_or_non_chrome_tasks():
+    assert agent_runtime.extract_chrome_image_request("Open Blade in Chrome") is None
+    assert agent_runtime.extract_chrome_image_request("Open Blade in Firefox and show a picture") is None
+    assert agent_runtime.extract_chrome_image_request("Open Terminal and show a picture") is None
+
+
+def test_agent_directly_opens_movie_images_in_approved_chrome(monkeypatch):
+    executed = []
+    monkeypatch.setattr(
+        agent_runtime,
+        "execute_action",
+        lambda action: executed.append(action) or {
+            "status": {
+                "launch_search": "search_launched",
+                "hotkey": "shortcut_pressed",
+                "type": "typed",
+                "press": "key_pressed",
+            }[action["type"]]
+        },
+    )
+    controller = agent_runtime.AgentController("http://127.0.0.1:11434", "qwen2.5vl:3b")
+    monkeypatch.setattr(controller, "_plan", lambda screenshot: (_ for _ in ()).throw(
+        AssertionError("Recognized Chrome image requests must bypass vision planning.")
+    ))
+    monkeypatch.setattr(controller._stop, "wait", lambda timeout: False)
+    controller._task = "open up blade in chrome that the movie blade a picture of it at least"
+    controller._run()
+    assert executed == [
+        {"type": "launch_search", "application": "Google Chrome"},
+        {"type": "hotkey", "text": "ctrl+l"},
+        {"type": "type", "text": "https://www.google.com/search?tbm=isch&q=blade+movie"},
+        {"type": "press", "key": "enter"},
+    ]
+    assert controller.status()["state"] == "completed"
+    assert controller.status()["steps"] == 4
+
+
 def test_extract_simple_open_request_is_narrow_and_validated():
     assert agent_runtime.extract_simple_open_request("Open Notepad") == ("notepad", None)
     assert agent_runtime.extract_simple_open_request("Please open Notepad and type Hello.") == ("notepad", "Hello.")
