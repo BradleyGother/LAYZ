@@ -108,7 +108,7 @@ def execute_action(action: dict[str, Any]) -> dict[str, Any]:
             executable = str(candidate.resolve())
             subprocess.Popen([executable], shell=False, cwd=str(candidate.resolve().parent))
             return {"status": "launched", "application": executable}
-        if application.casefold() in {"notepad", "notepad.exe"}:
+        if application.casefold() == "notepad":
             # Prefer the real Windows executable over Start-menu search so the
             # following typing action targets the launched editor, not the Start menu.
             windows_root = Path(os.environ.get("WINDIR", r"C:\\Windows"))
