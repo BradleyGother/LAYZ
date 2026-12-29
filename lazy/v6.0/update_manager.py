@@ -21,6 +21,7 @@ ALLOWED_FILES = {
     "agent_runtime.py",
     "desktop_agent.py",
     "voice_engine.py",
+    "voice_audio.py",
     "run_lazy.py",
 }
 TIMEOUT = 30
@@ -121,8 +122,9 @@ def stage_update_and_restart(current_version: str, parent_pid: int) -> dict[str,
 
     # A detached helper waits for the web server to exit before replacing files.
     helper_code = r"""
-import ctypes, os, shutil, subprocess, sys, time
+import ctypes, json, os, shutil, subprocess, sys, time
 pid, root, stage = int(sys.argv[1]), os.path.abspath(sys.argv[2]), os.path.abspath(sys.argv[3])
+pip_packages = json.loads(sys.argv[4])
 log_dir = os.path.join(root, ".lazy_update")
 os.makedirs(log_dir, exist_ok=True)
 log_path = os.path.join(log_dir, "update.log")
@@ -146,12 +148,60 @@ if handle:
 elif ctypes.get_last_error() != 87:
     log("Could not verify that LAZY stopped; update not applied.")
     raise SystemExit(2)
-allowed = {"app.py", "update_manager.py", "agent_runtime.py", "desktop_agent.py", "voice_engine.py", "run_lazy.py"}
+allowed = {"app.py", "update_manager.py", "agent_runtime.py", "desktop_agent.py", "voice_engine.py", "voice_audio.py", "run_lazy.py"}
 backup = os.path.join(log_dir, "backup")
 os.makedirs(backup, exist_ok=True)
 created = []
 saved = []
 try:
+    # Install only missing, pinned audio packages. The dry run must not plan to
+    # replace any distribution already present in LAZY's virtual environment.
+    if pip_packages:
+        python = os.path.join(root, ".venv", "Scripts", "python.exe")
+        if not os.path.isfile(python):
+            raise RuntimeError("LAZY's virtual-environment Python was not found; dependencies were not changed.")
+        plan_path = os.path.join(log_dir, "dependency-plan.json")
+        dry_run = subprocess.run(
+            [python, "-m", "pip", "install", "--dry-run", "--report", plan_path,
+             "--only-binary=:all:", "--disable-pip-version-check", *pip_packages],
+            capture_output=True, text=True
+        )
+        if dry_run.returncode != 0:
+            raise RuntimeError("Dependency compatibility dry run failed; no new packages were installed: " + dry_run.stderr[-1200:])
+        with open(plan_path, "r", encoding="utf-8") as stream:
+            plan = json.load(stream)
+        import importlib.metadata
+        installed = {
+            dist.metadata["Name"].casefold().replace("_", "-"): dist.version
+            for dist in importlib.metadata.distributions()
+            if dist.metadata.get("Name")
+        }
+        replacements = []
+        for item in plan.get("install", []):
+            metadata = item.get("metadata", {})
+            name = str(metadata.get("name", "")).casefold().replace("_", "-")
+            version = str(metadata.get("version", ""))
+            current = installed.get(name)
+            if current is not None and current != version:
+                replacements.append(name + " " + current + " -> " + version)
+        if replacements:
+            raise RuntimeError(
+                "Audio update would replace existing supporting packages; "
+                "update aborted without changing them: " + ", ".join(replacements)
+            )
+        install = subprocess.run(
+            [python, "-m", "pip", "install", "--only-binary=:all:",
+             "--disable-pip-version-check", *pip_packages],
+            capture_output=True, text=True
+        )
+        if install.returncode != 0:
+            raise RuntimeError("Could not install the new local audio packages: " + install.stderr[-1200:])
+        check = subprocess.run(
+            [python, "-m", "pip", "check"], capture_output=True, text=True
+        )
+        if check.returncode != 0:
+            raise RuntimeError("Python dependency check failed after installation: " + check.stdout[-1200:] + check.stderr[-1200:])
+        log("Pinned local audio packages installed; no existing package versions were replaced.")
     names = os.listdir(stage)
     if not names or any(name not in allowed for name in names):
         raise RuntimeError("Staged update contains missing or unexpected files.")
@@ -228,7 +278,16 @@ except Exception as exc:
 finally:
     shutil.rmtree(stage, ignore_errors=True)
 """
-    command = [sys.executable, "-c", helper_code, str(parent_pid), str(root), str(stage)]
+    pip_packages = data.get("pip_packages", [])
+    if not isinstance(pip_packages, list) or any(
+        not isinstance(package, str) or not package.strip() for package in pip_packages
+    ):
+        shutil.rmtree(stage, ignore_errors=True)
+        raise ValueError("The update dependency list is invalid.")
+    command = [
+        sys.executable, "-c", helper_code, str(parent_pid), str(root), str(stage),
+        json.dumps(pip_packages),
+    ]
     creationflags = getattr(subprocess, "DETACHED_PROCESS", 0x00000008) | getattr(
         subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200
     )
