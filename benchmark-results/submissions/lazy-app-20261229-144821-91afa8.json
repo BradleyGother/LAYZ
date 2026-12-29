@@ -172,5 +172,9 @@
     "Desktop task execution and typing accuracy require a separately supervised manual test.",
     "Warm-up requests are excluded from measured averages.",
     "GPU/CPU selection is reported from Ollama process allocation where available; no GPU settings are changed."
-  ]
+  ],
+  "submission": {
+    "github_login": "BradleyGother",
+    "machine_label": "Home desktop · i5-12400 · RX 9060 XT"
+  }
 }
