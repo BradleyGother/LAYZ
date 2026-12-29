@@ -1,10 +1,10 @@
 {
-  "version": "6.0.4",
-  "notes": "Natural-language open-app requests now recognize phrases such as 'open up the Notepad application' and 'paste the following text', preserving quoted punctuation and entering text once.",
+  "version": "6.0.5",
+  "notes": "Chrome is now an approved direct launch option. Natural-language requests to open a movie in Chrome and show pictures open a fixed Google Images search without relying on vision-model clicks.",
   "files": [
     {
       "name": "app.py",
-      "git_blob_sha": "b3d7dd65a6bc100e122d3940f05f835b0dfc4d75"
+      "git_blob_sha": "67f1ab0cd2a77a4d34d25107090d7993e0234782"
     },
     {
       "name": "update_manager.py",
@@ -12,11 +12,11 @@
     },
     {
       "name": "agent_runtime.py",
-      "git_blob_sha": "decd85c982e7b8414904dedab89586410360a6e5"
+      "git_blob_sha": "a659ffedc0454a4a18905f84789a9e0883d7e656"
     },
     {
       "name": "desktop_agent.py",
-      "git_blob_sha": "1929307e0de57ac3be0f0a699c6ff01324e54303"
+      "git_blob_sha": "34bea812f7bb695bd5daa73e11a3cf1e30720867"
     },
     {
       "name": "voice_engine.py",

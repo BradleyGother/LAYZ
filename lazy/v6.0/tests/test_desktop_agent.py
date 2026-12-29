@@ -19,6 +19,13 @@ def test_press_rejects_unapproved_key():
 def test_hotkey_rejects_unapproved_shortcut():
     with pytest.raises(ValueError): desktop_agent.execute_action({"type":"hotkey","text":"win+r"})
 
+def test_hotkey_allows_browser_address_bar_shortcut(monkeypatch):
+    calls=[]
+    monkeypatch.setattr(desktop_agent.pyautogui,"hotkey",lambda *keys:calls.append(keys))
+    result=desktop_agent.execute_action({"type":"hotkey","text":"ctrl+l"})
+    assert result=={"status":"shortcut_pressed","shortcut":"ctrl+l"}
+    assert calls==[("ctrl","l")]
+
 def test_scroll_rejects_out_of_bounds():
     with pytest.raises(ValueError): desktop_agent.execute_action({"type":"scroll","amount":99})
 
@@ -32,6 +39,16 @@ def test_press_rejects_delete_key():
 def test_hotkey_rejects_paste_shortcut():
     with pytest.raises(ValueError):
         desktop_agent.execute_action({"type":"hotkey","text":"ctrl+v"})
+
+def test_direct_chrome_launch_uses_approved_start_menu_route(monkeypatch):
+    calls=[]
+    monkeypatch.setattr(desktop_agent.pyautogui,"press",lambda key:calls.append(("press",key)))
+    monkeypatch.setattr(desktop_agent.pyautogui,"write",lambda text,interval:calls.append(("write",text)))
+    monkeypatch.setattr(desktop_agent.time,"sleep",lambda seconds:None)
+    result=desktop_agent.execute_action({"type":"launch","application":"Google Chrome"})
+    assert result=={"status":"search_launched","application":"Google Chrome"}
+    assert calls[0]==("press","win")
+    assert ("write","Google Chrome") in calls
 
 def test_launch_search_uses_start_menu_without_shell(monkeypatch):
     calls=[]
