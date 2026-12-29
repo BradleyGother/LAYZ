@@ -48,7 +48,7 @@ def copy_text_to_clipboard(text: str) -> dict[str, Any]:
     kernel32.GlobalFree.argtypes = [wintypes.HGLOBAL]
     kernel32.GlobalFree.restype = wintypes.HGLOBAL
 
-    payload = (text + "\\0").encode("utf-16-le")
+    payload = (text + chr(0)).encode("utf-16-le")
     if not user32.OpenClipboard(None):
         raise OSError("Could not open the Windows clipboard.")
     handle = None
