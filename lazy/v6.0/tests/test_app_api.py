@@ -91,7 +91,7 @@ def test_update_check_endpoint_returns_manifest_status(monkeypatch):
         response = client.get("/api/update/check")
     assert response.status_code == 200
     assert response.json()["update_available"] is True
-    assert response.json()["latest_version"] == "6.0.5"
+    assert response.json()["latest_version"] == "6.0.7"
 
 def test_update_routes_are_local_only():
     client = TestClient(app.app, client=("192.0.2.9", 1234))
