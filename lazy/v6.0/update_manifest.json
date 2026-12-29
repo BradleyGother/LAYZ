@@ -1,10 +1,10 @@
 {
-  "version": "6.0.6",
-  "notes": "Voice and chat requests that clearly ask for desktop actions now prompt for confirmation. Saying yes or selecting Yes automatically fills the Desktop task field and starts the task; ordinary questions remain conversation-only.",
+  "version": "6.0.7",
+  "notes": "Chrome image requests now recognize natural phrasing such as 'open Chrome and show me a picture of a rabbit'. If the vision planner tries to type the entire task instruction, LAZY stops safely instead of typing the prompt.",
   "files": [
     {
       "name": "app.py",
-      "git_blob_sha": "4f01933fdc45399774b2c61520b7a5975515cd81"
+      "git_blob_sha": "d046d1972c0473866e5030e93ec0f15a92720cbe"
     },
     {
       "name": "update_manager.py",
@@ -12,7 +12,7 @@
     },
     {
       "name": "agent_runtime.py",
-      "git_blob_sha": "a659ffedc0454a4a18905f84789a9e0883d7e656"
+      "git_blob_sha": "4887d4a8d2efbd4ae5a7d0301fab7a35a656a7a0"
     },
     {
       "name": "desktop_agent.py",
