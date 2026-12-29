@@ -320,6 +320,7 @@
         "type": "string"
       }
     },
+    "submission": {"type":"object","required":["github_login","machine_label"],"properties":{"github_login":{"type":"string","minLength":1,"maxLength":39,"pattern":"^[A-Za-z0-9-]+$"},"machine_label":{"type":"string","minLength":1,"maxLength":60}},"additionalProperties":false},
     "application_metrics": {
       "type": "object",
       "properties": {
