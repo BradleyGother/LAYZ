@@ -1,5 +1,7 @@
 name: Build and publish LAZY Windows package
 
+# Release branch commit triggers the 6.0.21 Windows packaging workflow.
+
 on:
   workflow_dispatch:
     inputs:
