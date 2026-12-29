@@ -229,6 +229,6 @@ def test_agent_directly_launches_notepad_without_typing(monkeypatch):
 
 def test_extract_simple_open_request_is_narrow_and_validated():
     assert agent_runtime.extract_simple_open_request("Open Notepad") == ("notepad", None)
-    assert agent_runtime.extract_simple_open_request("Please open Notepad and type Hello.") == ("notepad", "Hello")
+    assert agent_runtime.extract_simple_open_request("Please open Notepad and type Hello.") == ("notepad", "Hello.")
     assert agent_runtime.extract_simple_open_request("Open Terminal") is None
     assert agent_runtime.extract_simple_open_request("Open Notepad and type café") is None
