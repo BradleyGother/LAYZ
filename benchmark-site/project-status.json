@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "last_updated": "2026-12-29",
+  "last_updated": "2026-12-30",
   "progress_method": "Percentages are milestone-weighted estimates based on committed deliverables. A milestone counts only when its stated evidence exists; hardware and real-PC tests are not counted until actually run.",
   "projects": [
     {
       "id": "lazy-6",
       "name": "LAZY 6.0 — Autonomous Assistant",
       "category": "Core development",
-      "percent": 65,
+      "percent": 67,
       "status": "active",
-      "status_label": "LAZY 6.0.18 compact single-screen UI candidate; Windows validation pending",
-      "summary": "LAZY 6.0.18 candidate makes the desktop interface more compact: only the six most recent messages remain visible, message bubbles and controls use smaller spacing, and the desktop layout uses the available viewport height for the conversation, input, voice controls and desktop task panel. The local model conversation context is kept separately and is not truncated by the six-message display limit. Narrow/mobile screens retain normal scrolling. Local/offline processing and pinned supporting software/models remain unchanged. Windows package and real-PC visual acceptance are pending.",
-      "branch": "release/lazy-6.0.18 · based on main after PR #62",
+      "status_label": "LAZY 6.0.20 public preview released · 191 Windows tests passed · real-PC acceptance pending",
+      "summary": "LAZY 6.0.20 public preview is published. It adds independent Always-on Voice Chat, Echo Cancellation and Noise Suppression slide switches, including a true direct-microphone path when both filters are off. All four echo/noise filter combinations are supported; changing a filter safely restarts the local capture pipeline and discards the unfinished phrase. Windows CI installed the pinned dependencies, compiled the Python modules and passed 191 tests (5 warnings). The updater manifest and app/voice-engine checksums were verified against the release source. Local/offline processing, bounded temporary audio buffers, no audio recordings, the existing Vosk model and three-second silence handoff are preserved. Real-PC microphone acceptance and fresh end-to-end 6.0.20 performance measurements are still pending.",
+      "branch": "main · voice controls PR #66 · 6.0.20 release PR #67",
       "link": "https://github.com/BradleyGother/LAYZ/tree/main/lazy/v6.0",
       "milestones": [
         {
@@ -33,32 +33,32 @@
           "percent": 100,
           "weight": 15,
           "state": "complete",
-          "evidence": "Windows CI passed twice on Python 3.12; the full suite reported 175 passed, including updater manifest hash integrity and the new voice-pipeline regression coverage."
+          "evidence": "Windows CI on the 6.0.20 release commit passed dependency installation, Python compilation and the complete LAZY unit/API suite: 191 passed, 5 warnings. Release updater manifest version and app.py/voice_engine.py blob checksums were verified against the published tag."
         },
         {
           "name": "Real Windows PC and Ollama acceptance tests",
           "percent": 0,
           "weight": 25,
           "state": "pending",
-          "evidence": "Requires testing on the target PC; not yet verified."
+          "evidence": "Still pending: install and exercise LAZY 6.0.20 on the target Windows PC, test all four echo-cancellation/noise-suppression combinations and Always-on Voice Chat, then capture a version-tagged end-to-end application benchmark. No new real-hardware result is claimed yet."
         },
         {
           "name": "Safety, stop responsiveness and usability hardening",
-          "percent": 30,
+          "percent": 45,
           "weight": 15,
           "state": "active",
-          "evidence": "Explicit application allowlist, per-action argument schemas, blocked consequential shortcuts and stop checks remain covered by tests. The 6.0.16 voice pipeline adds bounded queues, cleanup on stop/pause and SAPI5 thread-affinity handling. Real-PC voice/stop usability and any future confirmation workflow remain outstanding."
+          "evidence": "Explicit application allowlist, per-action argument schemas, blocked consequential shortcuts and stop checks remain covered by tests. The independent audio switches, direct-microphone bypass, safe pipeline restart, bounded temporary queues and cleanup paths are implemented and covered by automated regression tests. Target-PC voice usability and acceptance remain outstanding."
         },
         {
           "name": "Public preview packaging",
           "percent": 100,
           "weight": 15,
           "state": "complete",
-          "evidence": "LAZY 6.0.16 Windows ZIP was built, contents verified and published as GitHub Release v6.0.16. This is a public preview, not production acceptance; LAZY 5.4.1 remains unchanged as the legacy rollback."
+          "evidence": "LAZY 6.0.20 Windows ZIP was built, required package contents verified and GitHub Release v6.0.20 published. The updater manifest is 6.0.20 and its app.py/voice_engine.py checksums match the release source. No supporting-software/model versions changed; LAZY 5.4.1 remains unchanged as the legacy rollback."
         }
       ],
-      "next": "Run Windows CI, build and verify the 6.0.18 preview ZIP, then test the compact layout at common Windows desktop resolutions and confirm the six-message display limit without losing model conversation context.",
-      "updated": "2026-12-29"
+      "next": "Install LAZY 6.0.20 on the target Windows PC. Test Always-on Voice Chat and all four Echo Cancellation/Noise Suppression combinations, then run the end-to-end application benchmark so the result captures LAZY 6.0.20. Keep real-PC and GPU acceptance marked pending until actually measured.",
+      "updated": "2026-12-30"
     },
     {
       "id": "upgrade-track",
