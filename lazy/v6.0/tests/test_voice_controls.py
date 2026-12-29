@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
 import app
-from voice_controls import ContinuousVoiceListener
+from app import ContinuousVoiceListener
 
 
 def test_continuous_listener_publishes_only_text_events():
@@ -47,8 +47,7 @@ def test_homepage_injects_voice_controls_and_command_handlers():
 
 def test_continuous_voice_module_does_not_configure_audio_file_storage():
     import inspect
-    import voice_controls
-    source = inspect.getsource(voice_controls.ContinuousVoiceListener)
+    source = inspect.getsource(app.ContinuousVoiceListener)
     assert "RawInputStream" in source
     assert "open(" not in source
     assert "write(" not in source
@@ -56,9 +55,8 @@ def test_continuous_voice_module_does_not_configure_audio_file_storage():
 
 
 def test_voice_paste_endpoint_uses_approved_local_shortcut(monkeypatch):
-    import voice_controls
     calls = []
-    monkeypatch.setattr(voice_controls, "execute_action", lambda action: calls.append(action) or {"status": "shortcut_pressed"})
+    monkeypatch.setattr(app, "execute_action", lambda action: calls.append(action) or {"status": "shortcut_pressed"})
     with TestClient(app.app) as client:
         response = client.post("/api/voice/paste")
     assert response.status_code == 200
