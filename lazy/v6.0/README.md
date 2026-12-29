@@ -1,8 +1,8 @@
-# LAZY 6.0.9 — Public Preview
+# LAZY 6.0.10 — Public Preview
 
 > Public testing preview. This is not yet a production release. LAZY 5.4.1 remains available separately as the legacy rollback version.
 
-LAZY 6.0.9 is a local-first Windows assistant with two deliberately separate modes: conversational chat and an explicitly started desktop task runner.
+LAZY 6.0.10 is a local-first Windows assistant with two deliberately separate modes: conversational chat and an explicitly started desktop task runner.
 
 ## Current preview features
 
@@ -31,7 +31,7 @@ Vosk model downloads use the official Vosk host during installation only. Once i
 
 LAZY 6.0 uses port 8766, separate from LAZY 5.4.1's port 8765. Set `CHAT_MODEL` or `VISION_MODEL` environment variables to override the respective Ollama model names. Set `VOSK_MODEL_PATH` only if you deliberately want to select a different local Vosk model directory.
 
-For normal application updates, use **Check for updates** in the LAZY webpage. For 6.0.9, **Install update & restart** downloads and verifies the application files, then installs or verifies the preferred Vosk intermediate US English model from the official Vosk host. This is a one-time model download during the update; all speech recognition remains local/offline afterward. The existing small Vosk model is retained as a fallback. The updater preserves `.venv`, Ollama and Qwen models, `.env` and log files, and keeps backups of replaced application files under `.lazy_update`. It does not install or upgrade Python packages, Ollama, Qwen models, or other supporting software.
+For normal application updates, use **Check for updates** in the LAZY webpage. For 6.0.10, Chrome web-search tasks type only the requested search terms into Chrome's address bar; they do not type a Google URL. The 6.0.9 update already installed or verified the preferred Vosk intermediate US English model. This is a one-time model download during the update; all speech recognition remains local/offline afterward. The existing small Vosk model is retained as a fallback. The updater preserves `.venv`, Ollama and Qwen models, `.env` and log files, and keeps backups of replaced application files under `.lazy_update`. It does not install or upgrade Python packages, Ollama, Qwen models, or other supporting software.
 
 ## Important limitations — read before use
 
