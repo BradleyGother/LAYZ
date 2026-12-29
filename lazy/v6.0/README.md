@@ -15,7 +15,7 @@ LAZY 6.0.11 is a local-first Windows assistant with two deliberately separate mo
 - Desktop control runs only after the user explicitly presses **Start task**. The STOP button and Escape request a stop.
 - Spoken chat replies and task feedback use the Windows speech engine, with a Voice replies toggle.
 - Local screen capture and Qwen vision planning through Ollama (default `qwen2.5vl:3b`).
-- Mouse clicks, typing, a limited keyboard/shortcut set, scrolling, short waits and a small approved application launch list.
+- Mouse clicks, typing, a limited keyboard/shortcut set, scrolling, short waits, Windows Start-menu application discovery and direct existing EXE launching.
 - Observe → plan one action → act → capture again, up to 18 actions per task.
 - API binds only to 127.0.0.1.
 - PyAutoGUI emergency fail-safe remains enabled (move the mouse to the upper-left corner to abort a PyAutoGUI action).
@@ -40,7 +40,7 @@ For normal application updates, use **Check for updates** in the LAZY webpage. F
 - This is an early public preview, not a finished general-purpose PC operator.
 - Conversation history is currently kept in browser memory only; refreshing the page starts a new conversation.
 - The local chat model is separate from ChatGPT and does not connect to any ChatGPT account or conversations.
-- Notepad, Calculator, File Explorer and Paint have direct launch entries. A small exact-name allowlist of common applications (Chrome, Edge, Firefox, VS Code, Word, Excel and PowerPoint) can be searched through the Windows Start menu. Arbitrary search terms and unlisted applications are rejected.
+- Installed applications can be searched by name through the Windows Start menu, and an existing `.exe` can be launched by full path. Arbitrary shell commands and scripts are not executed.
 - Desktop actions are limited and validated. LAZY does not execute arbitrary shell commands or scripts.
 - The model is instructed not to perform consequential actions such as deleting, sending, purchasing or installing. The keyboard allowlist excludes Delete and save shortcuts. Clipboard paste is available only as an explicit local Ctrl+V voice command. Form submission, file saving, deletion, installation and other consequential actions must remain manual until an explicit confirmation workflow is implemented.
 - Voice recognition supports push-to-talk and optional always-on listening. Always-on mode has no wake word; it continuously transcribes locally while enabled. Audio buffers are temporary in-memory data only and are not written to disk.
