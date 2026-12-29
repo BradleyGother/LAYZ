@@ -187,11 +187,13 @@ def test_homepage_includes_voice_task_confirmation_handoff():
     assert "await start()" in response.text
 
 
-def test_homepage_trims_chat_history_to_local_api_limits():
+def test_homepage_requires_confirmation_before_trimming_old_chat_context():
     with TestClient(app.app) as client:
         response = client.get("/")
     assert response.status_code == 200
-    assert "function trimChatHistory()" in response.text
-    assert "chatHistory.length>40" in response.text
-    assert "trimChatHistory();addMessage('user',message)" in response.text
-    assert "trimChatHistory();addMessage('assistant',d.reply" in response.text
+    assert "function historyWithinLimits(messages)" in response.text
+    assert "function prepareChatHistory(message)" in response.text
+    assert "if(!confirm(" in response.text
+    assert "older message(s) from the model context" in response.text
+    assert "They will remain visible in the chat window" in response.text
+    assert "let nextHistory=prepareChatHistory(message);if(!nextHistory)return 'history-clear-declined'" in response.text
