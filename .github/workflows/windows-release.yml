@@ -179,7 +179,19 @@ jobs:
           $exists = $false
           try {
             $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/tags/$tag" -Headers $headers
-            $exists = @($release.assets | Where-Object { $_.name -eq $assetName }).Count -gt 0
+            if ($env:LAZY_VERSION -eq "6.0.20") {
+              # Rebuild this preview from the final source commit, replacing the
+              # early package created before the updater manifest was finalized.
+              Invoke-RestMethod -Method Delete -Uri $release.url -Headers $headers | Out-Null
+              try {
+                Invoke-RestMethod -Method Delete -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY/git/refs/tags/$tag" -Headers $headers | Out-Null
+              } catch {
+                $statusCode = [int]$_.Exception.Response.StatusCode
+                if ($statusCode -ne 404) { throw }
+              }
+            } else {
+              $exists = @($release.assets | Where-Object { $_.name -eq $assetName }).Count -gt 0
+            }
           } catch {
             $statusCode = [int]$_.Exception.Response.StatusCode
             if ($statusCode -ne 404) { throw }
@@ -187,7 +199,6 @@ jobs:
           "exists=$($exists.ToString().ToLowerInvariant())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
       - name: Publish GitHub Release
-        if: steps.release_asset.outputs.exists != 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.prepare.outputs.version }}
