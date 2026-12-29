@@ -38,7 +38,7 @@ def test_homepage_injects_voice_controls_and_command_handlers():
         response = client.get("/")
     assert response.status_code == 200
     assert 'id="alwaysVoiceToggle"' in response.text
-    assert "copy diagnostics" in response.text
+    assert "copy task diagnostics" in response.text
     assert "finishDictation()" in response.text
     assert "checkUpdates()" in response.text
     assert "installUpdate()" in response.text
