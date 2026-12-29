@@ -71,3 +71,29 @@ Use `--runs 5` for five measured repetitions (1–10 allowed). Use `--lazy-url` 
 The runner deliberately does **not** launch Chrome or Notepad or type into the desktop. Those are user-visible actions and remain a separately supervised manual benchmark. Likewise, a health endpoint timing is not a cold application startup measurement. We will add startup and desktop workflow timing only with an explicit, controlled test procedure.
 
 Each generated record includes the LAZY version from its live `/health` endpoint, model tags, Ollama version, anonymised hardware model metadata, raw per-run measurements, and summary metrics. It does not collect Windows usernames, hostnames, serial numbers, PNP device IDs, IP addresses, or personal paths.
+
+## One-click benchmark upload
+
+For a single run that benchmarks and then offers to submit the result, double-click:
+
+`tools/run_and_upload_lazy_benchmark_windows.bat`
+
+To upload the newest existing local result without running another benchmark, double-click:
+
+`tools/upload_latest_benchmark_windows.bat`
+
+The uploader requires **Git for Windows** and the **GitHub CLI** (`gh`). Install GitHub CLI from https://cli.github.com/ and sign in once in Command Prompt with:
+
+```bat
+gh auth login
+```
+
+The uploader:
+- selects the newest JSON file in `local-runs`;
+- displays its LAZY version and key performance figures and asks before making it public;
+- validates the record with the repository's privacy/structure validator;
+- refuses to overwrite an existing record;
+- creates and pushes a dedicated branch, then opens a pull request against `main`;
+- leaves the local result untouched and does not merge the pull request automatically.
+
+No GitHub token is embedded in the BAT or Python files. GitHub CLI handles authentication using its own secure sign-in.
