@@ -1,0 +1,202 @@
+{
+  "benchmark": "LAZY local text and vision baseline",
+  "created_utc": "2026-12-29T14:14:08.757155+00:00",
+  "ollama_api_version": "0.40.26",
+  "settings": {
+    "runs_per_model": 3,
+    "warmups_per_model": 1,
+    "text_model": "qwen2.5:3b",
+    "vision_model": "qwen2.5vl:3b",
+    "api": "http://127.0.0.1:11434"
+  },
+  "system": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "windows_version": "10.0.26300",
+    "python": "3.12.0 (tags/v3.12.0:0fb18b0, Oct  2 2023, 13:03:39) [MSC v.1935 64 bit (AMD64)]",
+    "cpu": "Intel64 Family 6 Model 151 Stepping 2, GenuineIntel",
+    "logical_cpu_count": 12,
+    "ollama_version": "ollama version is 0.40.26",
+    "ollama_list": "NAME            ID              SIZE      MODIFIED     \nqwen2.5:3b      357c53fb659c    1.9 GB    44 hours ago    \nqwen2.5vl:3b    fb90415cde1e    3.2 GB    44 hours ago",
+    "ollama_ps_before": "NAME    ID    SIZE    PROCESSOR    CONTEXT    RUNNER    UNTIL",
+    "computer": "{\"Manufacturer\":\"ASRock\",\"Model\":\"H610M-HVS/M.2 R2.0\",\"RAM_GB\":23.8}",
+    "processors": "{\"Name\":\"12th Gen Intel(R) Core(TM) i5-12400\",\"Manufacturer\":\"GenuineIntel\",\"NumberOfCores\":6,\"NumberOfLogicalProcessors\":12,\"MaxClockSpeed\":2500}",
+    "graphics_adapters": "[{\"Name\":\"AMD Radeon RX 9060 XT\",\"VideoProcessor\":\"AMD Radeon Graphics Processor (0x7590)\",\"DriverVersion\":\"32.0.32031.5009\",\"AdapterRAM\":4293918720,\"PNPDeviceID\":\"PCI\\\\VEN_1002\\u0026DEV_7590\\u0026SUBSYS_86011EAE\\u0026REV_C0\\\\6\\u00261FFC043D\\u00260\\u002600000008\",\"VideoModeDescription\":\"1920 x 1080 x 4294967296 colors\"},{\"Name\":\"Intel(R) UHD Graphics 730\",\"VideoProcessor\":\"Intel(R) UHD Graphics Family\",\"DriverVersion\":\"31.0.101.5592\",\"AdapterRAM\":2147479552,\"PNPDeviceID\":\"PCI\\\\VEN_8086\\u0026DEV_4682\\u0026SUBSYS_46821849\\u0026REV_0C\\\\3\\u002611583659\\u00260\\u002610\",\"VideoModeDescription\":null}]",
+    "ollama_ps_after": "NAME            ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL              \nqwen2.5vl:3b    fb90415cde1e    2.8 GB    100% CPU     4096       llamacpp    4 minutes from now    \nqwen2.5:3b      357c53fb659c    2.2 GB    100% CPU     4096       llamacpp    4 minutes from now"
+  },
+  "tests": {
+    "cpu": {
+      "text": {
+        "model": "qwen2.5:3b",
+        "compute_mode_requested": "cpu",
+        "runs": [
+          {
+            "wall_seconds": 10.337,
+            "load_seconds": 0.004,
+            "prompt_tokens": 50,
+            "generated_tokens": 123,
+            "generation_tokens_per_second": 12.01,
+            "prompt_processing_tokens_per_second": 579.9,
+            "total_server_seconds": 10.336,
+            "compute_mode_requested": "cpu",
+            "response": "Measuring latency and throughput separately is crucial when evaluating a local AI assistant because latency directly impacts the responsiveness and user experience, while throughput indicates the system's ability to process a large volume of requests efficiently. By optimizing latency, the AI assistant can respond quickly to user queries, ensuring a seamless interaction. Conversely, maximizing throughput allows the AI assistant to handle a high volume of concurrent requests without compromising performance, ensuring it can support a busy user base. Combining these metrics provides a comprehensive understanding of the AI assistant's performance under various conditions, enabling developers to fine-tune the system for optimal user satisfaction and operational efficiency."
+          },
+          {
+            "wall_seconds": 10.348,
+            "load_seconds": 0.003,
+            "prompt_tokens": 50,
+            "generated_tokens": 123,
+            "generation_tokens_per_second": 12.01,
+            "prompt_processing_tokens_per_second": 586.7,
+            "total_server_seconds": 10.333,
+            "compute_mode_requested": "cpu",
+            "response": "Measuring latency and throughput separately is crucial when evaluating a local AI assistant because latency directly impacts the responsiveness and user experience, while throughput indicates the system's ability to process a large volume of requests efficiently. By optimizing latency, the AI assistant can respond quickly to user queries, ensuring a seamless interaction. Conversely, maximizing throughput allows the AI assistant to handle a high volume of concurrent requests without compromising performance, ensuring it can support a busy user base. Combining these metrics provides a comprehensive understanding of the AI assistant's performance under various conditions, enabling developers to fine-tune the system for optimal user satisfaction and operational efficiency."
+          },
+          {
+            "wall_seconds": 10.329,
+            "load_seconds": 0.005,
+            "prompt_tokens": 50,
+            "generated_tokens": 123,
+            "generation_tokens_per_second": 12.02,
+            "prompt_processing_tokens_per_second": 571.76,
+            "total_server_seconds": 10.327,
+            "compute_mode_requested": "cpu",
+            "response": "Measuring latency and throughput separately is crucial when evaluating a local AI assistant because latency directly impacts the responsiveness and user experience, while throughput indicates the system's ability to process a large volume of requests efficiently. By optimizing latency, the AI assistant can respond quickly to user queries, ensuring a seamless interaction. Conversely, maximizing throughput allows the AI assistant to handle a high volume of concurrent requests without compromising performance, ensuring it can support a busy user base. Combining these metrics provides a comprehensive understanding of the AI assistant's performance under various conditions, enabling developers to fine-tune the system for optimal user satisfaction and operational efficiency."
+          }
+        ],
+        "average_wall_seconds": 10.338,
+        "median_wall_seconds": 10.337,
+        "average_generation_tokens_per_second": 12.01
+      },
+      "vision": {
+        "model": "qwen2.5vl:3b",
+        "compute_mode_requested": "cpu",
+        "runs": [
+          {
+            "wall_seconds": 0.211,
+            "load_seconds": 0.004,
+            "prompt_tokens": 1069,
+            "generated_tokens": 2,
+            "generation_tokens_per_second": 22.01,
+            "prompt_processing_tokens_per_second": 11759.79,
+            "total_server_seconds": 0.209,
+            "compute_mode_requested": "cpu",
+            "response": "Red"
+          },
+          {
+            "wall_seconds": 0.213,
+            "load_seconds": 0.004,
+            "prompt_tokens": 1069,
+            "generated_tokens": 2,
+            "generation_tokens_per_second": 21.79,
+            "prompt_processing_tokens_per_second": 11055.04,
+            "total_server_seconds": 0.211,
+            "compute_mode_requested": "cpu",
+            "response": "Red"
+          },
+          {
+            "wall_seconds": 0.214,
+            "load_seconds": 0.004,
+            "prompt_tokens": 1069,
+            "generated_tokens": 2,
+            "generation_tokens_per_second": 21.89,
+            "prompt_processing_tokens_per_second": 11213.8,
+            "total_server_seconds": 0.212,
+            "compute_mode_requested": "cpu",
+            "response": "Red"
+          }
+        ],
+        "average_wall_seconds": 0.213,
+        "median_wall_seconds": 0.213,
+        "average_generation_tokens_per_second": 21.9
+      },
+      "ollama_ps_after": "NAME            ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL              \nqwen2.5vl:3b    fb90415cde1e    2.8 GB    100% CPU     4096       llamacpp    4 minutes from now    \nqwen2.5:3b      357c53fb659c    2.2 GB    100% CPU     4096       llamacpp    4 minutes from now"
+    },
+    "auto": {
+      "text": {
+        "model": "qwen2.5:3b",
+        "compute_mode_requested": "auto",
+        "runs": [
+          {
+            "wall_seconds": 10.66,
+            "load_seconds": 0.004,
+            "prompt_tokens": 50,
+            "generated_tokens": 123,
+            "generation_tokens_per_second": 11.66,
+            "prompt_processing_tokens_per_second": 562.51,
+            "total_server_seconds": 10.646,
+            "compute_mode_requested": "auto",
+            "response": "Measuring latency and throughput separately is crucial when evaluating a local AI assistant because latency directly impacts the responsiveness and user experience, while throughput indicates the system's ability to process a large volume of requests efficiently. By optimizing latency, the AI assistant can respond quickly to user queries, ensuring a seamless interaction. Conversely, maximizing throughput allows the AI assistant to handle a high volume of concurrent requests without compromising performance, ensuring it can support a busy user base. Combining these metrics provides a comprehensive understanding of the AI assistant's performance under various conditions, enabling developers to fine-tune the system for optimal user satisfaction and operational efficiency."
+          },
+          {
+            "wall_seconds": 10.637,
+            "load_seconds": 0.004,
+            "prompt_tokens": 50,
+            "generated_tokens": 123,
+            "generation_tokens_per_second": 11.67,
+            "prompt_processing_tokens_per_second": 579.99,
+            "total_server_seconds": 10.637,
+            "compute_mode_requested": "auto",
+            "response": "Measuring latency and throughput separately is crucial when evaluating a local AI assistant because latency directly impacts the responsiveness and user experience, while throughput indicates the system's ability to process a large volume of requests efficiently. By optimizing latency, the AI assistant can respond quickly to user queries, ensuring a seamless interaction. Conversely, maximizing throughput allows the AI assistant to handle a high volume of concurrent requests without compromising performance, ensuring it can support a busy user base. Combining these metrics provides a comprehensive understanding of the AI assistant's performance under various conditions, enabling developers to fine-tune the system for optimal user satisfaction and operational efficiency."
+          },
+          {
+            "wall_seconds": 10.637,
+            "load_seconds": 0.003,
+            "prompt_tokens": 50,
+            "generated_tokens": 123,
+            "generation_tokens_per_second": 11.67,
+            "prompt_processing_tokens_per_second": 573.89,
+            "total_server_seconds": 10.636,
+            "compute_mode_requested": "auto",
+            "response": "Measuring latency and throughput separately is crucial when evaluating a local AI assistant because latency directly impacts the responsiveness and user experience, while throughput indicates the system's ability to process a large volume of requests efficiently. By optimizing latency, the AI assistant can respond quickly to user queries, ensuring a seamless interaction. Conversely, maximizing throughput allows the AI assistant to handle a high volume of concurrent requests without compromising performance, ensuring it can support a busy user base. Combining these metrics provides a comprehensive understanding of the AI assistant's performance under various conditions, enabling developers to fine-tune the system for optimal user satisfaction and operational efficiency."
+          }
+        ],
+        "average_wall_seconds": 10.645,
+        "median_wall_seconds": 10.637,
+        "average_generation_tokens_per_second": 11.67
+      },
+      "vision": {
+        "model": "qwen2.5vl:3b",
+        "compute_mode_requested": "auto",
+        "runs": [
+          {
+            "wall_seconds": 0.185,
+            "load_seconds": 0.005,
+            "prompt_tokens": 1069,
+            "generated_tokens": 2,
+            "generation_tokens_per_second": 26.42,
+            "prompt_processing_tokens_per_second": 13264.01,
+            "total_server_seconds": 0.181,
+            "compute_mode_requested": "auto",
+            "response": "Red"
+          },
+          {
+            "wall_seconds": 0.189,
+            "load_seconds": 0.006,
+            "prompt_tokens": 1069,
+            "generated_tokens": 2,
+            "generation_tokens_per_second": 24.46,
+            "prompt_processing_tokens_per_second": 12427.05,
+            "total_server_seconds": 0.189,
+            "compute_mode_requested": "auto",
+            "response": "Red"
+          },
+          {
+            "wall_seconds": 0.2,
+            "load_seconds": 0.004,
+            "prompt_tokens": 1069,
+            "generated_tokens": 2,
+            "generation_tokens_per_second": 22.6,
+            "prompt_processing_tokens_per_second": 11694.82,
+            "total_server_seconds": 0.199,
+            "compute_mode_requested": "auto",
+            "response": "Red"
+          }
+        ],
+        "average_wall_seconds": 0.191,
+        "median_wall_seconds": 0.189,
+        "average_generation_tokens_per_second": 24.49
+      },
+      "ollama_ps_after": "NAME            ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL              \nqwen2.5vl:3b    fb90415cde1e    2.8 GB    100% CPU     4096       llamacpp    4 minutes from now    \nqwen2.5:3b      357c53fb659c    2.2 GB    100% CPU     4096       llamacpp    4 minutes from now"
+    }
+  }
+}

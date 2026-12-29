@@ -1,119 +1,119 @@
-time=2026-12-29T14:37:58.029+02:00 level=INFO source=routes.go:2533 msg="server config" env="map[CUDA_VISIBLE_DEVICES: GGML_VK_VISIBLE_DEVICES:0 GPU_DEVICE_ORDINAL: HIP_VISIBLE_DEVICES: HSA_OVERRIDE_GFX_VERSION: HTTPS_PROXY: HTTP_PROXY: LLAMA_ARG_FIT: LLAMA_ARG_FIT_TARGET: NO_PROXY: OLLAMA_CONTEXT_LENGTH:0 OLLAMA_CREATE_REMOTE:false OLLAMA_DEBUG:DEBUG-4 OLLAMA_DEBUG_LOG_REQUESTS:false OLLAMA_EDITOR: OLLAMA_FLASH_ATTENTION:false OLLAMA_GO_TEMPLATE:true OLLAMA_GPU_OVERHEAD:0 OLLAMA_HOST:http://127.0.0.1:63719 OLLAMA_IGPU_ENABLE:1 OLLAMA_KEEP_ALIVE:5m0s OLLAMA_KV_CACHE_DIR: OLLAMA_KV_CACHE_DISK_SIZE: OLLAMA_KV_CACHE_DISK_TTL: OLLAMA_KV_CACHE_POLICY: OLLAMA_KV_CACHE_TYPE: OLLAMA_LLM_LIBRARY:vulkan OLLAMA_LOAD_TIMEOUT:5m0s OLLAMA_MAX_LOADED_MODELS:0 OLLAMA_MAX_QUEUE:512 OLLAMA_MAX_TRANSFER_STREAMS:4 OLLAMA_MODELS:C:\\Users\\[REDACTED_USER]\\.ollama\\models OLLAMA_NOHISTORY:true OLLAMA_NOPRUNE:true OLLAMA_NO_CLOUD:false OLLAMA_NUM_PARALLEL:0 OLLAMA_ORIGINS:[http://localhost https://localhost http://localhost:* https://localhost:* http://127.0.0.1 https://127.0.0.1 http://127.0.0.1:* https://127.0.0.1:* http://0.0.0.0 https://0.0.0.0 http://0.0.0.0:* https://0.0.0.0:* app://* file://* tauri://* vscode-webview://* vscode-file://*] OLLAMA_REMOTES:[ollama.com] OLLAMA_SCHED_SPREAD:false OLLAMA_VULKAN:true ROCR_VISIBLE_DEVICES:]"
-time=2026-12-29T14:37:58.030+02:00 level=INFO source=routes.go:2535 msg="Ollama cloud disabled: false"
-time=2026-12-29T14:37:58.030+02:00 level=DEBUG source=model_recommendations.go:57 msg="starting model recommendations cache" default_recommendations=6 refresh_interval=4h0m0s fetch_timeout=3s
-time=2026-12-29T14:37:58.030+02:00 level=DEBUG source=model_show_cache.go:130 msg="starting model show cache"
-time=2026-12-29T14:37:58.030+02:00 level=INFO source=routes.go:2593 msg="Listening on 127.0.0.1:63719 (version 0.40.26)"
-time=2026-12-29T14:37:58.030+02:00 level=DEBUG source=sched.go:267 msg="starting llm scheduler"
-time=2026-12-29T14:37:58.031+02:00 level=DEBUG source=model_recommendations.go:265 msg="loaded model recommendations snapshot" path=C:\Users\[REDACTED_USER]\.ollama\cache\model-recommendations.json count=6
-time=2026-12-29T14:37:58.031+02:00 level=DEBUG source=model_recommendations.go:192 msg="refreshing model recommendations from remote" url=https://ollama.com/api/experimental/model-recommendations
-time=2026-12-29T14:37:58.032+02:00 level=INFO source=runner.go:60 msg="discovering available GPUs..."
-time=2026-12-29T14:37:58.035+02:00 level=WARN source=runner.go:722 msg="user overrode visible devices" GGML_VK_VISIBLE_DEVICES=0
-time=2026-12-29T14:37:58.035+02:00 level=WARN source=runner.go:726 msg="if GPUs are not correctly discovered, unset and try again"
-time=2026-12-29T14:37:58.035+02:00 level=DEBUG source=runner.go:101 msg="skipping available library at user's request" requested=vulkan libDir=C:\Users\[REDACTED_USER]\AppData\Local\Programs\Ollama\lib\ollama\cuda_v13
-time=2026-12-29T14:37:58.035+02:00 level=DEBUG source=runner.go:101 msg="skipping available library at user's request" requested=vulkan libDir=C:\Users\[REDACTED_USER]\AppData\Local\Programs\Ollama\lib\ollama\rocm_v7_1
-time=2026-12-29T14:37:58.036+02:00 level=DEBUG source=vulkan_windows.go:37 msg="selected windows Vulkan loader" path=C:\WINDOWS\system32\vulkan-1.dll
-time=2026-12-29T14:37:58.036+02:00 level=TRACE source=llama_server.go:71 msg="running llama-server for discovery" cmd=C:\Users\[REDACTED_USER]\AppData\Local\Programs\Ollama\lib\ollama\llama-server.exe libDirs="[C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Programs\\Ollama\\lib\\ollama C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan]"
-0.00.001.907 I srv  llama_server: initializing ...
-0.00.016.428 I load_backend: loaded CPU backend from C:\Users\[REDACTED_USER]\AppData\Local\Programs\Ollama\lib\ollama\ggml-cpu-alderlake.dll
-0.00.088.422 D ggml_vulkan: Found 1 Vulkan devices:
-0.00.090.311 D ggml_vulkan: 0 = AMD Radeon RX 9060 XT (AMD proprietary driver) | uma: 0 | rebar: 1 | fp16: 1 | bf16: 1 | fp8: 1 | fp4: 0 | warp size: 64 | shared memory: 65536 | int dot: 1 | matrix cores: KHR_coopmat_m1
-0.00.090.321 D ggml_vulkan: codegen: on (shaderc)
-0.00.090.329 I load_backend: loaded Vulkan backend from C:\Users\[REDACTED_USER]\AppData\Local\Programs\Ollama\lib\ollama\vulkan\ggml-vulkan.dll
-0.00.096.091 I cmn  common_param: common_params_print_info: build 1 (868803eb5) with Clang 18.1.8 for Windows AMD64
-0.00.096.097 I cmn  common_param: common_params_print_info: verbosity = 2147483647 (adjust with the `-lv N` CLI arg)
-0.00.120.071 I cmn  common_param: system_info: n_threads = 6 (n_threads_batch = 6) / 12 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | Vulkan : NATIVE_FP8 = 1 | 
-time=2026-12-29T14:37:58.183+02:00 level=DEBUG source=llama_server.go:121 msg="llama-server discovery: stopped subprocess after collecting GPU info" exit=1 libDirs="[C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Programs\\Ollama\\lib\\ollama C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan]"
+time=2026-12-29T16:16:55.853+02:00 level=INFO source=routes.go:2533 msg="server config" env="map[CUDA_VISIBLE_DEVICES: GGML_VK_VISIBLE_DEVICES:0 GPU_DEVICE_ORDINAL: HIP_VISIBLE_DEVICES: HSA_OVERRIDE_GFX_VERSION: HTTPS_PROXY: HTTP_PROXY: LLAMA_ARG_FIT: LLAMA_ARG_FIT_TARGET: NO_PROXY: OLLAMA_CONTEXT_LENGTH:0 OLLAMA_CREATE_REMOTE:false OLLAMA_DEBUG:DEBUG-4 OLLAMA_DEBUG_LOG_REQUESTS:false OLLAMA_EDITOR: OLLAMA_FLASH_ATTENTION:false OLLAMA_GO_TEMPLATE:true OLLAMA_GPU_OVERHEAD:0 OLLAMA_HOST:http://127.0.0.1:59345 OLLAMA_IGPU_ENABLE:1 OLLAMA_KEEP_ALIVE:5m0s OLLAMA_KV_CACHE_DIR: OLLAMA_KV_CACHE_DISK_SIZE: OLLAMA_KV_CACHE_DISK_TTL: OLLAMA_KV_CACHE_POLICY: OLLAMA_KV_CACHE_TYPE: OLLAMA_LLM_LIBRARY:vulkan OLLAMA_LOAD_TIMEOUT:5m0s OLLAMA_MAX_LOADED_MODELS:0 OLLAMA_MAX_QUEUE:512 OLLAMA_MAX_TRANSFER_STREAMS:4 OLLAMA_MODELS:C:\\Users\\BMG\\.ollama\\models OLLAMA_NOHISTORY:true OLLAMA_NOPRUNE:true OLLAMA_NO_CLOUD:false OLLAMA_NUM_PARALLEL:0 OLLAMA_ORIGINS:[http://localhost https://localhost http://localhost:* https://localhost:* http://127.0.0.1 https://127.0.0.1 http://127.0.0.1:* https://127.0.0.1:* http://0.0.0.0 https://0.0.0.0 http://0.0.0.0:* https://0.0.0.0:* app://* file://* tauri://* vscode-webview://* vscode-file://*] OLLAMA_REMOTES:[ollama.com] OLLAMA_SCHED_SPREAD:false OLLAMA_VULKAN:true ROCR_VISIBLE_DEVICES:]"
+time=2026-12-29T16:16:55.853+02:00 level=INFO source=routes.go:2535 msg="Ollama cloud disabled: false"
+time=2026-12-29T16:16:55.854+02:00 level=DEBUG source=model_recommendations.go:57 msg="starting model recommendations cache" default_recommendations=6 refresh_interval=4h0m0s fetch_timeout=3s
+time=2026-12-29T16:16:55.854+02:00 level=DEBUG source=model_show_cache.go:130 msg="starting model show cache"
+time=2026-12-29T16:16:55.854+02:00 level=INFO source=routes.go:2593 msg="Listening on 127.0.0.1:59345 (version 0.40.26)"
+time=2026-12-29T16:16:55.854+02:00 level=DEBUG source=sched.go:267 msg="starting llm scheduler"
+time=2026-12-29T16:16:55.854+02:00 level=DEBUG source=model_recommendations.go:265 msg="loaded model recommendations snapshot" path=C:\Users\BMG\.ollama\cache\model-recommendations.json count=6
+time=2026-12-29T16:16:55.854+02:00 level=DEBUG source=model_recommendations.go:192 msg="refreshing model recommendations from remote" url=https://ollama.com/api/experimental/model-recommendations
+time=2026-12-29T16:16:55.855+02:00 level=INFO source=runner.go:60 msg="discovering available GPUs..."
+time=2026-12-29T16:16:55.859+02:00 level=WARN source=runner.go:722 msg="user overrode visible devices" GGML_VK_VISIBLE_DEVICES=0
+time=2026-12-29T16:16:55.859+02:00 level=WARN source=runner.go:726 msg="if GPUs are not correctly discovered, unset and try again"
+time=2026-12-29T16:16:55.859+02:00 level=DEBUG source=runner.go:101 msg="skipping available library at user's request" requested=vulkan libDir=C:\Users\BMG\AppData\Local\Programs\Ollama\lib\ollama\cuda_v12
+time=2026-12-29T16:16:55.859+02:00 level=DEBUG source=runner.go:101 msg="skipping available library at user's request" requested=vulkan libDir=C:\Users\BMG\AppData\Local\Programs\Ollama\lib\ollama\cuda_v13
+time=2026-12-29T16:16:55.859+02:00 level=DEBUG source=runner.go:101 msg="skipping available library at user's request" requested=vulkan libDir=C:\Users\BMG\AppData\Local\Programs\Ollama\lib\ollama\rocm_v7_1
+time=2026-12-29T16:16:55.860+02:00 level=DEBUG source=vulkan_windows.go:37 msg="selected windows Vulkan loader" path=C:\WINDOWS\system32\vulkan-1.dll
+time=2026-12-29T16:16:55.860+02:00 level=TRACE source=llama_server.go:71 msg="running llama-server for discovery" cmd=C:\Users\BMG\AppData\Local\Programs\Ollama\lib\ollama\llama-server.exe libDirs="[C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan]"
+0.00.001.951 I srv  llama_server: initializing ...
+0.00.016.306 I load_backend: loaded CPU backend from C:\Users\BMG\AppData\Local\Programs\Ollama\lib\ollama\ggml-cpu-alderlake.dll
+0.00.091.593 D ggml_vulkan: Found 1 Vulkan devices:
+0.00.093.490 D ggml_vulkan: 0 = AMD Radeon RX 9060 XT (AMD proprietary driver) | uma: 0 | rebar: 1 | fp16: 1 | bf16: 1 | fp8: 1 | fp4: 0 | warp size: 64 | shared memory: 65536 | int dot: 1 | matrix cores: KHR_coopmat_m1
+0.00.093.498 D ggml_vulkan: codegen: on (shaderc)
+0.00.093.506 I load_backend: loaded Vulkan backend from C:\Users\BMG\AppData\Local\Programs\Ollama\lib\ollama\vulkan\ggml-vulkan.dll
+0.00.098.332 I cmn  common_param: common_params_print_info: build 1 (868803eb5) with Clang 18.1.8 for Windows AMD64
+0.00.098.336 I cmn  common_param: common_params_print_info: verbosity = 2147483647 (adjust with the `-lv N` CLI arg)
+0.00.124.825 I cmn  common_param: system_info: n_threads = 6 (n_threads_batch = 6) / 12 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | Vulkan : NATIVE_FP8 = 1 | 
+time=2026-12-29T16:16:56.007+02:00 level=DEBUG source=llama_server.go:121 msg="llama-server discovery: stopped subprocess after collecting GPU info" exit=1 libDirs="[C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan]"
 Available devices:
   Vulkan0: AMD Radeon RX 9060 XT (16304 MiB, 15419 MiB free)
-time=2026-12-29T14:37:58.316+02:00 level=DEBUG source=vulkan_windows.go:37 msg="selected windows Vulkan loader" path=C:\WINDOWS\system32\vulkan-1.dll
-time=2026-12-29T14:37:58.494+02:00 level=DEBUG source=model_recommendations.go:228 msg="model recommendations refreshed" count=6
-time=2026-12-29T14:37:58.496+02:00 level=DEBUG source=model_recommendations.go:305 msg="persisted model recommendations snapshot" path=C:\Users\[REDACTED_USER]\.ollama\cache\model-recommendations.json count=6
-time=2026-12-29T14:37:58.496+02:00 level=INFO source=model_recommendations.go:177 msg="model recommendations cache sleep scheduled" wait=3h37m21.677229677s consecutive_failures=0
+time=2026-12-29T16:16:56.131+02:00 level=DEBUG source=vulkan_windows.go:37 msg="selected windows Vulkan loader" path=C:\WINDOWS\system32\vulkan-1.dll
 ggml_vulkan: Found 1 Vulkan devices:
 ggml_vulkan: 0 = AMD Radeon RX 9060 XT (AMD proprietary driver) | uma: 0 | rebar: 1 | fp16: 1 | bf16: 1 | fp8: 1 | fp4: 0 | warp size: 64 | shared memory: 65536 | int dot: 1 | matrix cores: KHR_coopmat_m1
 ggml_vulkan: codegen: on (shaderc)
-load_backend: loaded Vulkan backend from C:\Users\[REDACTED_USER]\AppData\Local\Programs\Ollama\lib\ollama\vulkan\ggml-vulkan.dll
-time=2026-12-29T14:37:58.594+02:00 level=DEBUG source=vulkan.go:138 msg="windows vulkan device refinement applied" devices=1
-time=2026-12-29T14:37:58.594+02:00 level=DEBUG source=llama_server.go:52 msg="llama-server device discovery took" duration=558.5373ms libDirs="[C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Programs\\Ollama\\lib\\ollama C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan]"
-time=2026-12-29T14:37:58.594+02:00 level=DEBUG source=runner.go:494 msg="bootstrap discovery took" duration=559.0513ms OLLAMA_LIBRARY_PATH="[C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Programs\\Ollama\\lib\\ollama C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan]" extra_envs=map[]
-time=2026-12-29T14:37:58.594+02:00 level=DEBUG source=runner.go:101 msg="skipping available library at user's request" requested=vulkan libDir=C:\Users\[REDACTED_USER]\AppData\Local\Programs\Ollama\lib\ollama\cuda_v12
-time=2026-12-29T14:37:58.594+02:00 level=DEBUG source=runner.go:131 msg="evaluating which, if any, devices to filter out" initial_count=1
-time=2026-12-29T14:37:58.594+02:00 level=TRACE source=runner.go:181 msg="supported GPU library combinations before filtering" supported=map[Vulkan:map[C:\Users\[REDACTED_USER]\AppData\Local\Programs\Ollama\lib\ollama\vulkan:map[0:0]]]
-time=2026-12-29T14:37:58.594+02:00 level=DEBUG source=runner.go:200 msg="adjusting filtering IDs" FilterID=0 new_ID=0
-time=2026-12-29T14:37:58.594+02:00 level=DEBUG source=runner.go:42 msg="GPU bootstrap discovery took" duration=563.2232ms
-time=2026-12-29T14:37:58.594+02:00 level=INFO source=types.go:32 msg="inference compute" id=0 filter_id=0 library=Vulkan compute=0.0 name=Vulkan0 description="AMD Radeon RX 9060 XT" libdirs=ollama,vulkan driver=0.0 pci_id="" type=discrete total="15.9 GiB" available="15.1 GiB"
-time=2026-12-29T14:37:58.594+02:00 level=INFO source=routes.go:2649 msg="vram-based default context" total_vram="15.9 GiB" default_num_ctx=4096
-[GIN] 2026/12/29 - 14:37:58 | 200 |       0s |       127.0.0.1 | GET      "/api/version"
-[GIN] 2026/12/29 - 14:37:58 | 200 |       0s |       127.0.0.1 | GET      "/api/version"
-time=2026-12-29T14:37:58.615+02:00 level=TRACE source=sched.go:302 msg="processing incoming request" model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
-time=2026-12-29T14:37:58.615+02:00 level=TRACE source=sched.go:336 msg="refreshing GPU list" model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
-time=2026-12-29T14:37:58.615+02:00 level=DEBUG source=runner.go:272 msg="refreshing free memory"
-time=2026-12-29T14:37:58.615+02:00 level=DEBUG source=runner.go:336 msg="unable to refresh all GPUs with existing runners, performing bootstrap discovery"
-time=2026-12-29T14:37:58.616+02:00 level=DEBUG source=vulkan_windows.go:37 msg="selected windows Vulkan loader" path=C:\WINDOWS\system32\vulkan-1.dll
-time=2026-12-29T14:37:58.616+02:00 level=TRACE source=llama_server.go:71 msg="running llama-server for discovery" cmd=C:\Users\[REDACTED_USER]\AppData\Local\Programs\Ollama\lib\ollama\llama-server.exe libDirs="[C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Programs\\Ollama\\lib\\ollama C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan]"
-0.00.001.822 I srv  llama_server: initializing ...
-0.00.016.535 I load_backend: loaded CPU backend from C:\Users\[REDACTED_USER]\AppData\Local\Programs\Ollama\lib\ollama\ggml-cpu-alderlake.dll
-0.00.146.214 D ggml_vulkan: Found 1 Vulkan devices:
-0.00.149.078 D ggml_vulkan: 0 = AMD Radeon RX 9060 XT (AMD proprietary driver) | uma: 0 | rebar: 1 | fp16: 1 | bf16: 1 | fp8: 1 | fp4: 0 | warp size: 64 | shared memory: 65536 | int dot: 1 | matrix cores: KHR_coopmat_m1
-0.00.149.132 D ggml_vulkan: codegen: on (shaderc)
-0.00.149.141 I load_backend: loaded Vulkan backend from C:\Users\[REDACTED_USER]\AppData\Local\Programs\Ollama\lib\ollama\vulkan\ggml-vulkan.dll
-0.00.156.419 I cmn  common_param: common_params_print_info: build 1 (868803eb5) with Clang 18.1.8 for Windows AMD64
-0.00.156.426 I cmn  common_param: common_params_print_info: verbosity = 2147483647 (adjust with the `-lv N` CLI arg)
-0.00.182.258 I cmn  common_param: system_info: n_threads = 6 (n_threads_batch = 6) / 12 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | Vulkan : NATIVE_FP8 = 1 | 
-time=2026-12-29T14:37:58.883+02:00 level=DEBUG source=llama_server.go:121 msg="llama-server discovery: stopped subprocess after collecting GPU info" exit=1 libDirs="[C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Programs\\Ollama\\lib\\ollama C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan]"
+load_backend: loaded Vulkan backend from C:\Users\BMG\AppData\Local\Programs\Ollama\lib\ollama\vulkan\ggml-vulkan.dll
+time=2026-12-29T16:16:56.305+02:00 level=DEBUG source=model_recommendations.go:228 msg="model recommendations refreshed" count=6
+time=2026-12-29T16:16:56.308+02:00 level=DEBUG source=model_recommendations.go:305 msg="persisted model recommendations snapshot" path=C:\Users\BMG\.ollama\cache\model-recommendations.json count=6
+time=2026-12-29T16:16:56.308+02:00 level=INFO source=model_recommendations.go:177 msg="model recommendations cache sleep scheduled" wait=4h40m27.685936652s consecutive_failures=0
+time=2026-12-29T16:16:56.385+02:00 level=DEBUG source=vulkan.go:138 msg="windows vulkan device refinement applied" devices=1
+time=2026-12-29T16:16:56.385+02:00 level=DEBUG source=llama_server.go:52 msg="llama-server device discovery took" duration=525.6733ms libDirs="[C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan]"
+time=2026-12-29T16:16:56.385+02:00 level=DEBUG source=runner.go:494 msg="bootstrap discovery took" duration=526.185ms OLLAMA_LIBRARY_PATH="[C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan]" extra_envs=map[]
+time=2026-12-29T16:16:56.385+02:00 level=DEBUG source=runner.go:131 msg="evaluating which, if any, devices to filter out" initial_count=1
+time=2026-12-29T16:16:56.385+02:00 level=TRACE source=runner.go:181 msg="supported GPU library combinations before filtering" supported=map[Vulkan:map[C:\Users\BMG\AppData\Local\Programs\Ollama\lib\ollama\vulkan:map[0:0]]]
+time=2026-12-29T16:16:56.385+02:00 level=DEBUG source=runner.go:200 msg="adjusting filtering IDs" FilterID=0 new_ID=0
+time=2026-12-29T16:16:56.385+02:00 level=DEBUG source=runner.go:42 msg="GPU bootstrap discovery took" duration=531.212ms
+time=2026-12-29T16:16:56.385+02:00 level=INFO source=types.go:32 msg="inference compute" id=0 filter_id=0 library=Vulkan compute=0.0 name=Vulkan0 description="AMD Radeon RX 9060 XT" libdirs=ollama,vulkan driver=0.0 pci_id="" type=discrete total="15.9 GiB" available="15.1 GiB"
+time=2026-12-29T16:16:56.385+02:00 level=INFO source=routes.go:2649 msg="vram-based default context" total_vram="15.9 GiB" default_num_ctx=4096
+[GIN] 2026/12/29 - 16:16:56 | 200 |       0s |       127.0.0.1 | GET      "/api/version"
+[GIN] 2026/12/29 - 16:16:56 | 200 |       0s |       127.0.0.1 | GET      "/api/version"
+time=2026-12-29T16:16:56.392+02:00 level=TRACE source=sched.go:302 msg="processing incoming request" model=C:\Users\BMG\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
+time=2026-12-29T16:16:56.392+02:00 level=TRACE source=sched.go:336 msg="refreshing GPU list" model=C:\Users\BMG\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
+time=2026-12-29T16:16:56.392+02:00 level=DEBUG source=runner.go:272 msg="refreshing free memory"
+time=2026-12-29T16:16:56.392+02:00 level=DEBUG source=runner.go:336 msg="unable to refresh all GPUs with existing runners, performing bootstrap discovery"
+time=2026-12-29T16:16:56.393+02:00 level=DEBUG source=vulkan_windows.go:37 msg="selected windows Vulkan loader" path=C:\WINDOWS\system32\vulkan-1.dll
+time=2026-12-29T16:16:56.393+02:00 level=TRACE source=llama_server.go:71 msg="running llama-server for discovery" cmd=C:\Users\BMG\AppData\Local\Programs\Ollama\lib\ollama\llama-server.exe libDirs="[C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan]"
+0.00.002.645 I srv  llama_server: initializing ...
+0.00.018.418 I load_backend: loaded CPU backend from C:\Users\BMG\AppData\Local\Programs\Ollama\lib\ollama\ggml-cpu-alderlake.dll
+0.00.101.857 D ggml_vulkan: Found 1 Vulkan devices:
+0.00.104.762 D ggml_vulkan: 0 = AMD Radeon RX 9060 XT (AMD proprietary driver) | uma: 0 | rebar: 1 | fp16: 1 | bf16: 1 | fp8: 1 | fp4: 0 | warp size: 64 | shared memory: 65536 | int dot: 1 | matrix cores: KHR_coopmat_m1
+0.00.104.774 D ggml_vulkan: codegen: on (shaderc)
+0.00.104.783 I load_backend: loaded Vulkan backend from C:\Users\BMG\AppData\Local\Programs\Ollama\lib\ollama\vulkan\ggml-vulkan.dll
+0.00.110.432 I cmn  common_param: common_params_print_info: build 1 (868803eb5) with Clang 18.1.8 for Windows AMD64
+0.00.110.438 I cmn  common_param: common_params_print_info: verbosity = 2147483647 (adjust with the `-lv N` CLI arg)
+0.00.136.158 I cmn  common_param: system_info: n_threads = 6 (n_threads_batch = 6) / 12 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | Vulkan : NATIVE_FP8 = 1 | 
+time=2026-12-29T16:16:56.614+02:00 level=DEBUG source=llama_server.go:121 msg="llama-server discovery: stopped subprocess after collecting GPU info" exit=1 libDirs="[C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan]"
 Available devices:
   Vulkan0: AMD Radeon RX 9060 XT (16304 MiB, 15419 MiB free)
-time=2026-12-29T14:37:59.002+02:00 level=DEBUG source=vulkan_windows.go:37 msg="selected windows Vulkan loader" path=C:\WINDOWS\system32\vulkan-1.dll
+time=2026-12-29T16:16:56.749+02:00 level=DEBUG source=vulkan_windows.go:37 msg="selected windows Vulkan loader" path=C:\WINDOWS\system32\vulkan-1.dll
 ggml_vulkan: Found 1 Vulkan devices:
 ggml_vulkan: 0 = AMD Radeon RX 9060 XT (AMD proprietary driver) | uma: 0 | rebar: 1 | fp16: 1 | bf16: 1 | fp8: 1 | fp4: 0 | warp size: 64 | shared memory: 65536 | int dot: 1 | matrix cores: KHR_coopmat_m1
 ggml_vulkan: codegen: on (shaderc)
-load_backend: loaded Vulkan backend from C:\Users\[REDACTED_USER]\AppData\Local\Programs\Ollama\lib\ollama\vulkan\ggml-vulkan.dll
-time=2026-12-29T14:37:59.233+02:00 level=DEBUG source=vulkan.go:138 msg="windows vulkan device refinement applied" devices=1
-time=2026-12-29T14:37:59.233+02:00 level=DEBUG source=llama_server.go:52 msg="llama-server device discovery took" duration=617.6482ms libDirs="[C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Programs\\Ollama\\lib\\ollama C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan]"
-time=2026-12-29T14:37:59.233+02:00 level=DEBUG source=runner.go:494 msg="bootstrap discovery took" duration=618.1947ms OLLAMA_LIBRARY_PATH="[C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Programs\\Ollama\\lib\\ollama C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan]" extra_envs=map[GGML_VK_VISIBLE_DEVICES:0]
-time=2026-12-29T14:37:59.233+02:00 level=DEBUG source=runner.go:42 msg="overall device VRAM discovery took" duration=618.1947ms
-time=2026-12-29T14:37:59.233+02:00 level=TRACE source=sched.go:339 msg="refreshing system information" model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
-time=2026-12-29T14:37:59.233+02:00 level=TRACE source=gpu.go:22 msg="performing system memory discovery"
-time=2026-12-29T14:37:59.235+02:00 level=TRACE source=gpu.go:25 msg="system memory discovery completed" duration=1.5114ms
-time=2026-12-29T14:37:59.235+02:00 level=DEBUG source=sched.go:351 msg="updating default concurrency" OLLAMA_MAX_LOADED_MODELS=3 gpu_count=1
-time=2026-12-29T14:37:59.235+02:00 level=TRACE source=sched.go:355 msg="updating free space" gpu_count=1 model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
-time=2026-12-29T14:37:59.235+02:00 level=DEBUG source=sched.go:360 msg="loading first model" model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
-time=2026-12-29T14:37:59.260+02:00 level=INFO source=server.go:108 msg="using llama-server for model" model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
-time=2026-12-29T14:37:59.261+02:00 level=DEBUG source=vulkan_windows.go:37 msg="selected windows Vulkan loader" path=C:\WINDOWS\system32\vulkan-1.dll
-time=2026-12-29T14:37:59.261+02:00 level=INFO source=llama_server.go:580 msg="starting llama-server" cmd="C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\llama-server.exe --model C:\\Users\\[REDACTED_USER]\\.ollama\\models\\blobs\\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6 --port 63725 --host 127.0.0.1 --no-webui --offline -c 4096 -np 1 --log-verbosity 4 --no-log-prefix --no-log-timestamps --no-jinja --chat-template chatml --flash-attn auto -b 512 -ub 512 --context-shift --keep 4"
-time=2026-12-29T14:37:59.261+02:00 level=DEBUG source=llama_server.go:581 msg=subprocess PATH="C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Programs\\Ollama\\lib\\ollama;C:\\WINDOWS\\system32;C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan;C:\\WINDOWS;C:\\WINDOWS\\System32\\Wbem;C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\;C:\\WINDOWS\\System32\\OpenSSH\\;C:\\Program Files\\dotnet\\;c:\\program files (x86)\\steam\\steamapps\\common\\iracing\\d3dgear;C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Programs\\Python\\Python312\\Scripts\\;C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Programs\\Python\\Python312\\;C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Python\\bin;C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Programs\\Ollama" GGML_VK_VISIBLE_DEVICES=0 GGML_BACKEND_PATH=C:\Users\[REDACTED_USER]\AppData\Local\Programs\Ollama\lib\ollama\vulkan\ggml-vulkan.dll
-time=2026-12-29T14:37:59.265+02:00 level=INFO source=sched.go:676 msg="system memory" total="23.8 GiB" free="9.5 GiB" free_swap="6.0 GiB"
-time=2026-12-29T14:37:59.265+02:00 level=INFO source=sched.go:683 msg="gpu memory" id=0 library=Vulkan available="14.6 GiB" free="15.1 GiB" minimum="457.0 MiB" overhead="0 B"
-time=2026-12-29T14:37:59.266+02:00 level=INFO source=llama_server.go:1237 msg="loading model via llama-server" model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
-time=2026-12-29T14:37:59.266+02:00 level=INFO source=llama_server.go:1490 msg="waiting for llama-server to start responding"
-time=2026-12-29T14:37:59.266+02:00 level=INFO source=llama_server.go:1545 msg="waiting for llama-server to become available" status="llm server error"
+load_backend: loaded Vulkan backend from C:\Users\BMG\AppData\Local\Programs\Ollama\lib\ollama\vulkan\ggml-vulkan.dll
+time=2026-12-29T16:16:56.993+02:00 level=DEBUG source=vulkan.go:138 msg="windows vulkan device refinement applied" devices=1
+time=2026-12-29T16:16:56.993+02:00 level=DEBUG source=llama_server.go:52 msg="llama-server device discovery took" duration=600.8652ms libDirs="[C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan]"
+time=2026-12-29T16:16:56.993+02:00 level=DEBUG source=runner.go:494 msg="bootstrap discovery took" duration=601.4012ms OLLAMA_LIBRARY_PATH="[C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan]" extra_envs=map[GGML_VK_VISIBLE_DEVICES:0]
+time=2026-12-29T16:16:56.993+02:00 level=DEBUG source=runner.go:42 msg="overall device VRAM discovery took" duration=601.4012ms
+time=2026-12-29T16:16:56.993+02:00 level=TRACE source=sched.go:339 msg="refreshing system information" model=C:\Users\BMG\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
+time=2026-12-29T16:16:56.993+02:00 level=TRACE source=gpu.go:22 msg="performing system memory discovery"
+time=2026-12-29T16:16:56.993+02:00 level=TRACE source=gpu.go:25 msg="system memory discovery completed" duration=0s
+time=2026-12-29T16:16:56.993+02:00 level=DEBUG source=sched.go:351 msg="updating default concurrency" OLLAMA_MAX_LOADED_MODELS=3 gpu_count=1
+time=2026-12-29T16:16:56.993+02:00 level=TRACE source=sched.go:355 msg="updating free space" gpu_count=1 model=C:\Users\BMG\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
+time=2026-12-29T16:16:56.993+02:00 level=DEBUG source=sched.go:360 msg="loading first model" model=C:\Users\BMG\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
+time=2026-12-29T16:16:57.020+02:00 level=INFO source=server.go:108 msg="using llama-server for model" model=C:\Users\BMG\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
+time=2026-12-29T16:16:57.022+02:00 level=DEBUG source=vulkan_windows.go:37 msg="selected windows Vulkan loader" path=C:\WINDOWS\system32\vulkan-1.dll
+time=2026-12-29T16:16:57.022+02:00 level=INFO source=llama_server.go:580 msg="starting llama-server" cmd="C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\llama-server.exe --model C:\\Users\\BMG\\.ollama\\models\\blobs\\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6 --port 59351 --host 127.0.0.1 --no-webui --offline -c 4096 -np 1 --log-verbosity 4 --no-log-prefix --no-log-timestamps --no-jinja --chat-template chatml --flash-attn auto -b 512 -ub 512 --context-shift --keep 4"
+time=2026-12-29T16:16:57.022+02:00 level=DEBUG source=llama_server.go:581 msg=subprocess PATH="C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama;C:\\WINDOWS\\system32;C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan;C:\\WINDOWS;C:\\WINDOWS\\System32\\Wbem;C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\;C:\\WINDOWS\\System32\\OpenSSH\\;C:\\Program Files\\dotnet\\;c:\\program files (x86)\\steam\\steamapps\\common\\iracing\\d3dgear;C:\\Program Files\\GitHub CLI\\;C:\\Users\\BMG\\AppData\\Local\\Programs\\Python\\Python312\\Scripts\\;C:\\Users\\BMG\\AppData\\Local\\Programs\\Python\\Python312\\;C:\\Users\\BMG\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Users\\BMG\\AppData\\Local\\Python\\bin;C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama" GGML_VK_VISIBLE_DEVICES=0 GGML_BACKEND_PATH=C:\Users\BMG\AppData\Local\Programs\Ollama\lib\ollama\vulkan\ggml-vulkan.dll
+time=2026-12-29T16:16:57.027+02:00 level=INFO source=sched.go:676 msg="system memory" total="23.8 GiB" free="10.2 GiB" free_swap="6.0 GiB"
+time=2026-12-29T16:16:57.027+02:00 level=INFO source=sched.go:683 msg="gpu memory" id=0 library=Vulkan available="14.6 GiB" free="15.1 GiB" minimum="457.0 MiB" overhead="0 B"
+time=2026-12-29T16:16:57.027+02:00 level=INFO source=llama_server.go:1237 msg="loading model via llama-server" model=C:\Users\BMG\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
+time=2026-12-29T16:16:57.027+02:00 level=INFO source=llama_server.go:1490 msg="waiting for llama-server to start responding"
+time=2026-12-29T16:16:57.027+02:00 level=INFO source=llama_server.go:1545 msg="waiting for llama-server to become available" status="llm server error"
 srv  llama_server: initializing ...
-load_backend: loaded CPU backend from C:\Users\[REDACTED_USER]\AppData\Local\Programs\Ollama\lib\ollama\ggml-cpu-alderlake.dll
-load_backend: loaded Vulkan backend from C:\Users\[REDACTED_USER]\AppData\Local\Programs\Ollama\lib\ollama\vulkan\ggml-vulkan.dll
+load_backend: loaded CPU backend from C:\Users\BMG\AppData\Local\Programs\Ollama\lib\ollama\ggml-cpu-alderlake.dll
+load_backend: loaded Vulkan backend from C:\Users\BMG\AppData\Local\Programs\Ollama\lib\ollama\vulkan\ggml-vulkan.dll
 cmn  common_param: common_params_print_info: build 1 (868803eb5) with Clang 18.1.8 for Windows AMD64
 cmn  common_param: common_params_print_info: verbosity = 4 (adjust with the `-lv N` CLI arg)
 cmn  common_param: device_info:
-cmn  common_param:   - CPU     : 12th Gen Intel(R) Core(TM) i5-12400 (24336 MiB, 9713 MiB free)
+cmn  common_param:   - CPU     : 12th Gen Intel(R) Core(TM) i5-12400 (24336 MiB, 10361 MiB free)
 cmn  common_param:   - Vulkan0 : AMD Radeon RX 9060 XT (16304 MiB, 15419 MiB free)
 cmn  common_param: system_info: n_threads = 6 (n_threads_batch = 6) / 12 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | Vulkan : NATIVE_FP8 = 1 | 
 srv  init_listene: The UI is disabled
 srv  init_listene: Use --ui/--no-ui (or deprecated --webui/--no-webui) to enable/disable
 srv          init: using 11 threads for HTTP server
 srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
-srv    load_model: loading model 'C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6'
-srv    load_model: local path 'C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6'
+srv    load_model: loading model 'C:\Users\BMG\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6'
+srv    load_model: local path 'C:\Users\BMG\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6'
 cmn  common_fit_a: fitting params to device memory ...
 cmn  common_fit_a: (for bugs during this step try to reproduce them with -fit off, or provide --verbose logs if the bug only occurs with -fit on)
 common_params_fit_impl: getting device memory data for initial parameters:
-time=2026-12-29T14:37:59.516+02:00 level=INFO source=llama_server.go:1545 msg="waiting for llama-server to become available" status="llm server loading model"
+time=2026-12-29T16:16:57.278+02:00 level=INFO source=llama_server.go:1545 msg="waiting for llama-server to become available" status="llm server loading model"
 common_memory_breakdown_print: | memory breakdown [MiB]   | total    free    self   model   context   compute    unaccounted |
 common_memory_breakdown_print: |   - Vulkan0 (RX 9060 XT) | 16304 = 15414 + (2063 =  1834 +     144 +      84) +       -1174 |
 common_memory_breakdown_print: |   - Host                 |                   263 =   243 +       0 +      20                |
 common_params_fit_impl: projected to use 2063 MiB of device memory vs. 15414 MiB of free device memory
 common_params_fit_impl: will leave 13351 >= 1024 MiB of free device memory, no changes needed
 common_fit_params: successfully fit params to free device memory
-common_fit_params: fitting params to free memory took 0.18 seconds
-llama_model_loader: loaded meta data with 35 key-value pairs and 434 tensors from C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6 (version GGUF V3 (latest))
+common_fit_params: fitting params to free memory took 0.20 seconds
+llama_model_loader: loaded meta data with 35 key-value pairs and 434 tensors from C:\Users\BMG\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6 (version GGUF V3 (latest))
 llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
 llama_model_loader: - kv   0:                       general.architecture str              = qwen2
 llama_model_loader: - kv   1:                               general.type str              = model
@@ -275,7 +275,7 @@ resolve_fused_ops: fused DeepSeek V4 HC post enabled
 sched_reserve:    Vulkan0 compute buffer size =    80.51 MiB
 sched_reserve: Vulkan_Host compute buffer size =    24.02 MiB
 sched_reserve: graph: nodes = 1233, splits = 2, input objects = 4, input tensors = 9
-sched_reserve: reserve took 28.20 ms, sched copies = 1
+sched_reserve: reserve took 45.95 ms, sched copies = 1
 cmn          init: llama threadpool init, n_threads = 6
 cmn  common_init_: warming up the model with an empty run - please wait ... (--no-warmup to disable)
 srv    load_model: initializing, n_slots = 1, n_ctx_slot = 4096, kv_unified = 'false'
@@ -300,15 +300,15 @@ How are you?<|im_end|>
 srv          init: init: chat template, thinking = 0
 srv          init: preserve_reasoning kwarg: not supported by template
 srv  server_run_i: model loaded
-srv  server_on_li: listening on http://localhost:63725
+srv  server_on_li: listening on http://localhost:59351
 srv  update_slots: all slots are idle
-time=2026-12-29T14:38:03.282+02:00 level=INFO source=llama_server.go:1557 msg="llama-server started in 4.02 seconds"
-time=2026-12-29T14:38:03.282+02:00 level=INFO source=images.go:431 msg="template selection" model=registry.ollama.ai/library/qwen2.5:3b selected=go_template renderer="" parser="" go_template="[completion tools]" chat_template="[tools completion]" harmony=null renderer_parser=null
-time=2026-12-29T14:38:03.282+02:00 level=INFO source=sched.go:803 msg="loaded runners" count=1
-time=2026-12-29T14:38:03.282+02:00 level=INFO source=llama_server.go:1490 msg="waiting for llama-server to start responding"
-time=2026-12-29T14:38:03.283+02:00 level=INFO source=llama_server.go:1557 msg="llama-server started in 4.02 seconds"
-time=2026-12-29T14:38:03.283+02:00 level=DEBUG source=sched.go:815 msg="finished setting up" runner.size="2.0 GiB" runner.vram="2.0 GiB" runner.parallel=1 runner.model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
-time=2026-12-29T14:38:03.284+02:00 level=DEBUG source=llama_server.go:1808 msg="llama-server completion request" media=0 prompt_len=277
+time=2026-12-29T16:17:01.544+02:00 level=INFO source=llama_server.go:1557 msg="llama-server started in 4.52 seconds"
+time=2026-12-29T16:17:01.544+02:00 level=INFO source=images.go:431 msg="template selection" model=registry.ollama.ai/library/qwen2.5:3b selected=go_template renderer="" parser="" go_template="[completion tools]" chat_template="[tools completion]" harmony=null renderer_parser=null
+time=2026-12-29T16:17:01.544+02:00 level=INFO source=sched.go:803 msg="loaded runners" count=1
+time=2026-12-29T16:17:01.544+02:00 level=INFO source=llama_server.go:1490 msg="waiting for llama-server to start responding"
+time=2026-12-29T16:17:01.545+02:00 level=INFO source=llama_server.go:1557 msg="llama-server started in 4.52 seconds"
+time=2026-12-29T16:17:01.545+02:00 level=DEBUG source=sched.go:815 msg="finished setting up" runner.size="2.0 GiB" runner.vram="2.0 GiB" runner.parallel=1 runner.model=C:\Users\BMG\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
+time=2026-12-29T16:17:01.546+02:00 level=DEBUG source=llama_server.go:1808 msg="llama-server completion request" media=0 prompt_len=277
 srv  server_strea: conv_id= (empty=1)
 slot       select: id  0 | task -1 |  - skipping, slot is empty
 slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
@@ -326,30 +326,30 @@ slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
 slot   operator(): id  0 | task 0 | new prompt, n_ctx_slot = 4096, n_keep = 4, task.n_tokens = 50
 slot   operator(): id  0 | task 0 | cached n_tokens = 0, memory_seq_rm [0, end)
 slot init_sampler: id  0 | task 0 | init sampler, took 0.01 ms, tokens: text = 50, total = 50
-slot print_timing: id  0 | task 0 | prompt eval time =     101.21 ms /    50 tokens (    2.02 ms per token,   494.02 tokens per second)
-slot print_timing: id  0 | task 0 |        eval time =    1033.51 ms /    85 tokens (   12.30 ms per token,    81.28 tokens per second)
-slot print_timing: id  0 | task 0 |       total time =    1134.72 ms /   135 tokens
+slot print_timing: id  0 | task 0 | prompt eval time =     139.60 ms /    50 tokens (    2.79 ms per token,   358.17 tokens per second)
+slot print_timing: id  0 | task 0 |        eval time =    1310.72 ms /    85 tokens (   15.60 ms per token,    64.09 tokens per second)
+slot print_timing: id  0 | task 0 |       total time =    1450.32 ms /   135 tokens
 slot print_timing: id  0 | task 0 |    graphs reused =         84
 slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
 slot      release: id  0 | task 0 | stop processing: n_tokens = 134, truncated = 0
 srv  update_slots: all slots are idle
-[GIN] 2026/12/29 - 14:38:04 | 200 |     5.8s |       127.0.0.1 | POST     "/api/chat"
-time=2026-12-29T14:38:04.420+02:00 level=DEBUG source=sched.go:823 msg="context for request finished"
-time=2026-12-29T14:38:04.420+02:00 level=DEBUG source=sched.go:455 msg="runner with non-zero duration has gone idle, adding timer" runner.size="2.0 GiB" runner.vram="2.0 GiB" runner.parallel=1 runner.model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6 duration=5m0s
-time=2026-12-29T14:38:04.420+02:00 level=DEBUG source=sched.go:473 msg="after processing request finished event" runner.size="2.0 GiB" runner.vram="2.0 GiB" runner.parallel=1 runner.model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6 refCount=0
-time=2026-12-29T14:38:04.442+02:00 level=DEBUG source=sched.go:1459 msg="evaluating already loaded" model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
-time=2026-12-29T14:38:04.444+02:00 level=DEBUG source=llama_server.go:1808 msg="llama-server completion request" media=0 prompt_len=277
+[GIN] 2026/12/29 - 16:17:02 | 200 |    6.61s |       127.0.0.1 | POST     "/api/chat"
+time=2026-12-29T16:17:02.999+02:00 level=DEBUG source=sched.go:823 msg="context for request finished"
+time=2026-12-29T16:17:02.999+02:00 level=DEBUG source=sched.go:455 msg="runner with non-zero duration has gone idle, adding timer" runner.size="2.0 GiB" runner.vram="2.0 GiB" runner.parallel=1 runner.model=C:\Users\BMG\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6 duration=5m0s
+time=2026-12-29T16:17:02.999+02:00 level=DEBUG source=sched.go:473 msg="after processing request finished event" runner.size="2.0 GiB" runner.vram="2.0 GiB" runner.parallel=1 runner.model=C:\Users\BMG\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6 refCount=0
+time=2026-12-29T16:17:03.003+02:00 level=DEBUG source=sched.go:1459 msg="evaluating already loaded" model=C:\Users\BMG\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
+time=2026-12-29T16:17:03.005+02:00 level=DEBUG source=llama_server.go:1808 msg="llama-server completion request" media=0 prompt_len=277
 srv  server_strea: conv_id= (empty=1)
 slot       select: id  0 | task -1 |  - checking sim = 1.000 (50/50) > 0.100
 slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.373
 srv  update_promp: updating prompt cache
 srv   prompt_save:  - saving prompt with length 134, total state size = 4.713 MiB (draft: 0.000 MiB)
-slot  prompt_save: id  0 | task -1 | prompt cache save took 4.72 ms
+slot  prompt_save: id  0 | task -1 | prompt cache save took 5.01 ms
 srv   find_better:  - looking for better prompt, base f_keep = 0.373, f_sim = 1.000
 srv   find_better:    - prompt with length     134, lcp =      50, f_keep = 0.373, f_sim = 1.000
 srv        update:  - cache state: 1 prompts, 4.713 MiB (limits: 8192.000 MiB, 4096 tokens, 232898 est)
-srv        update:    - prompt 0000013C7D509440:     134 tokens, checkpoints:  0,     4.713 MiB
-srv  update_promp: prompt cache update took 4.75 ms
+srv        update:    - prompt 00000196D36C5E70:     134 tokens, checkpoints:  0,     4.713 MiB
+srv  update_promp: prompt cache update took 5.03 ms
 slot launch_slot_: id  0 | task -1 | sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> ?min-p -> ?xtc -> temp-ext -> greedy 
 slot launch_slot_: id  0 | task -1 | sampler params: 
 	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
@@ -362,32 +362,32 @@ slot   operator(): id  0 | task 86 | need to evaluate at least 1 token for each 
 slot   operator(): id  0 | task 86 | n_past was set to 49
 slot   operator(): id  0 | task 86 | cached n_tokens = 49, memory_seq_rm [49, end)
 slot init_sampler: id  0 | task 86 | init sampler, took 0.01 ms, tokens: text = 50, total = 50
-slot print_timing: id  0 | task 86 | prompt eval time =       8.42 ms /     1 tokens (    8.42 ms per token,   118.76 tokens per second)
-slot print_timing: id  0 | task 86 |        eval time =     636.08 ms /    85 tokens (    7.57 ms per token,   132.06 tokens per second)
-slot print_timing: id  0 | task 86 |       total time =     644.50 ms /    86 tokens
+slot print_timing: id  0 | task 86 | prompt eval time =       8.68 ms /     1 tokens (    8.68 ms per token,   115.22 tokens per second)
+slot print_timing: id  0 | task 86 |        eval time =     647.67 ms /    85 tokens (    7.71 ms per token,   129.69 tokens per second)
+slot print_timing: id  0 | task 86 |       total time =     656.35 ms /    86 tokens
 slot print_timing: id  0 | task 86 |    graphs reused =        169
 slot print_timing: id  0 | task 86 |   graph reallocs =          0    /     0        (same size) / (changed size)
 slot      release: id  0 | task 86 | stop processing: n_tokens = 134, truncated = 0
 srv  update_slots: all slots are idle
-[GIN] 2026/12/29 - 14:38:05 | 200 | 655.82ms |       127.0.0.1 | POST     "/api/chat"
-time=2026-12-29T14:38:05.095+02:00 level=DEBUG source=sched.go:557 msg="context for request finished" runner.name=registry.ollama.ai/library/qwen2.5:3b runner.inference="[{ID:0 Library:Vulkan}]" runner.pid=6796 runner.num_ctx=4096 runner.size="2.0 GiB" runner.vram="2.0 GiB" runner.parallel=1 runner.model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
-time=2026-12-29T14:38:05.095+02:00 level=DEBUG source=sched.go:455 msg="runner with non-zero duration has gone idle, adding timer" runner.size="2.0 GiB" runner.vram="2.0 GiB" runner.parallel=1 runner.model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6 duration=5m0s
-time=2026-12-29T14:38:05.095+02:00 level=DEBUG source=sched.go:473 msg="after processing request finished event" runner.size="2.0 GiB" runner.vram="2.0 GiB" runner.parallel=1 runner.model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6 refCount=0
-time=2026-12-29T14:38:05.116+02:00 level=DEBUG source=sched.go:1459 msg="evaluating already loaded" model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
-time=2026-12-29T14:38:05.117+02:00 level=DEBUG source=llama_server.go:1808 msg="llama-server completion request" media=0 prompt_len=277
+[GIN] 2026/12/29 - 16:17:03 | 200 | 668.49ms |       127.0.0.1 | POST     "/api/chat"
+time=2026-12-29T16:17:03.669+02:00 level=DEBUG source=sched.go:557 msg="context for request finished" runner.name=registry.ollama.ai/library/qwen2.5:3b runner.inference="[{ID:0 Library:Vulkan}]" runner.pid=2788 runner.num_ctx=4096 runner.size="2.0 GiB" runner.vram="2.0 GiB" runner.parallel=1 runner.model=C:\Users\BMG\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
+time=2026-12-29T16:17:03.669+02:00 level=DEBUG source=sched.go:455 msg="runner with non-zero duration has gone idle, adding timer" runner.size="2.0 GiB" runner.vram="2.0 GiB" runner.parallel=1 runner.model=C:\Users\BMG\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6 duration=5m0s
+time=2026-12-29T16:17:03.669+02:00 level=DEBUG source=sched.go:473 msg="after processing request finished event" runner.size="2.0 GiB" runner.vram="2.0 GiB" runner.parallel=1 runner.model=C:\Users\BMG\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6 refCount=0
+time=2026-12-29T16:17:03.698+02:00 level=DEBUG source=sched.go:1459 msg="evaluating already loaded" model=C:\Users\BMG\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
+time=2026-12-29T16:17:03.700+02:00 level=DEBUG source=llama_server.go:1808 msg="llama-server completion request" media=0 prompt_len=277
 srv  server_strea: conv_id= (empty=1)
 slot       select: id  0 | task -1 |  - checking sim = 1.000 (50/50) > 0.100
 slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.373
 srv  update_promp: updating prompt cache
 srv   prompt_save:  - saving prompt with length 134, total state size = 4.713 MiB (draft: 0.000 MiB)
-slot  prompt_save: id  0 | task -1 | prompt cache save took 3.37 ms
+slot  prompt_save: id  0 | task -1 | prompt cache save took 6.36 ms
 srv   find_better:  - looking for better prompt, base f_keep = 0.373, f_sim = 1.000
 srv   find_better:    - prompt with length     134, lcp =      50, f_keep = 0.373, f_sim = 1.000
 srv   find_better:    - prompt with length     134, lcp =      50, f_keep = 0.373, f_sim = 1.000
 srv        update:  - cache state: 2 prompts, 9.427 MiB (limits: 8192.000 MiB, 4096 tokens, 232898 est)
-srv        update:    - prompt 0000013C7D509440:     134 tokens, checkpoints:  0,     4.713 MiB
-srv        update:    - prompt 0000013C7D509BC0:     134 tokens, checkpoints:  0,     4.713 MiB
-srv  update_promp: prompt cache update took 3.40 ms
+srv        update:    - prompt 00000196D36C5E70:     134 tokens, checkpoints:  0,     4.713 MiB
+srv        update:    - prompt 00000196D36C6170:     134 tokens, checkpoints:  0,     4.713 MiB
+srv  update_promp: prompt cache update took 6.38 ms
 slot launch_slot_: id  0 | task -1 | sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> ?min-p -> ?xtc -> temp-ext -> greedy 
 slot launch_slot_: id  0 | task -1 | sampler params: 
 	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
@@ -400,19 +400,19 @@ slot   operator(): id  0 | task 172 | need to evaluate at least 1 token for each
 slot   operator(): id  0 | task 172 | n_past was set to 49
 slot   operator(): id  0 | task 172 | cached n_tokens = 49, memory_seq_rm [49, end)
 slot init_sampler: id  0 | task 172 | init sampler, took 0.01 ms, tokens: text = 50, total = 50
-slot print_timing: id  0 | task 172 | prompt eval time =       8.34 ms /     1 tokens (    8.34 ms per token,   119.98 tokens per second)
-slot print_timing: id  0 | task 172 |        eval time =     633.91 ms /    85 tokens (    7.55 ms per token,   132.51 tokens per second)
-slot print_timing: id  0 | task 172 |       total time =     642.24 ms /    86 tokens
+slot print_timing: id  0 | task 172 | prompt eval time =       9.02 ms /     1 tokens (    9.02 ms per token,   110.84 tokens per second)
+slot print_timing: id  0 | task 172 |        eval time =     650.65 ms /    85 tokens (    7.75 ms per token,   129.10 tokens per second)
+slot print_timing: id  0 | task 172 |       total time =     659.68 ms /    86 tokens
 slot print_timing: id  0 | task 172 |    graphs reused =        254
 slot print_timing: id  0 | task 172 |   graph reallocs =          0    /     0        (same size) / (changed size)
 slot      release: id  0 | task 172 | stop processing: n_tokens = 134, truncated = 0
 srv  update_slots: all slots are idle
-[GIN] 2026/12/29 - 14:38:05 | 200 | 650.33ms |       127.0.0.1 | POST     "/api/chat"
-time=2026-12-29T14:38:05.764+02:00 level=DEBUG source=sched.go:557 msg="context for request finished" runner.name=registry.ollama.ai/library/qwen2.5:3b runner.inference="[{ID:0 Library:Vulkan}]" runner.pid=6796 runner.num_ctx=4096 runner.size="2.0 GiB" runner.vram="2.0 GiB" runner.parallel=1 runner.model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
-time=2026-12-29T14:38:05.764+02:00 level=DEBUG source=sched.go:455 msg="runner with non-zero duration has gone idle, adding timer" runner.size="2.0 GiB" runner.vram="2.0 GiB" runner.parallel=1 runner.model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6 duration=5m0s
-time=2026-12-29T14:38:05.764+02:00 level=DEBUG source=sched.go:473 msg="after processing request finished event" runner.size="2.0 GiB" runner.vram="2.0 GiB" runner.parallel=1 runner.model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6 refCount=0
-time=2026-12-29T14:38:05.770+02:00 level=DEBUG source=sched.go:1459 msg="evaluating already loaded" model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
-time=2026-12-29T14:38:05.771+02:00 level=DEBUG source=llama_server.go:1808 msg="llama-server completion request" media=0 prompt_len=277
+[GIN] 2026/12/29 - 16:17:04 | 200 | 672.96ms |       127.0.0.1 | POST     "/api/chat"
+time=2026-12-29T16:17:04.368+02:00 level=DEBUG source=sched.go:557 msg="context for request finished" runner.name=registry.ollama.ai/library/qwen2.5:3b runner.inference="[{ID:0 Library:Vulkan}]" runner.pid=2788 runner.num_ctx=4096 runner.size="2.0 GiB" runner.vram="2.0 GiB" runner.parallel=1 runner.model=C:\Users\BMG\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
+time=2026-12-29T16:17:04.368+02:00 level=DEBUG source=sched.go:455 msg="runner with non-zero duration has gone idle, adding timer" runner.size="2.0 GiB" runner.vram="2.0 GiB" runner.parallel=1 runner.model=C:\Users\BMG\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6 duration=5m0s
+time=2026-12-29T16:17:04.368+02:00 level=DEBUG source=sched.go:473 msg="after processing request finished event" runner.size="2.0 GiB" runner.vram="2.0 GiB" runner.parallel=1 runner.model=C:\Users\BMG\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6 refCount=0
+time=2026-12-29T16:17:04.373+02:00 level=DEBUG source=sched.go:1459 msg="evaluating already loaded" model=C:\Users\BMG\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
+time=2026-12-29T16:17:04.374+02:00 level=DEBUG source=llama_server.go:1808 msg="llama-server completion request" media=0 prompt_len=277
 srv  server_strea: conv_id= (empty=1)
 slot       select: id  0 | task -1 |  - checking sim = 1.000 (50/50) > 0.100
 slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.373
@@ -423,8 +423,8 @@ srv   find_better:  - looking for better prompt, base f_keep = 0.373, f_sim = 1.
 srv   find_better:    - prompt with length     134, lcp =      50, f_keep = 0.373, f_sim = 1.000
 srv   find_better:    - prompt with length     134, lcp =      50, f_keep = 0.373, f_sim = 1.000
 srv        update:  - cache state: 2 prompts, 9.427 MiB (limits: 8192.000 MiB, 4096 tokens, 232898 est)
-srv        update:    - prompt 0000013C7D509440:     134 tokens, checkpoints:  0,     4.713 MiB
-srv        update:    - prompt 0000013C7D509BC0:     134 tokens, checkpoints:  0,     4.713 MiB
+srv        update:    - prompt 00000196D36C5E70:     134 tokens, checkpoints:  0,     4.713 MiB
+srv        update:    - prompt 00000196D36C6170:     134 tokens, checkpoints:  0,     4.713 MiB
 srv  update_promp: prompt cache update took 0.03 ms
 slot launch_slot_: id  0 | task -1 | sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> ?min-p -> ?xtc -> temp-ext -> greedy 
 slot launch_slot_: id  0 | task -1 | sampler params: 
@@ -438,53 +438,52 @@ slot   operator(): id  0 | task 258 | need to evaluate at least 1 token for each
 slot   operator(): id  0 | task 258 | n_past was set to 49
 slot   operator(): id  0 | task 258 | cached n_tokens = 49, memory_seq_rm [49, end)
 slot init_sampler: id  0 | task 258 | init sampler, took 0.01 ms, tokens: text = 50, total = 50
-slot print_timing: id  0 | task 258 | prompt eval time =       8.39 ms /     1 tokens (    8.39 ms per token,   119.12 tokens per second)
-slot print_timing: id  0 | task 258 |        eval time =     635.50 ms /    85 tokens (    7.57 ms per token,   132.18 tokens per second)
-slot print_timing: id  0 | task 258 |       total time =     643.90 ms /    86 tokens
+slot print_timing: id  0 | task 258 | prompt eval time =       8.90 ms /     1 tokens (    8.90 ms per token,   112.37 tokens per second)
+slot print_timing: id  0 | task 258 |        eval time =     646.56 ms /    85 tokens (    7.70 ms per token,   129.92 tokens per second)
+slot print_timing: id  0 | task 258 |       total time =     655.46 ms /    86 tokens
 slot print_timing: id  0 | task 258 |    graphs reused =        339
 slot print_timing: id  0 | task 258 |   graph reallocs =          0    /     0        (same size) / (changed size)
 slot      release: id  0 | task 258 | stop processing: n_tokens = 134, truncated = 0
 srv  update_slots: all slots are idle
-[GIN] 2026/12/29 - 14:38:06 | 200 | 649.61ms |       127.0.0.1 | POST     "/api/chat"
-time=2026-12-29T14:38:06.416+02:00 level=DEBUG source=sched.go:557 msg="context for request finished" runner.name=registry.ollama.ai/library/qwen2.5:3b runner.inference="[{ID:0 Library:Vulkan}]" runner.pid=6796 runner.num_ctx=4096 runner.size="2.0 GiB" runner.vram="2.0 GiB" runner.parallel=1 runner.model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
-time=2026-12-29T14:38:06.416+02:00 level=DEBUG source=sched.go:455 msg="runner with non-zero duration has gone idle, adding timer" runner.size="2.0 GiB" runner.vram="2.0 GiB" runner.parallel=1 runner.model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6 duration=5m0s
-time=2026-12-29T14:38:06.416+02:00 level=DEBUG source=sched.go:473 msg="after processing request finished event" runner.size="2.0 GiB" runner.vram="2.0 GiB" runner.parallel=1 runner.model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6 refCount=0
-time=2026-12-29T14:38:06.420+02:00 level=TRACE source=sched.go:302 msg="processing incoming request" model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d
-time=2026-12-29T14:38:06.420+02:00 level=TRACE source=sched.go:336 msg="refreshing GPU list" model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d
-time=2026-12-29T14:38:06.420+02:00 level=DEBUG source=runner.go:272 msg="refreshing free memory"
-time=2026-12-29T14:38:06.420+02:00 level=DEBUG source=runner.go:320 msg="existing runner discovery took" duration=0s
-time=2026-12-29T14:38:06.420+02:00 level=DEBUG source=runner.go:42 msg="overall device VRAM discovery took" duration=0s
-time=2026-12-29T14:38:06.420+02:00 level=TRACE source=sched.go:339 msg="refreshing system information" model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d
-time=2026-12-29T14:38:06.420+02:00 level=TRACE source=gpu.go:22 msg="performing system memory discovery"
-time=2026-12-29T14:38:06.420+02:00 level=TRACE source=gpu.go:25 msg="system memory discovery completed" duration=0s
-time=2026-12-29T14:38:06.420+02:00 level=TRACE source=sched.go:355 msg="updating free space" gpu_count=1 model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d
-time=2026-12-29T14:38:06.420+02:00 level=DEBUG source=sched.go:1391 msg="gpu reported" gpu=0 library=Vulkan available="13.0 GiB"
-time=2026-12-29T14:38:06.420+02:00 level=INFO source=sched.go:1402 msg="updated VRAM based on existing loaded models" gpu=0 library=Vulkan total="15.9 GiB" available="13.0 GiB"
-time=2026-12-29T14:38:06.420+02:00 level=TRACE source=sched.go:370 msg="loading additional model" model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d
-time=2026-12-29T14:38:06.444+02:00 level=INFO source=sched.go:626 msg="llama-server model fits alongside existing models" predicted="3.1 GiB" predicted_num_ctx=4096 num_batch=512 available="13.0 GiB" gpu_free="13.0 GiB" system_free="7.6 GiB" system_limited=false
-time=2026-12-29T14:38:06.444+02:00 level=INFO source=server.go:108 msg="using llama-server for model" model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d
-time=2026-12-29T14:38:06.448+02:00 level=DEBUG source=vulkan_windows.go:37 msg="selected windows Vulkan loader" path=C:\WINDOWS\system32\vulkan-1.dll
-time=2026-12-29T14:38:06.448+02:00 level=INFO source=llama_server.go:580 msg="starting llama-server" cmd="C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\llama-server.exe --model C:\\Users\\[REDACTED_USER]\\.ollama\\models\\blobs\\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d --port 63763 --host 127.0.0.1 --no-webui --offline -c 4096 -np 1 --log-verbosity 4 --no-log-prefix --no-log-timestamps --no-jinja --chat-template chatml --mmproj C:\\Users\\[REDACTED_USER]\\.ollama\\models\\blobs\\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d --image-min-tokens 1024 --flash-attn auto -b 512 -ub 512 --context-shift --keep 4"
-time=2026-12-29T14:38:06.448+02:00 level=DEBUG source=llama_server.go:581 msg=subprocess PATH="C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Programs\\Ollama\\lib\\ollama;C:\\WINDOWS\\system32;C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan;C:\\WINDOWS;C:\\WINDOWS\\System32\\Wbem;C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\;C:\\WINDOWS\\System32\\OpenSSH\\;C:\\Program Files\\dotnet\\;c:\\program files (x86)\\steam\\steamapps\\common\\iracing\\d3dgear;C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Programs\\Python\\Python312\\Scripts\\;C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Programs\\Python\\Python312\\;C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Python\\bin;C:\\Users\\[REDACTED_USER]\\AppData\\Local\\Programs\\Ollama" GGML_VK_VISIBLE_DEVICES=0 GGML_BACKEND_PATH=C:\Users\[REDACTED_USER]\AppData\Local\Programs\Ollama\lib\ollama\vulkan\ggml-vulkan.dll
-time=2026-12-29T14:38:06.452+02:00 level=INFO source=sched.go:676 msg="system memory" total="23.8 GiB" free="7.6 GiB" free_swap="3.6 GiB"
-time=2026-12-29T14:38:06.452+02:00 level=INFO source=sched.go:683 msg="gpu memory" id=0 library=Vulkan available="12.6 GiB" free="13.0 GiB" minimum="457.0 MiB" overhead="0 B"
-time=2026-12-29T14:38:06.452+02:00 level=INFO source=llama_server.go:1237 msg="loading model via llama-server" model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d
-time=2026-12-29T14:38:06.452+02:00 level=INFO source=llama_server.go:1490 msg="waiting for llama-server to start responding"
-time=2026-12-29T14:38:06.452+02:00 level=INFO source=llama_server.go:1545 msg="waiting for llama-server to become available" status="llm server error"
+[GIN] 2026/12/29 - 16:17:05 | 200 | 661.56ms |       127.0.0.1 | POST     "/api/chat"
+time=2026-12-29T16:17:05.031+02:00 level=DEBUG source=sched.go:557 msg="context for request finished" runner.name=registry.ollama.ai/library/qwen2.5:3b runner.inference="[{ID:0 Library:Vulkan}]" runner.pid=2788 runner.num_ctx=4096 runner.size="2.0 GiB" runner.vram="2.0 GiB" runner.parallel=1 runner.model=C:\Users\BMG\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
+time=2026-12-29T16:17:05.031+02:00 level=DEBUG source=sched.go:455 msg="runner with non-zero duration has gone idle, adding timer" runner.size="2.0 GiB" runner.vram="2.0 GiB" runner.parallel=1 runner.model=C:\Users\BMG\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6 duration=5m0s
+time=2026-12-29T16:17:05.031+02:00 level=DEBUG source=sched.go:473 msg="after processing request finished event" runner.size="2.0 GiB" runner.vram="2.0 GiB" runner.parallel=1 runner.model=C:\Users\BMG\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6 refCount=0
+time=2026-12-29T16:17:05.036+02:00 level=TRACE source=sched.go:302 msg="processing incoming request" model=C:\Users\BMG\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d
+time=2026-12-29T16:17:05.036+02:00 level=TRACE source=sched.go:336 msg="refreshing GPU list" model=C:\Users\BMG\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d
+time=2026-12-29T16:17:05.036+02:00 level=DEBUG source=runner.go:272 msg="refreshing free memory"
+time=2026-12-29T16:17:05.036+02:00 level=DEBUG source=runner.go:320 msg="existing runner discovery took" duration=0s
+time=2026-12-29T16:17:05.036+02:00 level=DEBUG source=runner.go:42 msg="overall device VRAM discovery took" duration=0s
+time=2026-12-29T16:17:05.036+02:00 level=TRACE source=sched.go:339 msg="refreshing system information" model=C:\Users\BMG\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d
+time=2026-12-29T16:17:05.036+02:00 level=TRACE source=gpu.go:22 msg="performing system memory discovery"
+time=2026-12-29T16:17:05.036+02:00 level=TRACE source=gpu.go:25 msg="system memory discovery completed" duration=0s
+time=2026-12-29T16:17:05.037+02:00 level=TRACE source=sched.go:355 msg="updating free space" gpu_count=1 model=C:\Users\BMG\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d
+time=2026-12-29T16:17:05.037+02:00 level=DEBUG source=sched.go:1391 msg="gpu reported" gpu=0 library=Vulkan available="13.0 GiB"
+time=2026-12-29T16:17:05.037+02:00 level=INFO source=sched.go:1402 msg="updated VRAM based on existing loaded models" gpu=0 library=Vulkan total="15.9 GiB" available="13.0 GiB"
+time=2026-12-29T16:17:05.037+02:00 level=TRACE source=sched.go:370 msg="loading additional model" model=C:\Users\BMG\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d
+time=2026-12-29T16:17:05.063+02:00 level=INFO source=sched.go:626 msg="llama-server model fits alongside existing models" predicted="3.1 GiB" predicted_num_ctx=4096 num_batch=512 available="13.0 GiB" gpu_free="13.0 GiB" system_free="8.3 GiB" system_limited=false
+time=2026-12-29T16:17:05.063+02:00 level=INFO source=server.go:108 msg="using llama-server for model" model=C:\Users\BMG\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d
+time=2026-12-29T16:17:05.066+02:00 level=DEBUG source=vulkan_windows.go:37 msg="selected windows Vulkan loader" path=C:\WINDOWS\system32\vulkan-1.dll
+time=2026-12-29T16:17:05.066+02:00 level=INFO source=llama_server.go:580 msg="starting llama-server" cmd="C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\llama-server.exe --model C:\\Users\\BMG\\.ollama\\models\\blobs\\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d --port 59392 --host 127.0.0.1 --no-webui --offline -c 4096 -np 1 --log-verbosity 4 --no-log-prefix --no-log-timestamps --no-jinja --chat-template chatml --mmproj C:\\Users\\BMG\\.ollama\\models\\blobs\\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d --image-min-tokens 1024 --flash-attn auto -b 512 -ub 512 --context-shift --keep 4"
+time=2026-12-29T16:17:05.066+02:00 level=DEBUG source=llama_server.go:581 msg=subprocess PATH="C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama;C:\\WINDOWS\\system32;C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\vulkan;C:\\WINDOWS;C:\\WINDOWS\\System32\\Wbem;C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\;C:\\WINDOWS\\System32\\OpenSSH\\;C:\\Program Files\\dotnet\\;c:\\program files (x86)\\steam\\steamapps\\common\\iracing\\d3dgear;C:\\Program Files\\GitHub CLI\\;C:\\Users\\BMG\\AppData\\Local\\Programs\\Python\\Python312\\Scripts\\;C:\\Users\\BMG\\AppData\\Local\\Programs\\Python\\Python312\\;C:\\Users\\BMG\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Users\\BMG\\AppData\\Local\\Python\\bin;C:\\Users\\BMG\\AppData\\Local\\Programs\\Ollama" GGML_VK_VISIBLE_DEVICES=0 GGML_BACKEND_PATH=C:\Users\BMG\AppData\Local\Programs\Ollama\lib\ollama\vulkan\ggml-vulkan.dll
+time=2026-12-29T16:17:05.069+02:00 level=INFO source=sched.go:676 msg="system memory" total="23.8 GiB" free="8.3 GiB" free_swap="3.6 GiB"
+time=2026-12-29T16:17:05.069+02:00 level=INFO source=sched.go:683 msg="gpu memory" id=0 library=Vulkan available="12.6 GiB" free="13.0 GiB" minimum="457.0 MiB" overhead="0 B"
+time=2026-12-29T16:17:05.069+02:00 level=INFO source=llama_server.go:1237 msg="loading model via llama-server" model=C:\Users\BMG\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d
+time=2026-12-29T16:17:05.069+02:00 level=INFO source=llama_server.go:1490 msg="waiting for llama-server to start responding"
+time=2026-12-29T16:17:05.071+02:00 level=INFO source=llama_server.go:1545 msg="waiting for llama-server to become available" status="llm server error"
 srv  llama_server: initializing ...
-load_backend: loaded CPU backend from C:\Users\[REDACTED_USER]\AppData\Local\Programs\Ollama\lib\ollama\ggml-cpu-alderlake.dll
-load_backend: loaded Vulkan backend from C:\Users\[REDACTED_USER]\AppData\Local\Programs\Ollama\lib\ollama\vulkan\ggml-vulkan.dll
+load_backend: loaded CPU backend from C:\Users\BMG\AppData\Local\Programs\Ollama\lib\ollama\ggml-cpu-alderlake.dll
+load_backend: loaded Vulkan backend from C:\Users\BMG\AppData\Local\Programs\Ollama\lib\ollama\vulkan\ggml-vulkan.dll
 cmn  common_param: common_params_print_info: build 1 (868803eb5) with Clang 18.1.8 for Windows AMD64
 cmn  common_param: common_params_print_info: verbosity = 4 (adjust with the `-lv N` CLI arg)
 cmn  common_param: device_info:
-cmn  common_param:   - CPU     : 12th Gen Intel(R) Core(TM) i5-12400 (24336 MiB, 7710 MiB free)
+cmn  common_param:   - CPU     : 12th Gen Intel(R) Core(TM) i5-12400 (24336 MiB, 8414 MiB free)
 cmn  common_param:   - Vulkan0 : AMD Radeon RX 9060 XT (16304 MiB, 15419 MiB free)
 cmn  common_param: system_info: n_threads = 6 (n_threads_batch = 6) / 12 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | Vulkan : NATIVE_FP8 = 1 | 
 srv  init_listene: The UI is disabled
 srv  init_listene: Use --ui/--no-ui (or deprecated --webui/--no-webui) to enable/disable
 srv          init: using 11 threads for HTTP server
 srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
-time=2026-12-29T14:38:06.703+02:00 level=INFO source=llama_server.go:1545 msg="waiting for llama-server to become available" status="llm server loading model"
 handle_qwen25vl_clip: detected Ollama-format qwen25vl GGUF used as mmproj; translating
 mtmd_model_loader: model name:   
 mtmd_model_loader: description:  
@@ -494,10 +493,11 @@ mtmd_model_loader: n_tensors:    953
 mtmd_model_loader: n_kv:         53
 
 mtmd_model_loader: has vision encoder
-srv    load_model: loading model 'C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d'
-srv    load_model: local path 'C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d'
+srv    load_model: loading model 'C:\Users\BMG\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d'
+srv    load_model: local path 'C:\Users\BMG\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d'
+time=2026-12-29T16:17:05.322+02:00 level=INFO source=llama_server.go:1545 msg="waiting for llama-server to become available" status="llm server loading model"
 handle_qwen25vl_clip: detected Ollama-format qwen25vl GGUF used as mmproj; translating
-srv    load_model: [mtmd] estimated worst-case memory usage of mmproj is 1956.24 MiB (took 242.64 ms)
+srv    load_model: [mtmd] estimated worst-case memory usage of mmproj is 1956.24 MiB (took 263.24 ms)
 cmn  common_fit_a: fitting params to device memory ...
 cmn  common_fit_a: (for bugs during this step try to reproduce them with -fit off, or provide --verbose logs if the bug only occurs with -fit on)
 common_params_fit_impl: getting device memory data for initial parameters:
@@ -507,9 +507,9 @@ common_memory_breakdown_print: |   - Host                 |                   26
 common_params_fit_impl: projected to use 2063 MiB of device memory vs. 15414 MiB of free device memory
 common_params_fit_impl: will leave 13351 >= 2391 MiB of free device memory, no changes needed
 common_fit_params: successfully fit params to free device memory
-common_fit_params: fitting params to free memory took 0.17 seconds
+common_fit_params: fitting params to free memory took 0.18 seconds
 handle_qwen25vl: detected Ollama-format qwen25vl GGUF; translating to qwen2vl
-llama_model_loader: loaded meta data with 58 key-value pairs and 434 tensors from C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d (version GGUF V3 (latest))
+llama_model_loader: loaded meta data with 58 key-value pairs and 434 tensors from C:\Users\BMG\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d (version GGUF V3 (latest))
 llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
 llama_model_loader: - kv   0:                          general.file_type u32              = 15
 llama_model_loader: - kv   1:                    general.parameter_count u64              = 3754622976
@@ -701,7 +701,7 @@ resolve_fused_ops: fused DeepSeek V4 HC post enabled
 sched_reserve:    Vulkan0 compute buffer size =    80.52 MiB
 sched_reserve: Vulkan_Host compute buffer size =    24.02 MiB
 sched_reserve: graph: nodes = 1233, splits = 2, input objects = 4, input tensors = 9
-sched_reserve: reserve took 27.59 ms, sched copies = 1
+sched_reserve: reserve took 32.61 ms, sched copies = 1
 cmn          init: llama threadpool init, n_threads = 6
 cmn  common_init_: KV cache shifting is not supported for this context, disabling KV cache shifting
 cmn  common_init_: warming up the model with an empty run - please wait ... (--no-warmup to disable)
@@ -736,8 +736,8 @@ load_hparams: use --image-max-tokens to raise it, this needs more memory
 
 load_hparams: model size:         3048.93 MiB
 load_hparams: metadata size:      0.33 MiB
-compat tensor transform: op=F16->F32 promote tensor=v.patch_embd.weight bytes=3010560 duration_ms=2.865 total_ops=1 total_bytes=3010560 total_ms=2.865
-compat tensor transform: op=F16->F32 promote tensor=v.patch_embd.weight.1 bytes=3010560 duration_ms=2.743 total_ops=2 total_bytes=6021120 total_ms=5.607
+compat tensor transform: op=F16->F32 promote tensor=v.patch_embd.weight bytes=3010560 duration_ms=4.517 total_ops=1 total_bytes=3010560 total_ms=4.517
+compat tensor transform: op=F16->F32 promote tensor=v.patch_embd.weight.1 bytes=3010560 duration_ms=3.500 total_ops=2 total_bytes=6021120 total_ms=8.017
 mtmd_backends: using Vulkan0 backend
 get_dummy_batch: warmup with image size = 1288 x 1288
 reserve_compute_meta: graph splits = 1, nodes = 1090
@@ -745,7 +745,7 @@ warmup: flash attention is enabled
 mtmd_context:    Vulkan0 compute buffer size =   569.70 MiB
 mtmd_context:        CPU compute buffer size =   155.77 MiB
 reserve_output:    Vulkan0 output buffer size =    16.53 MiB
-srv    load_model: loaded multimodal model, 'C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d'
+srv    load_model: loaded multimodal model, 'C:\Users\BMG\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d'
 srv    load_model: initializing, n_slots = 1, n_ctx_slot = 4096, kv_unified = 'false'
 spec common_specu: no implementations specified for speculative decoding
 srv    load_model: prompt sharing between slots is disabled: single slot
@@ -768,16 +768,16 @@ How are you?<|im_end|>
 srv          init: init: chat template, thinking = 0
 srv          init: preserve_reasoning kwarg: not supported by template
 srv  server_run_i: model loaded
-srv  server_on_li: listening on http://localhost:63763
+srv  server_on_li: listening on http://localhost:59392
 srv  update_slots: all slots are idle
-time=2026-12-29T14:38:12.474+02:00 level=INFO source=llama_server.go:1557 msg="llama-server started in 6.02 seconds"
-time=2026-12-29T14:38:12.475+02:00 level=INFO source=images.go:431 msg="template selection" model=registry.ollama.ai/library/qwen2.5vl:3b selected=go_template renderer="" parser="" go_template="[completion vision]" chat_template="[completion vision]" harmony=null renderer_parser=null
-time=2026-12-29T14:38:12.475+02:00 level=INFO source=sched.go:803 msg="loaded runners" count=2
-time=2026-12-29T14:38:12.475+02:00 level=DEBUG source=sched.go:373 msg="new model fits with existing models, loading"
-time=2026-12-29T14:38:12.475+02:00 level=INFO source=llama_server.go:1490 msg="waiting for llama-server to start responding"
-time=2026-12-29T14:38:12.475+02:00 level=INFO source=llama_server.go:1557 msg="llama-server started in 6.02 seconds"
-time=2026-12-29T14:38:12.475+02:00 level=DEBUG source=sched.go:815 msg="finished setting up" runner.size="2.6 GiB" runner.vram="2.6 GiB" runner.parallel=1 runner.model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d
-time=2026-12-29T14:38:12.477+02:00 level=DEBUG source=llama_server.go:1808 msg="llama-server completion request" media=1 prompt_len=232
+time=2026-12-29T16:17:11.844+02:00 level=INFO source=llama_server.go:1557 msg="llama-server started in 6.77 seconds"
+time=2026-12-29T16:17:11.844+02:00 level=INFO source=images.go:431 msg="template selection" model=registry.ollama.ai/library/qwen2.5vl:3b selected=go_template renderer="" parser="" go_template="[completion vision]" chat_template="[completion vision]" harmony=null renderer_parser=null
+time=2026-12-29T16:17:11.844+02:00 level=INFO source=sched.go:803 msg="loaded runners" count=2
+time=2026-12-29T16:17:11.844+02:00 level=DEBUG source=sched.go:373 msg="new model fits with existing models, loading"
+time=2026-12-29T16:17:11.844+02:00 level=INFO source=llama_server.go:1490 msg="waiting for llama-server to start responding"
+time=2026-12-29T16:17:11.845+02:00 level=INFO source=llama_server.go:1557 msg="llama-server started in 6.78 seconds"
+time=2026-12-29T16:17:11.845+02:00 level=DEBUG source=sched.go:815 msg="finished setting up" runner.size="2.6 GiB" runner.vram="2.6 GiB" runner.parallel=1 runner.model=C:\Users\BMG\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d
+time=2026-12-29T16:17:11.846+02:00 level=DEBUG source=llama_server.go:1808 msg="llama-server completion request" media=1 prompt_len=232
 srv  server_strea: conv_id= (empty=1)
 slot       select: id  0 | task -1 |  - skipping, slot is empty
 slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
@@ -797,23 +797,23 @@ slot   operator(): id  0 | task 0 | cached n_tokens = 0, memory_seq_rm [0, end)
 slot   operator(): id  0 | task 0 | cached n_tokens = 15, memory_seq_rm [15, end)
 slot encode_mtmd_: id  0 | task 0 | encoding mtmd batch from idx = 15, n_chunks = 1
 decoding image batch 1/2, n_tokens_batch = 512
-image decoded (batch 1/2) in 54 ms
+image decoded (batch 1/2) in 79 ms
 decoding image batch 2/2, n_tokens_batch = 512
-image decoded (batch 2/2) in 70 ms
+image decoded (batch 2/2) in 67 ms
 slot init_sampler: id  0 | task 0 | init sampler, took 0.01 ms, tokens: text = 45, total = 1069
-slot print_timing: id  0 | task 0 | prompt eval time =     774.25 ms /  1069 tokens (    0.72 ms per token,  1380.70 tokens per second)
-slot print_timing: id  0 | task 0 |        eval time =     408.55 ms /     2 tokens (  408.55 ms per token,     2.45 tokens per second)
-slot print_timing: id  0 | task 0 |       total time =    1182.79 ms /  1071 tokens
+slot print_timing: id  0 | task 0 | prompt eval time =     914.41 ms /  1069 tokens (    0.86 ms per token,  1169.06 tokens per second)
+slot print_timing: id  0 | task 0 |        eval time =     674.23 ms /     2 tokens (  674.23 ms per token,     1.48 tokens per second)
+slot print_timing: id  0 | task 0 |       total time =    1588.64 ms /  1071 tokens
 slot print_timing: id  0 | task 0 |    graphs reused =          1
 slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
 slot      release: id  0 | task 0 | stop processing: n_tokens = 1070, truncated = 0
-[GIN] 2026/12/29 - 14:38:13 | 200 |    7.25s |       127.0.0.1 | POST     "/api/chat"
-time=2026-12-29T14:38:13.675+02:00 level=DEBUG source=sched.go:823 msg="context for request finished"
-time=2026-12-29T14:38:13.675+02:00 level=DEBUG source=sched.go:455 msg="runner with non-zero duration has gone idle, adding timer" runner.size="2.6 GiB" runner.vram="2.6 GiB" runner.parallel=1 runner.model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d duration=5m0s
 srv  update_slots: all slots are idle
-time=2026-12-29T14:38:13.675+02:00 level=DEBUG source=sched.go:473 msg="after processing request finished event" runner.size="2.6 GiB" runner.vram="2.6 GiB" runner.parallel=1 runner.model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d refCount=0
-time=2026-12-29T14:38:13.704+02:00 level=DEBUG source=sched.go:1459 msg="evaluating already loaded" model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d
-time=2026-12-29T14:38:13.706+02:00 level=DEBUG source=llama_server.go:1808 msg="llama-server completion request" media=1 prompt_len=232
+[GIN] 2026/12/29 - 16:17:13 | 200 |    8.42s |       127.0.0.1 | POST     "/api/chat"
+time=2026-12-29T16:17:13.455+02:00 level=DEBUG source=sched.go:823 msg="context for request finished"
+time=2026-12-29T16:17:13.455+02:00 level=DEBUG source=sched.go:455 msg="runner with non-zero duration has gone idle, adding timer" runner.size="2.6 GiB" runner.vram="2.6 GiB" runner.parallel=1 runner.model=C:\Users\BMG\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d duration=5m0s
+time=2026-12-29T16:17:13.455+02:00 level=DEBUG source=sched.go:473 msg="after processing request finished event" runner.size="2.6 GiB" runner.vram="2.6 GiB" runner.parallel=1 runner.model=C:\Users\BMG\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d refCount=0
+time=2026-12-29T16:17:13.460+02:00 level=DEBUG source=sched.go:1459 msg="evaluating already loaded" model=C:\Users\BMG\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d
+time=2026-12-29T16:17:13.462+02:00 level=DEBUG source=llama_server.go:1808 msg="llama-server completion request" media=1 prompt_len=232
 srv  server_strea: conv_id= (empty=1)
 slot       select: id  0 | task -1 |  - checking sim = 1.000 (1069/1069) > 0.100
 slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.999
@@ -830,19 +830,19 @@ slot   operator(): id  0 | task 4 | need to evaluate at least 1 token for each a
 slot   operator(): id  0 | task 4 | n_past was set to 1068
 slot   operator(): id  0 | task 4 | cached n_tokens = 1068, memory_seq_rm [76, end)
 slot init_sampler: id  0 | task 4 | init sampler, took 0.01 ms, tokens: text = 45, total = 1069
-slot print_timing: id  0 | task 4 | prompt eval time =      11.48 ms /     1 tokens (   11.48 ms per token,    87.09 tokens per second)
-slot print_timing: id  0 | task 4 |        eval time =       7.97 ms /     2 tokens (    7.97 ms per token,   125.52 tokens per second)
-slot print_timing: id  0 | task 4 |       total time =      19.45 ms /     3 tokens
+slot print_timing: id  0 | task 4 | prompt eval time =      11.87 ms /     1 tokens (   11.87 ms per token,    84.28 tokens per second)
+slot print_timing: id  0 | task 4 |        eval time =       8.34 ms /     2 tokens (    8.34 ms per token,   119.93 tokens per second)
+slot print_timing: id  0 | task 4 |       total time =      20.20 ms /     3 tokens
 slot print_timing: id  0 | task 4 |    graphs reused =          3
 slot print_timing: id  0 | task 4 |   graph reallocs =          0    /     0        (same size) / (changed size)
 slot      release: id  0 | task 4 | stop processing: n_tokens = 1070, truncated = 0
-[GIN] 2026/12/29 - 14:38:13 | 200 |  35.03ms |       127.0.0.1 | POST     "/api/chat"
-time=2026-12-29T14:38:13.737+02:00 level=DEBUG source=sched.go:557 msg="context for request finished" runner.name=registry.ollama.ai/library/qwen2.5vl:3b runner.inference="[{ID:0 Library:Vulkan}]" runner.pid=6212 runner.num_ctx=4096 runner.size="2.6 GiB" runner.vram="2.6 GiB" runner.parallel=1 runner.model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d
-time=2026-12-29T14:38:13.737+02:00 level=DEBUG source=sched.go:455 msg="runner with non-zero duration has gone idle, adding timer" runner.size="2.6 GiB" runner.vram="2.6 GiB" runner.parallel=1 runner.model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d duration=5m0s
-time=2026-12-29T14:38:13.737+02:00 level=DEBUG source=sched.go:473 msg="after processing request finished event" runner.size="2.6 GiB" runner.vram="2.6 GiB" runner.parallel=1 runner.model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d refCount=0
+[GIN] 2026/12/29 - 16:17:13 | 200 |  42.36ms |       127.0.0.1 | POST     "/api/chat"
 srv  update_slots: all slots are idle
-time=2026-12-29T14:38:13.742+02:00 level=DEBUG source=sched.go:1459 msg="evaluating already loaded" model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d
-time=2026-12-29T14:38:13.744+02:00 level=DEBUG source=llama_server.go:1808 msg="llama-server completion request" media=1 prompt_len=232
+time=2026-12-29T16:17:13.499+02:00 level=DEBUG source=sched.go:557 msg="context for request finished" runner.name=registry.ollama.ai/library/qwen2.5vl:3b runner.inference="[{ID:0 Library:Vulkan}]" runner.pid=16864 runner.num_ctx=4096 runner.size="2.6 GiB" runner.vram="2.6 GiB" runner.parallel=1 runner.model=C:\Users\BMG\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d
+time=2026-12-29T16:17:13.499+02:00 level=DEBUG source=sched.go:455 msg="runner with non-zero duration has gone idle, adding timer" runner.size="2.6 GiB" runner.vram="2.6 GiB" runner.parallel=1 runner.model=C:\Users\BMG\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d duration=5m0s
+time=2026-12-29T16:17:13.499+02:00 level=DEBUG source=sched.go:473 msg="after processing request finished event" runner.size="2.6 GiB" runner.vram="2.6 GiB" runner.parallel=1 runner.model=C:\Users\BMG\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d refCount=0
+time=2026-12-29T16:17:13.504+02:00 level=DEBUG source=sched.go:1459 msg="evaluating already loaded" model=C:\Users\BMG\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d
+time=2026-12-29T16:17:13.506+02:00 level=DEBUG source=llama_server.go:1808 msg="llama-server completion request" media=1 prompt_len=232
 srv  server_strea: conv_id= (empty=1)
 slot       select: id  0 | task -1 |  - checking sim = 1.000 (1069/1069) > 0.100
 slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.999
@@ -859,19 +859,19 @@ slot   operator(): id  0 | task 7 | need to evaluate at least 1 token for each a
 slot   operator(): id  0 | task 7 | n_past was set to 1068
 slot   operator(): id  0 | task 7 | cached n_tokens = 1068, memory_seq_rm [76, end)
 slot init_sampler: id  0 | task 7 | init sampler, took 0.01 ms, tokens: text = 45, total = 1069
-slot print_timing: id  0 | task 7 | prompt eval time =       9.12 ms /     1 tokens (    9.12 ms per token,   109.61 tokens per second)
-slot print_timing: id  0 | task 7 |        eval time =       8.04 ms /     2 tokens (    8.04 ms per token,   124.36 tokens per second)
-slot print_timing: id  0 | task 7 |       total time =      17.16 ms /     3 tokens
+slot print_timing: id  0 | task 7 | prompt eval time =       9.59 ms /     1 tokens (    9.59 ms per token,   104.24 tokens per second)
+slot print_timing: id  0 | task 7 |        eval time =       8.32 ms /     2 tokens (    8.32 ms per token,   120.16 tokens per second)
+slot print_timing: id  0 | task 7 |       total time =      17.91 ms /     3 tokens
 slot print_timing: id  0 | task 7 |    graphs reused =          5
 slot print_timing: id  0 | task 7 |   graph reallocs =          0    /     0        (same size) / (changed size)
 slot      release: id  0 | task 7 | stop processing: n_tokens = 1070, truncated = 0
-[GIN] 2026/12/29 - 14:38:13 | 200 |   35.5ms |       127.0.0.1 | POST     "/api/chat"
-time=2026-12-29T14:38:13.775+02:00 level=DEBUG source=sched.go:557 msg="context for request finished" runner.name=registry.ollama.ai/library/qwen2.5vl:3b runner.inference="[{ID:0 Library:Vulkan}]" runner.pid=6212 runner.num_ctx=4096 runner.size="2.6 GiB" runner.vram="2.6 GiB" runner.parallel=1 runner.model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d
-time=2026-12-29T14:38:13.775+02:00 level=DEBUG source=sched.go:455 msg="runner with non-zero duration has gone idle, adding timer" runner.size="2.6 GiB" runner.vram="2.6 GiB" runner.parallel=1 runner.model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d duration=5m0s
-time=2026-12-29T14:38:13.775+02:00 level=DEBUG source=sched.go:473 msg="after processing request finished event" runner.size="2.6 GiB" runner.vram="2.6 GiB" runner.parallel=1 runner.model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d refCount=0
+[GIN] 2026/12/29 - 16:17:13 | 200 |  41.48ms |       127.0.0.1 | POST     "/api/chat"
 srv  update_slots: all slots are idle
-time=2026-12-29T14:38:13.779+02:00 level=DEBUG source=sched.go:1459 msg="evaluating already loaded" model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d
-time=2026-12-29T14:38:13.781+02:00 level=DEBUG source=llama_server.go:1808 msg="llama-server completion request" media=1 prompt_len=232
+time=2026-12-29T16:17:13.543+02:00 level=DEBUG source=sched.go:557 msg="context for request finished" runner.name=registry.ollama.ai/library/qwen2.5vl:3b runner.inference="[{ID:0 Library:Vulkan}]" runner.pid=16864 runner.num_ctx=4096 runner.size="2.6 GiB" runner.vram="2.6 GiB" runner.parallel=1 runner.model=C:\Users\BMG\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d
+time=2026-12-29T16:17:13.543+02:00 level=DEBUG source=sched.go:455 msg="runner with non-zero duration has gone idle, adding timer" runner.size="2.6 GiB" runner.vram="2.6 GiB" runner.parallel=1 runner.model=C:\Users\BMG\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d duration=5m0s
+time=2026-12-29T16:17:13.543+02:00 level=DEBUG source=sched.go:473 msg="after processing request finished event" runner.size="2.6 GiB" runner.vram="2.6 GiB" runner.parallel=1 runner.model=C:\Users\BMG\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d refCount=0
+time=2026-12-29T16:17:13.568+02:00 level=DEBUG source=sched.go:1459 msg="evaluating already loaded" model=C:\Users\BMG\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d
+time=2026-12-29T16:17:13.570+02:00 level=DEBUG source=llama_server.go:1808 msg="llama-server completion request" media=1 prompt_len=232
 srv  server_strea: conv_id= (empty=1)
 slot       select: id  0 | task -1 |  - checking sim = 1.000 (1069/1069) > 0.100
 slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.999
@@ -888,16 +888,16 @@ slot   operator(): id  0 | task 10 | need to evaluate at least 1 token for each 
 slot   operator(): id  0 | task 10 | n_past was set to 1068
 slot   operator(): id  0 | task 10 | cached n_tokens = 1068, memory_seq_rm [76, end)
 slot init_sampler: id  0 | task 10 | init sampler, took 0.01 ms, tokens: text = 45, total = 1069
-slot print_timing: id  0 | task 10 | prompt eval time =       8.68 ms /     1 tokens (    8.68 ms per token,   115.17 tokens per second)
-slot print_timing: id  0 | task 10 |        eval time =       7.94 ms /     2 tokens (    7.94 ms per token,   125.99 tokens per second)
-slot print_timing: id  0 | task 10 |       total time =      16.62 ms /     3 tokens
+slot print_timing: id  0 | task 10 | prompt eval time =       8.69 ms /     1 tokens (    8.69 ms per token,   115.02 tokens per second)
+slot print_timing: id  0 | task 10 |        eval time =       8.07 ms /     2 tokens (    8.07 ms per token,   123.93 tokens per second)
+slot print_timing: id  0 | task 10 |       total time =      16.76 ms /     3 tokens
 slot print_timing: id  0 | task 10 |    graphs reused =          7
 slot print_timing: id  0 | task 10 |   graph reallocs =          0    /     0        (same size) / (changed size)
 slot      release: id  0 | task 10 | stop processing: n_tokens = 1070, truncated = 0
-[GIN] 2026/12/29 - 14:38:13 | 200 |  33.31ms |       127.0.0.1 | POST     "/api/chat"
-time=2026-12-29T14:38:13.809+02:00 level=DEBUG source=sched.go:557 msg="context for request finished" runner.name=registry.ollama.ai/library/qwen2.5vl:3b runner.inference="[{ID:0 Library:Vulkan}]" runner.pid=6212 runner.num_ctx=4096 runner.size="2.6 GiB" runner.vram="2.6 GiB" runner.parallel=1 runner.model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d
-time=2026-12-29T14:38:13.809+02:00 level=DEBUG source=sched.go:455 msg="runner with non-zero duration has gone idle, adding timer" runner.size="2.6 GiB" runner.vram="2.6 GiB" runner.parallel=1 runner.model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d duration=5m0s
-time=2026-12-29T14:38:13.809+02:00 level=DEBUG source=sched.go:473 msg="after processing request finished event" runner.size="2.6 GiB" runner.vram="2.6 GiB" runner.parallel=1 runner.model=C:\Users\[REDACTED_USER]\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d refCount=0
+[GIN] 2026/12/29 - 16:17:13 | 200 |  33.87ms |       127.0.0.1 | POST     "/api/chat"
 srv  update_slots: all slots are idle
-[GIN] 2026/12/29 - 14:38:13 | 200 |       0s |       127.0.0.1 | HEAD     "/"
-[GIN] 2026/12/29 - 14:38:13 | 200 |       0s |       127.0.0.1 | GET      "/api/ps"
+time=2026-12-29T16:17:13.600+02:00 level=DEBUG source=sched.go:557 msg="context for request finished" runner.name=registry.ollama.ai/library/qwen2.5vl:3b runner.inference="[{ID:0 Library:Vulkan}]" runner.pid=16864 runner.num_ctx=4096 runner.size="2.6 GiB" runner.vram="2.6 GiB" runner.parallel=1 runner.model=C:\Users\BMG\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d
+time=2026-12-29T16:17:13.600+02:00 level=DEBUG source=sched.go:455 msg="runner with non-zero duration has gone idle, adding timer" runner.size="2.6 GiB" runner.vram="2.6 GiB" runner.parallel=1 runner.model=C:\Users\BMG\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d duration=5m0s
+time=2026-12-29T16:17:13.600+02:00 level=DEBUG source=sched.go:473 msg="after processing request finished event" runner.size="2.6 GiB" runner.vram="2.6 GiB" runner.parallel=1 runner.model=C:\Users\BMG\.ollama\models\blobs\sha256-e9758e589d443f653821b7be9bb9092c1bf7434522b70ec6e83591b1320fdb4d refCount=0
+[GIN] 2026/12/29 - 16:17:13 | 200 |       0s |       127.0.0.1 | HEAD     "/"
+[GIN] 2026/12/29 - 16:17:13 | 200 |  718.4µs |       127.0.0.1 | GET      "/api/ps"
