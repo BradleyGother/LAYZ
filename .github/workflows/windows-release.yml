@@ -8,6 +8,7 @@ on:
         required: true
         type: choice
         options:
+          - "6.0.11"
           - "6.0.10"
           - "6.0.9"
           - "6.0.8"
@@ -17,6 +18,7 @@ on:
     branches:
       - "release/lazy-6.0.8"
       - "release/lazy-6.0.9"
+      - "release/lazy-6.0.11"
       - "release/lazy-6.0.10"
     tags:
       - "v*"
@@ -46,6 +48,11 @@ jobs:
           }
 
           switch ($version) {
+            "6.0.11" {
+              $source = "lazy/v6.0"
+              $releaseName = "LAZY 6.0.11 for Windows (Public Preview)"
+              $releaseNotes = "Public preview of LAZY 6.0.11. Adds optional always-on local/offline conversational listening and voice commands for recording, task controls, screen preview, diagnostics, clipboard paste, voice replies and update actions. Microphone audio is processed locally and not saved. No supporting software or dependencies are upgraded. Real-PC microphone and desktop acceptance testing is still required."
+            }
             "6.0.10" {
               $source = "lazy/v6.0"
               $releaseName = "LAZY 6.0.10 for Windows (Public Preview)"
