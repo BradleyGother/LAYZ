@@ -1,6 +1,6 @@
 {
   "version": "6.0.20",
-  "notes": "LAZY 6.0.20 adds three slide switches for Always-on Voice Chat, Echo Cancellation and Noise Suppression. The two audio filters work independently, including a true direct-microphone path with both filters off. Changing filters while listening safely restarts the local microphone pipeline and discards the unfinished phrase. Audio remains local/offline and temporary buffers remain bounded. The existing Vosk model, three-second silence handoff and pinned supporting-software versions are unchanged.",
+  "notes": "LAZY 6.0.20 adds independent Always-on Voice Chat, Echo Cancellation and Noise Suppression switches. The controls are arranged vertically with each label aligned beside its switch. The two audio filters work independently, including a true direct-microphone path with both filters off. Changing filters while listening safely restarts the local microphone pipeline and discards the unfinished phrase. Audio remains local/offline and temporary buffers remain bounded. The existing Vosk model, three-second silence handoff and pinned supporting-software versions are unchanged.",
   "pip_packages": [
     "echoff==0.3.0",
     "livekit==1.1.18",
@@ -11,7 +11,7 @@
   "files": [
     {
       "name": "app.py",
-      "git_blob_sha": "eb9c80f53453e8d431fe3f1ed09a2b3d21241554"
+      "git_blob_sha": "102a9065236ca2f3ca35099430f0410f4ee41667"
     },
     {
       "name": "update_manager.py",
