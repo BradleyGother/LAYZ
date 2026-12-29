@@ -1,6 +1,6 @@
 """LAZY 6.0 local API — conversational chat separated from desktop tasks."""
 from __future__ import annotations
-import os, asyncio
+import os, asyncio, threading
 import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
@@ -40,7 +40,13 @@ async def update_check(request: Request):
 async def update_install(request: Request):
     require_local(request)
     try:
-        return await asyncio.to_thread(stage_update_and_restart, app.version, os.getpid())
+        result = await asyncio.to_thread(stage_update_and_restart, app.version, os.getpid())
+        # The detached updater waits for this server process to exit before
+        # replacing files, then starts run_windows.bat again.
+        agent.stop()
+        voice.shutdown()
+        threading.Timer(1.5, os._exit, args=(0,)).start()
+        return result
     except RuntimeError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except Exception as exc:
