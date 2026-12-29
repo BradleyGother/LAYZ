@@ -5,7 +5,7 @@ def test_health():
     with TestClient(app.app) as client:
         response=client.get("/health")
     assert response.status_code==200
-    assert response.json()["version"]=="6.0.13"
+    assert response.json()["version"]=="6.0.14"
 
 def test_desktop_routes_are_local_only():
     client=TestClient(app.app,client=("192.0.2.9",1234))
@@ -104,6 +104,16 @@ def test_homepage_displays_installed_version():
     assert response.status_code == 200
     assert "<title>LAZY 6.0.13</title>" in response.text
     assert "<h1>LAZY 6.0.13 <small>Development</small></h1>" in response.text
+
+def test_always_on_voice_waits_three_seconds_of_silence_before_sending_chat():
+    with TestClient(app.app) as client:
+        response = client.get("/")
+    assert response.status_code == 200
+    assert "const SPEECH_END_SILENCE_MS=3000" in response.text
+    assert "pendingSpeech.push(raw.trim())" in response.text
+    assert "clearTimeout(speechTimer)" in response.text
+    assert "pendingSpeech.join(' ')" in response.text
+    assert "queueSpeech(e.text)" in response.text
 
 def test_homepage_shows_preview_info_placeholder_without_broken_image():
     with TestClient(app.app) as client:
