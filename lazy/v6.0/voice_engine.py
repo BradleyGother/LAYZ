@@ -48,6 +48,7 @@ class VoiceEngine:
         self._discard = False
         self._shutdown = threading.Event()
         self._speech_engine = None
+        self._speech_thread = None
         self._speech_lock = threading.RLock()
         self._speech_interrupt_event = threading.Event()
         self._speech_preserve_remainder = True
@@ -115,6 +116,9 @@ class VoiceEngine:
         self._shutdown.set()
         self.stop(cancel=True)
         self.stop_speaking()
+        worker = self._speech_thread
+        if worker and worker.is_alive() and worker is not threading.current_thread():
+            worker.join(timeout=2.5)
 
     def is_speaking(self):
         with self._speech_lock:
@@ -140,6 +144,9 @@ class VoiceEngine:
     def discard_interrupted_remainder(self):
         with self._speech_lock:
             self._interrupted_remainder = None
+            if self._speech_active:
+                self._speech_preserve_remainder = False
+                self._speech_interrupt_event.set()
             return True
 
     def _worker(self, model_path):
@@ -228,6 +235,7 @@ class VoiceEngine:
                 self._speech_text = text
                 self._speech_word_start = 0
                 self._speech_engine = engine
+                self._speech_thread = threading.current_thread()
                 self._speech_active = True
             engine.setProperty("rate", 178)
 
@@ -275,6 +283,7 @@ class VoiceEngine:
             with self._speech_lock:
                 if engine is not None and self._speech_engine is engine:
                     self._speech_engine = None
+                    self._speech_thread = None
                     self._speech_active = False
                     self._speech_text = ""
                     self._speech_word_start = 0
