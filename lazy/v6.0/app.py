@@ -112,6 +112,14 @@ class ContinuousVoiceListener:
                 "type": "barge_in" if barge_in else "speech_activity",
             })
 
+    def _handle_partial_speech(self):
+        """Stop current TTS on the first cleaned partial from the user's microphone."""
+        interrupted = bool(self.voice and self.voice.is_speaking())
+        if interrupted:
+            self.voice.stop_speaking(preserve_remainder=True)
+        self._publish_activity(barge_in=interrupted)
+        return interrupted
+
     def _publish(self, phrase):
         phrase = phrase.strip()
         if not phrase:
@@ -154,11 +162,8 @@ class ContinuousVoiceListener:
                         self._publish(text)
                     del text
                 elif text and not speech_active:
-                    interrupted = bool(self.voice and self.voice.is_speaking())
-                    if interrupted:
-                        # Keep only the unspoken text cursor; stop local TTS now.
-                        self.voice.stop_speaking(preserve_remainder=True)
-                    self._publish_activity(barge_in=interrupted)
+                    # Keep only the unspoken text cursor; stop local TTS now.
+                    self._handle_partial_speech()
                     speech_active = True
                     del text
                 elif not text:
