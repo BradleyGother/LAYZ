@@ -25,6 +25,10 @@ class ContinuousVoiceListener:
         self.lock = threading.Lock()
         self.stop_event = threading.Event()
         self.pause_event = threading.Event()
+        self.pause_ack_event = threading.Event()
+        self.resume_ack_event = threading.Event()
+        self.resume_ack_event.set()
+        self.pause_lock = threading.Lock()
         self.worker = None
         self.events_buffer = collections.deque(maxlen=80)
         self.sequence = 0
@@ -45,17 +49,38 @@ class ContinuousVoiceListener:
                 raise RuntimeError("No valid local Vosk model was found.")
             self.stop_event.clear()
             self.pause_event.clear()
+            self.pause_ack_event.clear()
+            self.resume_ack_event.set()
             self.state = "starting"
             self.message = "Starting local microphone."
             self.worker = threading.Thread(target=self._run, args=(model_path,), daemon=True)
             self.worker.start()
             return {"state": "starting", "message": "Starting local microphone."}
 
-    def pause(self):
-        self.pause_event.set()
+    def pause(self, timeout=2.0):
+        """Mute capture and wait until the Vosk worker has discarded queued audio."""
+        with self.pause_lock:
+            self.pause_event.set()
+            worker = self.worker
+            if not worker or not worker.is_alive():
+                return True
+            return self.pause_ack_event.wait(timeout)
 
-    def resume(self):
-        self.pause_event.clear()
+    def resume(self, settle_seconds=0.75, timeout=2.0):
+        """Resume only after a short speaker-echo tail and a clean recognizer reset."""
+        with self.pause_lock:
+            worker = self.worker
+            if not worker or not worker.is_alive():
+                self.pause_event.clear()
+                self.pause_ack_event.clear()
+                self.resume_ack_event.set()
+                return True
+            if not self.pause_event.is_set():
+                return True
+            if settle_seconds > 0:
+                time.sleep(settle_seconds)
+            self.pause_event.clear()
+            return self.resume_ack_event.wait(timeout)
 
     def stop(self):
         self.stop_event.set()
@@ -94,21 +119,39 @@ class ContinuousVoiceListener:
             self.sequence += 1
             self.events_buffer.append({"sequence": self.sequence, "type": "phrase", "text": phrase})
 
-    def _run(self, model_path):
-        audio_queue = queue.Queue(maxsize=24)
-        def callback(indata, frames, timing, status):
-            chunk = bytes(indata)
+    def _queue_audio_chunk(self, audio_queue, indata):
+        """Queue microphone frames only while user speech capture is enabled."""
+        if self.pause_event.is_set() or self.stop_event.is_set():
+            return False
+        chunk = bytes(indata)
+        # Recheck after copying: pause may have been requested while the callback ran.
+        if self.pause_event.is_set() or self.stop_event.is_set():
+            return False
+        try:
+            audio_queue.put_nowait(chunk)
+        except queue.Full:
+            try:
+                audio_queue.get_nowait()
+            except queue.Empty:
+                pass
             try:
                 audio_queue.put_nowait(chunk)
             except queue.Full:
-                try:
-                    audio_queue.get_nowait()
-                except queue.Empty:
-                    pass
-                try:
-                    audio_queue.put_nowait(chunk)
-                except queue.Full:
-                    pass
+                return False
+        return True
+
+    @staticmethod
+    def _discard_queued_audio(audio_queue):
+        while True:
+            try:
+                audio_queue.get_nowait()
+            except queue.Empty:
+                return
+
+    def _run(self, model_path):
+        audio_queue = queue.Queue(maxsize=24)
+        def callback(indata, frames, timing, status):
+            self._queue_audio_chunk(audio_queue, indata)
         try:
             import sounddevice as sd
             from vosk import KaldiRecognizer, Model
@@ -123,14 +166,29 @@ class ContinuousVoiceListener:
                                    channels=1, callback=callback):
                 while not self.stop_event.is_set():
                     if self.pause_event.is_set():
-                        while True:
-                            try:
-                                audio_queue.get_nowait()
-                            except queue.Empty:
-                                break
+                        # Flush anything captured before the pause, then reset Vosk
+                        # before acknowledging that LAZY's own speaker output is safe.
+                        self._discard_queued_audio(audio_queue)
                         recognizer = KaldiRecognizer(self.model, SAMPLE_RATE)
                         speech_active = False
-                        time.sleep(0.1)
+                        self.resume_ack_event.clear()
+                        self.pause_ack_event.set()
+                        with self.lock:
+                            self.state = "paused"
+                            self.message = "Microphone muted while LAZY speaks; playback is not transcribed."
+                        while self.pause_event.is_set() and not self.stop_event.wait(0.05):
+                            pass
+                        if self.stop_event.is_set():
+                            break
+                        # Do not feed playback tail or stale samples into the next phrase.
+                        self._discard_queued_audio(audio_queue)
+                        recognizer = KaldiRecognizer(self.model, SAMPLE_RATE)
+                        speech_active = False
+                        self.pause_ack_event.clear()
+                        self.resume_ack_event.set()
+                        with self.lock:
+                            self.state = "listening"
+                            self.message = "Listening locally. Microphone audio is not saved."
                         continue
                     try:
                         chunk = audio_queue.get(timeout=0.2)
@@ -213,23 +271,27 @@ def install_voice_controls(app, voice):
     original_start = voice.start
     original_stop = voice.stop
     def speak_without_microphone_loopback(text):
-        listener.pause()
+        if not listener.pause():
+            listener.resume(settle_seconds=0)
+            raise RuntimeError("Could not confirm the always-on microphone was muted before speech output.")
         try:
             return original_speak(text)
         finally:
-            listener.resume()
+            listener.resume(settle_seconds=0.75)
     def pause_continuous_for_dictation():
-        listener.pause()
+        if not listener.pause():
+            listener.resume(settle_seconds=0)
+            raise RuntimeError("Could not pause always-on listening before starting dictation.")
         try:
             return original_start()
         except Exception:
-            listener.resume()
+            listener.resume(settle_seconds=0)
             raise
     def resume_continuous_after_dictation(*args, **kwargs):
         try:
             return original_stop(*args, **kwargs)
         finally:
-            listener.resume()
+            listener.resume(settle_seconds=0.25)
     voice.speak = speak_without_microphone_loopback
     voice.start = pause_continuous_for_dictation
     voice.stop = resume_continuous_after_dictation
@@ -314,7 +376,7 @@ CHAT_SYSTEM_PROMPT=("You are LAZY, a helpful local conversational assistant. Ret
 "For the latest user message, set desktop_task to the exact latest user message when it clearly and explicitly asks you to perform an action on this Windows desktop, such as opening an application, navigating a browser, typing text, or interacting with the desktop. Preserve the wording and any quoted text exactly; do not invent extra actions. "
 "Set desktop_task to null for questions, explanations, recommendations, brainstorming, ordinary writing requests, or vague/ambiguous mentions that do not explicitly ask for a desktop action. "
 "When desktop_task is not null, reply naturally and ask: Would you like me to run that as a desktop task? Never claim the task has already been performed. A desktop task is only started after the user confirms. Conversation itself is never permission to control the desktop.")
-app=FastAPI(title="LAZY 6.0 Autonomous Assistant",version="6.0.15")
+app=FastAPI(title="LAZY 6.0 Autonomous Assistant",version="6.0.16")
 agent=AgentController(OLLAMA_URL,VISION_MODEL)
 voice=VoiceEngine(on_stop=agent.stop)
 install_voice_controls(app, voice)
