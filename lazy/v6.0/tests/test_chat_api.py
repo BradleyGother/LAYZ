@@ -21,7 +21,7 @@ def test_chat_returns_local_model_reply(monkeypatch):
     assert response.status_code==200
     assert response.json()["reply"] == "Hello from local LAZY."
     assert response.json()["desktop_task"] is None
-    assert response.json()["approval_token"] is None
+    assert response.json()["confirmation_id"] is None
     assert response.json()["model"] == "qwen2.5:3b"
 
 @pytest.mark.parametrize("messages",[
