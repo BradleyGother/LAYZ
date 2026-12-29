@@ -1,0 +1,126 @@
+{
+  "record_type": "sanitized_diagnostic_archive",
+  "source_file": "lazy-benchmark-20261229-161608.json",
+  "created_utc": "2026-12-29T14:14:08.757155+00:00",
+  "benchmark": "LAZY local text and vision baseline diagnostic",
+  "eligibility": "Not a dashboard registry record and not a LAZY application-version baseline. The source did not record the LAZY /health version or LAZY API latency metrics.",
+  "system": {
+    "os": "Windows 11 build 26300",
+    "python_version": "3.12.0",
+    "cpu": "12th Gen Intel Core i5-12400",
+    "physical_cores": 6,
+    "logical_processors": 12,
+    "motherboard": "ASRock H610M-HVS/M.2 R2.0",
+    "ram_gib": 23.8,
+    "gpus": [
+      {
+        "name": "AMD Radeon RX 9060 XT",
+        "driver_version": "32.0.32031.5009"
+      },
+      {
+        "name": "Intel UHD Graphics 730",
+        "driver_version": "31.0.101.5592"
+      }
+    ],
+    "ollama_version": "0.40.26"
+  },
+  "settings": {
+    "runs_per_model": 3,
+    "warmups_per_model": 1,
+    "text_model": "qwen2.5:3b",
+    "vision_model": "qwen2.5vl:3b"
+  },
+  "tests": {
+    "cpu": {
+      "text": {
+        "model": "qwen2.5:3b",
+        "average_wall_seconds": 10.338,
+        "median_wall_seconds": 10.337,
+        "average_generation_tokens_per_second": 12.01,
+        "runs": [
+          {
+            "wall_seconds": 10.337,
+            "generation_tokens_per_second": 12.01
+          },
+          {
+            "wall_seconds": 10.348,
+            "generation_tokens_per_second": 12.01
+          },
+          {
+            "wall_seconds": 10.329,
+            "generation_tokens_per_second": 12.02
+          }
+        ]
+      },
+      "vision": {
+        "model": "qwen2.5vl:3b",
+        "average_wall_seconds": 0.213,
+        "median_wall_seconds": 0.213,
+        "average_generation_tokens_per_second": 21.9,
+        "runs": [
+          {
+            "wall_seconds": 0.211,
+            "generation_tokens_per_second": 22.01
+          },
+          {
+            "wall_seconds": 0.213,
+            "generation_tokens_per_second": 21.79
+          },
+          {
+            "wall_seconds": 0.214,
+            "generation_tokens_per_second": 21.89
+          }
+        ]
+      }
+    },
+    "auto": {
+      "text": {
+        "model": "qwen2.5:3b",
+        "average_wall_seconds": 10.645,
+        "median_wall_seconds": 10.637,
+        "average_generation_tokens_per_second": 11.67,
+        "runs": [
+          {
+            "wall_seconds": 10.66,
+            "generation_tokens_per_second": 11.66
+          },
+          {
+            "wall_seconds": 10.637,
+            "generation_tokens_per_second": 11.67
+          },
+          {
+            "wall_seconds": 10.637,
+            "generation_tokens_per_second": 11.67
+          }
+        ]
+      },
+      "vision": {
+        "model": "qwen2.5vl:3b",
+        "average_wall_seconds": 0.191,
+        "median_wall_seconds": 0.189,
+        "average_generation_tokens_per_second": 24.49,
+        "runs": [
+          {
+            "wall_seconds": 0.185,
+            "generation_tokens_per_second": 26.42
+          },
+          {
+            "wall_seconds": 0.189,
+            "generation_tokens_per_second": 24.46
+          },
+          {
+            "wall_seconds": 0.2,
+            "generation_tokens_per_second": 22.6
+          }
+        ]
+      }
+    }
+  },
+  "interpretation": [
+    "Ollama process listings after the CPU and automatic-mode runs reported 100% CPU for both models.",
+    "Automatic mode did not select a GPU in this run; its results are effectively CPU-backed.",
+    "This diagnostic does not measure LAZY health latency, desktop status latency, chat round-trip latency, cold startup, or supervised desktop actions.",
+    "No LAZY application version is present in the source data."
+  ],
+  "privacy": "Sanitized copy: omits PNP device identifiers, device UUIDs, Windows usernames, local executable paths, environment dumps, raw logs, and full generated response text."
+}
