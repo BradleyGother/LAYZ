@@ -8,6 +8,7 @@ on:
         required: true
         type: choice
         options:
+          - "6.0.20"
           - "6.0.18"
           - "6.0.17"
           - "6.0.16"
@@ -25,6 +26,7 @@ on:
     branches:
       - "release/lazy-6.0.8"
       - "release/lazy-6.0.9"
+      - "release/lazy-6.0.20"
       - "release/lazy-6.0.18"
       - "release/lazy-6.0.17"
       - "release/lazy-6.0.16"
@@ -62,6 +64,11 @@ jobs:
           }
 
           switch ($version) {
+            "6.0.20" {
+              $source = "lazy/v6.0"
+              $releaseName = "LAZY 6.0.20 for Windows (Public Preview)"
+              $releaseNotes = "Public preview of LAZY 6.0.20. Adds three independent red/green slide switches with blue knobs for Always-on Voice Chat, Echo Cancellation and Noise Suppression. Supports all four audio-filter combinations, including a genuine direct-microphone baseline with both filters off. Changing filter settings while listening safely restarts the local microphone pipeline and discards the unfinished phrase. Audio processing remains local/offline, temporary buffers remain bounded, and no recordings are saved. The existing Vosk model, three-second silence handoff and pinned supporting-software versions are unchanged. Real-PC microphone acceptance testing is required."
+            }
             "6.0.18" {
               $source = "lazy/v6.0"
               $releaseName = "LAZY 6.0.18 for Windows (Public Preview)"
@@ -172,7 +179,19 @@ jobs:
           $exists = $false
           try {
             $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/tags/$tag" -Headers $headers
-            $exists = @($release.assets | Where-Object { $_.name -eq $assetName }).Count -gt 0
+            if ($env:LAZY_VERSION -eq "6.0.20") {
+              # Rebuild this preview from the final source commit, replacing the
+              # early package created before the updater manifest was finalized.
+              Invoke-RestMethod -Method Delete -Uri $release.url -Headers $headers | Out-Null
+              try {
+                Invoke-RestMethod -Method Delete -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY/git/refs/tags/$tag" -Headers $headers | Out-Null
+              } catch {
+                $statusCode = [int]$_.Exception.Response.StatusCode
+                if ($statusCode -ne 404) { throw }
+              }
+            } else {
+              $exists = @($release.assets | Where-Object { $_.name -eq $assetName }).Count -gt 0
+            }
           } catch {
             $statusCode = [int]$_.Exception.Response.StatusCode
             if ($statusCode -ne 404) { throw }
@@ -180,7 +199,6 @@ jobs:
           "exists=$($exists.ToString().ToLowerInvariant())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
       - name: Publish GitHub Release
-        if: steps.release_asset.outputs.exists != 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.prepare.outputs.version }}
