@@ -162,7 +162,7 @@ try:
         plan_path = os.path.join(log_dir, "dependency-plan.json")
         dry_run = subprocess.run(
             [python, "-m", "pip", "install", "--dry-run", "--report", plan_path,
-             "--only-binary=:all:", "--disable-pip-version-check", *pip_packages],
+             "--no-cache-dir", "--only-binary=:all:", "--disable-pip-version-check", *pip_packages],
             capture_output=True, text=True
         )
         if dry_run.returncode != 0:
@@ -189,7 +189,7 @@ try:
                 "update aborted without changing them: " + ", ".join(replacements)
             )
         install = subprocess.run(
-            [python, "-m", "pip", "install", "--only-binary=:all:",
+            [python, "-m", "pip", "install", "--no-cache-dir", "--only-binary=:all:",
              "--disable-pip-version-check", *pip_packages],
             capture_output=True, text=True
         )
