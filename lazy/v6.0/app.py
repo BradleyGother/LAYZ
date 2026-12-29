@@ -1,6 +1,6 @@
 """LAZY 6.0 local API — conversational chat separated from desktop tasks."""
 from __future__ import annotations
-import os, asyncio, threading
+import os, asyncio, threading, json
 import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
@@ -12,11 +12,11 @@ from update_manager import check_for_updates, stage_update_and_restart
 OLLAMA_URL=os.getenv("OLLAMA_URL","http://127.0.0.1:11434").rstrip("/")
 VISION_MODEL=os.getenv("VISION_MODEL","qwen2.5vl:3b")
 CHAT_MODEL=os.getenv("CHAT_MODEL","qwen2.5:3b")
-CHAT_SYSTEM_PROMPT=("You are LAZY, a helpful local conversational assistant. Chat naturally, answer questions, "
-"and help the user think through ideas. Conversation is not permission to control the desktop. Never claim "
-"to have performed a desktop action. If the user wants an action, help formulate a clear task and tell them "
-"they can explicitly add it to the task panel and press Start task. Do not trigger or imply task execution.")
-app=FastAPI(title="LAZY 6.0 Autonomous Assistant",version="6.0.5")
+CHAT_SYSTEM_PROMPT=("You are LAZY, a helpful local conversational assistant. Return only a valid JSON object with exactly two keys: reply (string) and desktop_task (string or null). "
+"For the latest user message, set desktop_task to the exact latest user message when it clearly and explicitly asks you to perform an action on this Windows desktop, such as opening an application, navigating a browser, typing text, or interacting with the desktop. Preserve the wording and any quoted text exactly; do not invent extra actions. "
+"Set desktop_task to null for questions, explanations, recommendations, brainstorming, ordinary writing requests, or vague/ambiguous mentions that do not explicitly ask for a desktop action. "
+"When desktop_task is not null, reply naturally and ask: Would you like me to run that as a desktop task? Never claim the task has already been performed. A desktop task is only started after the user confirms. Conversation itself is never permission to control the desktop.")
+app=FastAPI(title="LAZY 6.0 Autonomous Assistant",version="6.0.6")
 agent=AgentController(OLLAMA_URL,VISION_MODEL)
 voice=VoiceEngine(on_stop=agent.stop)
 
@@ -64,18 +64,21 @@ async def home():
 <section class="panel"><h2>Desktop task</h2><p class="muted">Only put instructions here when you want LAZY to operate the desktop.</p><textarea id="task" class="taskinput" rows="4" placeholder="A task you explicitly want LAZY to perform…"></textarea><div class="taskbuttons"><button onclick="start()">Start task</button><button onclick="stop()">STOP</button></div><div id="status" class="status">Desktop control is idle.</div><button onclick="refresh()">Refresh screen preview</button><div id="screenPlaceholder" class="screen-placeholder" role="status"><span class="info-icon" aria-hidden="true">i</span><span>Desktop preview appears when refreshed.</span></div><img id="screen" class="screen" alt="Desktop screen preview" hidden><details style="margin-top:12px"><summary>Task diagnostics</summary><pre id="log"></pre></details></section>
 </div><script>
 async function api(p,b){let r=await fetch(p,{method:b?'POST':'GET',headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});let d=await r.json();if(!r.ok)throw Error(d.detail||'Request failed');return d}
-let voiceReplies=true,chatHistory=[],lastTranscript='';
+let voiceReplies=true,chatHistory=[],lastTranscript='',pendingDesktopTask=null;
 let availableUpdate=false;
 async function checkUpdates(){const check=document.getElementById('checkUpdates'),install=document.getElementById('installUpdate'),status=document.getElementById('updateStatus');check.disabled=true;install.disabled=true;status.textContent='Checking GitHub for updates…';try{const d=await api('/api/update/check');availableUpdate=!!d.update_available;install.disabled=!availableUpdate;status.textContent=availableUpdate?('Update '+d.latest_version+' is available. '+(d.notes||'')):'LAZY is up to date ('+d.current_version+').'}catch(e){status.textContent='Update check failed: '+e.message}finally{check.disabled=false}}
 async function installUpdate(){if(!availableUpdate)return;const check=document.getElementById('checkUpdates'),install=document.getElementById('installUpdate'),status=document.getElementById('updateStatus');check.disabled=true;install.disabled=true;status.textContent='Downloading and verifying update… LAZY will restart automatically.';try{const d=await api('/api/update/install',{});status.textContent=d.message||'LAZY is restarting to install the update.'}catch(e){status.textContent='Update failed: '+e.message;check.disabled=false;install.disabled=false}}
 document.getElementById('checkUpdates').addEventListener('click',checkUpdates);
 document.getElementById('installUpdate').addEventListener('click',installUpdate);
-function addMessage(role,content,taskText=null){let box=document.createElement('div');box.className='message '+role;let who=document.createElement('div');who.className='who';who.textContent=role==='user'?'You':'LAZY';let body=document.createElement('div');body.textContent=content;box.append(who,body);if(role==='user'){let actions=document.createElement('div');actions.className='chat-actions';let b=document.createElement('button');b.textContent='Add this message to task';b.onclick=()=>{document.getElementById('task').value=content;document.getElementById('task').focus();document.getElementById('status').textContent='Message copied to task. Review it, then press Start task when ready.'};actions.append(b);box.append(actions)}document.getElementById('chatlog').append(box);document.getElementById('chatlog').scrollTop=999999}
-async function sendChat(text){let input=document.getElementById('chatInput');let message=(text??input.value).trim();if(!message)return;input.value='';chatHistory.push({role:'user',content:message});addMessage('user',message);input.disabled=true;try{let d=await api('/api/chat',{messages:chatHistory});chatHistory.push({role:'assistant',content:d.reply});addMessage('assistant',d.reply);if(voiceReplies){try{await api('/api/voice/speak',{text:d.reply.slice(0,5000)})}catch(e){document.getElementById('voice').textContent=e.message}}}catch(e){chatHistory.pop();addMessage('assistant','I could not reach the local chat model: '+e.message)}finally{input.disabled=false;input.focus()}}
+function addMessage(role,content,taskText=null){let box=document.createElement('div');box.className='message '+role;let who=document.createElement('div');who.className='who';who.textContent=role==='user'?'You':'LAZY';let body=document.createElement('div');body.textContent=content;box.append(who,body);if(role==='user'){let actions=document.createElement('div');actions.className='chat-actions';let b=document.createElement('button');b.textContent='Add this message to task';b.onclick=()=>{document.getElementById('task').value=content;document.getElementById('task').focus();document.getElementById('status').textContent='Message copied to task. Review it, then press Start task when ready.'};actions.append(b);box.append(actions)}if(role==='assistant'&&taskText){pendingDesktopTask=taskText;let actions=document.createElement('div');actions.className='chat-actions';let yes=document.createElement('button');yes.textContent='Yes, run desktop task';yes.onclick=()=>confirmDesktopTask(true);let no=document.createElement('button');no.textContent='No, just chat';no.onclick=()=>confirmDesktopTask(false);actions.append(yes,no);box.append(actions)}document.getElementById('chatlog').append(box);document.getElementById('chatlog').scrollTop=999999}
+async function confirmDesktopTask(approved){let task=pendingDesktopTask;pendingDesktopTask=null;if(!task)return;if(!approved){addMessage('assistant','Okay. I will leave the desktop alone.');return}document.getElementById('task').value=task;document.getElementById('status').textContent='Confirmed. Starting the desktop task…';await start()}
+function isYes(text){return /^(yes|yeah|yep|sure|do it|run it|go ahead|please do|okay|ok)[.!\\s]*$/i.test(text.trim())}
+function isNo(text){return /^(no|no thanks|not now|cancel|leave it|just chat)[.!\\s]*$/i.test(text.trim())}
+async function sendChat(text){let input=document.getElementById('chatInput');let message=(text??input.value).trim();if(!message)return;input.value='';if(pendingDesktopTask&&isYes(message)){addMessage('user',message);await confirmDesktopTask(true);return 'confirmed'}if(pendingDesktopTask&&isNo(message)){addMessage('user',message);await confirmDesktopTask(false);return 'declined'}if(pendingDesktopTask)pendingDesktopTask=null;chatHistory.push({role:'user',content:message});addMessage('user',message);input.disabled=true;try{let d=await api('/api/chat',{messages:chatHistory});chatHistory.push({role:'assistant',content:d.reply});addMessage('assistant',d.reply,d.desktop_task||null);if(voiceReplies){try{await api('/api/voice/speak',{text:d.reply.slice(0,5000)})}catch(e){document.getElementById('voice').textContent=e.message}}return d.desktop_task?'confirmation-pending':'sent'}catch(e){chatHistory.pop();addMessage('assistant','I could not reach the local chat model: '+e.message);return 'error'}finally{input.disabled=false;input.focus()}}
 document.getElementById('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat()}});
 function toggleSpeech(){voiceReplies=!voiceReplies;document.getElementById('speech').textContent=voiceReplies?'Voice replies: on':'Voice replies: off'}
 async function listen(){try{await api('/api/voice/start',{});document.getElementById('voice').textContent='Listening locally. Speak naturally, then select Finish speaking.'}catch(e){document.getElementById('voice').textContent=e.message}}
-async function finishDictation(){try{let d=await api('/api/voice/stop',{});let transcript=(d.transcript||'').trim();if(d.agent){document.getElementById('voice').textContent='Stop command received.';document.getElementById('status').textContent='Stop requested.'}else if(transcript){document.getElementById('voice').textContent='Recognised. Sending to conversation…';await sendChat(transcript);document.getElementById('voice').textContent='Voice message sent to conversation. No desktop task was started.'}else{document.getElementById('voice').textContent=d.message||'No speech detected.'}}catch(e){document.getElementById('voice').textContent=e.message}}
+async function finishDictation(){try{let d=await api('/api/voice/stop',{});let transcript=(d.transcript||'').trim();if(d.agent){document.getElementById('voice').textContent='Stop command received.';document.getElementById('status').textContent='Stop requested.'}else if(transcript){document.getElementById('voice').textContent='Recognised. Sending to conversation…';let outcome=await sendChat(transcript);document.getElementById('voice').textContent=outcome==='confirmation-pending'?'Request sent. Say “yes” to run it as a desktop task, or choose No in the conversation.':outcome==='confirmed'?'Confirmation received. Desktop task started.':outcome==='declined'?'Okay, desktop task cancelled.':'Voice message sent to conversation.'}else{document.getElementById('voice').textContent=d.message||'No speech detected.'}}catch(e){document.getElementById('voice').textContent=e.message}}
 async function cancelDictation(){try{await api('/api/voice/cancel',{});document.getElementById('voice').textContent='Dictation cancelled.'}catch(e){document.getElementById('voice').textContent=e.message}}
 async function start(){try{let task=document.getElementById('task').value.trim();if(!task)throw Error('Add an instruction to the task box first.');let d=await api('/api/agent/start',{task});document.getElementById('status').textContent='Task started';poll()}catch(e){document.getElementById('status').textContent=e.message}}
 async function stop(){try{await api('/api/agent/stop',{});document.getElementById('status').textContent='Stop requested'}catch(e){document.getElementById('status').textContent=e.message}}
@@ -103,12 +106,20 @@ async def chat(request: Request,payload: dict):
     if total>12000: raise HTTPException(422,detail="Conversation context is too large; start a new conversation.")
     try:
         async with httpx.AsyncClient(timeout=90.0) as client:
-            response=await client.post(OLLAMA_URL+"/api/chat",json={"model":CHAT_MODEL,"stream":False,"messages":[{"role":"system","content":CHAT_SYSTEM_PROMPT},*safe]})
+            response=await client.post(OLLAMA_URL+"/api/chat",json={"model":CHAT_MODEL,"stream":False,"format":"json","messages":[{"role":"system","content":CHAT_SYSTEM_PROMPT},*safe]})
             response.raise_for_status()
             data=response.json()
-        reply=data.get("message",{}).get("content","").strip()
-        if not reply: raise ValueError("The chat model returned an empty reply.")
-        return {"reply":reply,"model":CHAT_MODEL}
+        raw=data.get("message",{}).get("content","").strip()
+        if not raw: raise ValueError("The chat model returned an empty reply.")
+        try:
+            structured=json.loads(raw)
+        except json.JSONDecodeError:
+            structured={"reply":raw,"desktop_task":None}
+        reply=structured.get("reply") if isinstance(structured,dict) else None
+        task=structured.get("desktop_task") if isinstance(structured,dict) else None
+        if not isinstance(reply,str) or not reply.strip(): raise ValueError("The chat model returned an invalid reply.")
+        if not isinstance(task,str) or not task.strip() or len(task)>2000: task=None
+        return {"reply":reply.strip(),"desktop_task":task.strip() if task else None,"model":CHAT_MODEL}
     except (httpx.HTTPError,ValueError) as exc:
         raise HTTPException(503,detail=f"Local chat model unavailable: {exc}") from exc
 
