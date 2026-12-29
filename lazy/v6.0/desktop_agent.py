@@ -124,7 +124,7 @@ def execute_action(action: dict[str, Any]) -> dict[str, Any]:
         return {"status": "key_pressed", "key": key.lower()}
     if kind == "hotkey":
         keys = action.get("text")
-        allowed = {"ctrl+c", "ctrl+a", "ctrl+f", "ctrl+l", "alt+tab", "win+e"}
+        allowed = {"ctrl+c", "ctrl+v", "ctrl+a", "ctrl+f", "ctrl+l", "alt+tab", "win+e"}
         if not isinstance(keys, str) or keys.lower() not in allowed:
             raise ValueError("Shortcut is not on the approved shortcut list.")
         pyautogui.hotkey(*keys.lower().split("+"))
