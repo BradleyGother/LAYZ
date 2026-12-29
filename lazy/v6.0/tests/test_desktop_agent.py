@@ -99,3 +99,24 @@ def test_type_uses_reliable_key_interval(monkeypatch):
     result=desktop_agent.execute_action({"type":"type","text":"i love myself"})
     assert result=={"status":"typed","characters":13}
     assert calls==[("i love myself",0.04)]
+
+
+def test_direct_steam_launch_uses_approved_start_menu_route(monkeypatch):
+    calls=[]
+    monkeypatch.setattr(desktop_agent.pyautogui,"press",lambda key:calls.append(("press",key)))
+    monkeypatch.setattr(desktop_agent.pyautogui,"write",lambda text,interval:calls.append(("write",text)))
+    monkeypatch.setattr(desktop_agent.time,"sleep",lambda seconds:None)
+    result=desktop_agent.execute_action({"type":"launch","application":"steam"})
+    assert result=={"status":"search_launched","application":"Steam"}
+    assert calls[0]==("press","win")
+    assert ("write","Steam") in calls
+
+
+def test_launch_search_allows_steam(monkeypatch):
+    calls=[]
+    monkeypatch.setattr(desktop_agent.pyautogui,"press",lambda key:calls.append(("press",key)))
+    monkeypatch.setattr(desktop_agent.pyautogui,"write",lambda text,interval:calls.append(("write",text)))
+    monkeypatch.setattr(desktop_agent.time,"sleep",lambda seconds:None)
+    result=desktop_agent.execute_action({"type":"launch_search","application":"Steam"})
+    assert result=={"status":"search_launched","application":"Steam"}
+    assert ("write","Steam") in calls
