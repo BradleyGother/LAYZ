@@ -97,3 +97,10 @@ def test_update_routes_are_local_only():
     client = TestClient(app.app, client=("192.0.2.9", 1234))
     assert client.get("/api/update/check").status_code == 403
     assert client.post("/api/update/install").status_code == 403
+
+def test_homepage_displays_installed_version():
+    with TestClient(app.app) as client:
+        response = client.get("/")
+    assert response.status_code == 200
+    assert "<title>LAZY 6.0.1</title>" in response.text
+    assert "<h1>LAZY 6.0.1 <small>Development</small></h1>" in response.text
