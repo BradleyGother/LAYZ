@@ -5,7 +5,7 @@ def test_health():
     with TestClient(app.app) as client:
         response=client.get("/health")
     assert response.status_code==200
-    assert response.json()["version"]=="6.0.5"
+    assert response.json()["version"]=="6.0.6"
 
 def test_desktop_routes_are_local_only():
     client=TestClient(app.app,client=("192.0.2.9",1234))
@@ -102,8 +102,8 @@ def test_homepage_displays_installed_version():
     with TestClient(app.app) as client:
         response = client.get("/")
     assert response.status_code == 200
-    assert "<title>LAZY 6.0.5</title>" in response.text
-    assert "<h1>LAZY 6.0.5 <small>Development</small></h1>" in response.text
+    assert "<title>LAZY 6.0.6</title>" in response.text
+    assert "<h1>LAZY 6.0.6 <small>Development</small></h1>" in response.text
 
 def test_homepage_shows_preview_info_placeholder_without_broken_image():
     with TestClient(app.app) as client:
@@ -113,3 +113,75 @@ def test_homepage_shows_preview_info_placeholder_without_broken_image():
     assert 'class="info-icon"' in response.text
     assert "Desktop preview appears when refreshed." in response.text
     assert 'id="screen" class="screen" alt="Desktop screen preview" hidden' in response.text
+
+
+def test_chat_returns_confirmable_desktop_task_candidate(monkeypatch):
+    import json
+
+    class FakeResponse:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"message": {"content": json.dumps({
+                "reply": "Would you like me to run that as a desktop task?",
+                "desktop_task": "Open Notepad and type Hello.",
+            })}}
+
+    class FakeClient:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def post(self, url, json=None):
+            assert json["format"] == "json"
+            return FakeResponse()
+
+    monkeypatch.setattr(app.httpx, "AsyncClient", lambda **kwargs: FakeClient())
+    with TestClient(app.app) as client:
+        response = client.post("/api/chat", json={"messages": [
+            {"role": "user", "content": "Open Notepad and type Hello."}
+        ]})
+    assert response.status_code == 200
+    assert response.json()["desktop_task"] == "Open Notepad and type Hello."
+    assert response.json()["reply"].startswith("Would you like")
+
+
+def test_chat_falls_back_to_conversation_when_model_does_not_return_json(monkeypatch):
+    class FakeResponse:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"message": {"content": "Here is the answer to your question."}}
+
+    class FakeClient:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def post(self, url, json=None):
+            return FakeResponse()
+
+    monkeypatch.setattr(app.httpx, "AsyncClient", lambda **kwargs: FakeClient())
+    with TestClient(app.app) as client:
+        response = client.post("/api/chat", json={"messages": [
+            {"role": "user", "content": "What is a desktop task?"}
+        ]})
+    assert response.status_code == 200
+    assert response.json()["reply"] == "Here is the answer to your question."
+    assert response.json()["desktop_task"] is None
+
+
+def test_homepage_includes_voice_task_confirmation_handoff():
+    with TestClient(app.app) as client:
+        response = client.get("/")
+    assert response.status_code == 200
+    assert "Yes, run desktop task" in response.text
+    assert "No, just chat" in response.text
+    assert "pendingDesktopTask&&isYes(message)" in response.text
+    assert "await start()" in response.text
