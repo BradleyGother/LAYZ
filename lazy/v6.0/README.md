@@ -1,10 +1,10 @@
-# LAZY 6.0 — Conversational Voice Assistant and Desktop Operator
+# LAZY 6.0.8 — Public Preview
 
-> Development build. This is not yet a production release. LAZY 5.4.1 remains separate and unchanged.
+> Public testing preview. This is not yet a production release. LAZY 5.4.1 remains available separately as the legacy rollback version.
 
-LAZY 6.0 is a local-first Windows assistant prototype with two deliberately separate modes: a conversational chat and an explicitly started desktop task runner.
+LAZY 6.0.8 is a local-first Windows assistant with two deliberately separate modes: conversational chat and an explicitly started desktop task runner.
 
-## Current prototype
+## Current preview features
 
 - **Conversation:** type or dictate naturally and receive a response from the local Ollama chat model (default `qwen2.5:3b`).
 - Conversation history is held in the browser for the current page session and sent to the local chat endpoint as context.
@@ -18,30 +18,31 @@ LAZY 6.0 is a local-first Windows assistant prototype with two deliberately sepa
 - API binds only to 127.0.0.1.
 - PyAutoGUI emergency fail-safe remains enabled (move the mouse to the upper-left corner to abort a PyAutoGUI action).
 
-## Install on Windows for testing
+## Install on Windows
 
-1. Make sure Ollama is installed and running locally with both `qwen2.5:3b` and `qwen2.5vl:3b` available.
-2. Run `install_windows.bat`. This creates a dedicated `.venv`, installs LAZY 6.0 requirements and downloads the Vosk offline English speech model.
-3. Run `run_windows.bat`.
+1. Install Python 3.12 (64-bit) and Ollama.
+2. Start Ollama and make sure both `qwen2.5:3b` and `qwen2.5vl:3b` are available. Model downloads are separate and can be large.
+3. Extract this ZIP into its own folder. Do not install over LAZY 5.4.1 or another LAZY version.
+4. Run `install_windows.bat`. This creates a dedicated `.venv`, installs the pinned LAZY 6.0 dependency ranges and downloads the Vosk offline English speech model.
+5. Run `run_windows.bat`.
+6. Open `http://127.0.0.1:8766`.
 
-For normal application updates, use **Check for updates** in the LAZY webpage. If a newer approved application version is available, select **Install update & restart**; LAZY downloads and verifies the manifest-listed files, closes, applies the update and restarts. The updater preserves `.venv`, the local `models` folder, `.env` and log files, and keeps backups of replaced files under `.lazy_update`. It does not install or upgrade Python packages or supporting software, or download models; dependency and supporting-software changes must be reviewed separately. `update_windows.bat` remains available as a manual recovery/bootstrap route.
-4. Open `http://127.0.0.1:8766`.
-5. Start by typing or dictating a normal chat message. To request desktop control, choose **Add this message to task**, review the task box, then press **Start task**.
+LAZY 6.0 uses port 8766, separate from LAZY 5.4.1's port 8765. Set `CHAT_MODEL` or `VISION_MODEL` environment variables to override the respective Ollama model names.
 
-The version uses port 8766, separate from LAZY 5.4's port 8765. Keep this development build in its own folder. Set `CHAT_MODEL` or `VISION_MODEL` environment variables to override the respective Ollama model names.
+For normal application updates, use **Check for updates** in the LAZY webpage. If a newer approved application version is available, select **Install update & restart**. The updater downloads and verifies manifest-listed files, preserves `.venv`, the local `models` folder, `.env` and log files, and keeps backups of replaced files under `.lazy_update`. It does not install or upgrade Python packages or supporting software, or download models; dependency and supporting-software changes must be reviewed separately.
 
-## Important limitations
+## Important limitations — read before use
 
-- This is an early development prototype, not a finished general-purpose PC operator.
+- This is an early public preview, not a finished general-purpose PC operator.
 - Conversation history is currently kept in browser memory only; refreshing the page starts a new conversation.
-- The local chat model is separate from ChatGPT and does not connect to this ChatGPT account or its conversations.
-- Notepad, Calculator, File Explorer and Paint have direct launch entries. A small exact-name allowlist of common applications (Chrome, Edge, Firefox, VS Code, Word, Excel and PowerPoint) can be searched through the Windows Start menu. Arbitrary search terms and unlisted applications are rejected; this avoids relying on a bypassable blocklist for system utilities.
+- The local chat model is separate from ChatGPT and does not connect to any ChatGPT account or conversations.
+- Notepad, Calculator, File Explorer and Paint have direct launch entries. A small exact-name allowlist of common applications (Chrome, Edge, Firefox, VS Code, Word, Excel and PowerPoint) can be searched through the Windows Start menu. Arbitrary search terms and unlisted applications are rejected.
 - Desktop actions are limited and validated. LAZY does not execute arbitrary shell commands or scripts.
 - The model is instructed not to perform consequential actions such as deleting, sending, purchasing or installing. The keyboard allowlist also excludes Delete, paste and save shortcuts. Form submission, file saving, deletion, installation and other consequential actions must remain manual until an explicit confirmation workflow is implemented.
 - Voice recognition is push-to-talk, not an always-on wake-word listener. Audio is processed locally.
 - Screen capture is used during an active task and can be refreshed manually. It is not a hidden background recorder.
 - Stop is checked between model planning and desktop actions. If local model inference is in progress, the UI may take time to report the stopped state; no new action is issued after the pending inference returns.
-- A real Windows desktop acceptance test is still required. GitHub-hosted CI cannot prove the actual microphone, speakers, Ollama installation, GPU backend, display scaling or desktop behaviour on the user's PC.
+- **Real Windows desktop acceptance testing is still outstanding.** GitHub-hosted CI cannot prove the actual microphone, speakers, Ollama installation, GPU backend, display scaling or desktop behaviour on an individual PC. Test desktop actions with supervision before relying on them.
 
 ## Safety and privacy
 
@@ -59,7 +60,7 @@ Run from this directory:
 .\.venv\Scripts\python.exe -m pytest tests -q
 ```
 
-GitHub Actions runs Python compilation and automated unit/API tests on Windows for this development branch.
+GitHub Actions runs Python compilation and automated unit/API tests on Windows. These automated tests do not replace real-PC acceptance testing.
 
 ## Development status
 
@@ -70,7 +71,5 @@ GitHub Actions runs Python compilation and automated unit/API tests on Windows f
 - [x] Vision-guided, bounded action loop.
 - [x] Local-only API and stop controls.
 - [x] Unit and API test suite plus Windows CI workflow.
-- [ ] Validate chat responses against the real local Ollama model on Windows.
-- [ ] Validate the full voice and desktop flow against the real Windows desktop.
+- [ ] Complete supervised real-PC acceptance tests for voice and desktop actions.
 - [ ] Improve stop responsiveness during model inference.
-- [ ] Run real-PC acceptance tests before any release.
