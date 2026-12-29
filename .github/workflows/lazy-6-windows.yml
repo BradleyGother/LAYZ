@@ -2,9 +2,9 @@ name: LAZY 6.0 Windows tests
 on:
   push:
     branches: [main, development/lazy-6.0-autonomous-assistant]
-    paths: ["lazy/v6.0/**",".github/workflows/lazy-6-windows.yml"]
+    paths: ["lazy/v6.0/**",".github/workflows/lazy-6-windows.yml",".github/workflows/windows-release.yml"]
   pull_request:
-    paths: ["lazy/v6.0/**",".github/workflows/lazy-6-windows.yml"]
+    paths: ["lazy/v6.0/**",".github/workflows/lazy-6-windows.yml",".github/workflows/windows-release.yml"]
   workflow_dispatch:
 permissions:
   contents: read
