@@ -144,11 +144,13 @@ class ContinuousVoiceListener:
                 self.state = "listening"
                 self.message = "Listening locally with echo cancellation and Hush noise filtering. Audio is never recorded."
             speech_active = False
+            last_activity_publish = 0.0
             while not self.stop_event.is_set():
                 if self.pause_event.is_set():
                     pipeline.clear_pending_audio()
                     recognizer = KaldiRecognizer(self.model, SAMPLE_RATE)
                     speech_active = False
+                    last_activity_publish = 0.0
                     self.stop_event.wait(0.05)
                     continue
                 pcm = pipeline.read_pcm(timeout=0.2)
@@ -158,16 +160,26 @@ class ContinuousVoiceListener:
                 del pcm
                 if accepted:
                     speech_active = False
+                    last_activity_publish = 0.0
                     if text:
                         self._publish(text)
                     del text
-                elif text and not speech_active:
-                    # Keep only the unspoken text cursor; stop local TTS now.
-                    self._handle_partial_speech()
-                    speech_active = True
+                elif text:
+                    now = time.monotonic()
+                    if not speech_active:
+                        # First cleaned partial interrupts LAZY immediately.
+                        self._handle_partial_speech()
+                        speech_active = True
+                        last_activity_publish = now
+                    elif now - last_activity_publish >= 0.35:
+                        # Keep the silence timer alive while the user continues
+                        # speaking, without flooding the text-only event buffer.
+                        self._publish_activity()
+                        last_activity_publish = now
                     del text
-                elif not text:
+                else:
                     speech_active = False
+                    last_activity_publish = 0.0
             with self.lock:
                 self.state = "off"
                 self.message = "Always-on microphone is off. Temporary audio buffers cleared."
@@ -280,8 +292,8 @@ def install_voice_controls(app, voice):
  let sequence=0, pollTimer=null, speechTimer=null, speechDeadline=0, pendingSpeech=[], lastCommand='', lastCommandAt=0;
  async function post(url,data={}){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw Error(d.detail||'Request failed');return d}
  function armSpeechTimer(){if(speechTimer)clearInterval(speechTimer);speechDeadline=Date.now()+SPEECH_END_SILENCE_MS;countdown.textContent='Reply in 3…';speechTimer=setInterval(async()=>{const remaining=speechDeadline-Date.now();const seconds=Math.max(0,Math.ceil(remaining/1000));countdown.textContent=seconds>0?('Reply in '+seconds+'…'):'Reply in 0';if(remaining<=0){clearInterval(speechTimer);speechTimer=null;countdown.textContent='Reply in 0';const utterance=pendingSpeech.join(' ').trim();pendingSpeech=[];speechDeadline=0;if(utterance)await command(utterance)}},100)}
- function queueSpeech(raw){if(!raw||!raw.trim())return;pendingSpeech.push(raw.trim());let size=pendingSpeech.reduce((n,x)=>n+x.length,0);while(size>4000&&pendingSpeech.length){size-=pendingSpeech.shift().length}if(pendingSpeech.length>32)pendingSpeech=pendingSpeech.slice(-32);armSpeechTimer()}
- function noteSpeechActivity(){if(pendingSpeech.length)armSpeechTimer()}
+ function queueSpeech(raw){if(!raw||!raw.trim())return;pendingSpeech.push(raw.trim());let size=pendingSpeech.reduce((n,x)=>n+x.length,0);while(size>4000&&pendingSpeech.length){size-=pendingSpeech.shift().length}if(pendingSpeech.length>32)pendingSpeech=pendingSpeech.slice(-32);if(!speechTimer)armSpeechTimer()}
+ function noteSpeechActivity(){armSpeechTimer()}
  async function enable(on){try{const d=await post('/api/voice/always-on',{enabled:on});status.textContent=d.message||'Microphone state changed.';if(on)poll();else{if(pollTimer)clearTimeout(pollTimer);if(speechTimer)clearInterval(speechTimer);pollTimer=null;speechTimer=null;speechDeadline=0;pendingSpeech=[];countdown.textContent=''}}catch(e){toggle.checked=false;status.textContent=e.message}}
  toggle.addEventListener('change',()=>enable(toggle.checked));
  async function command(raw){
