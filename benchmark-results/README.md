@@ -111,3 +111,8 @@ Every person submitting a benchmark must have their **own GitHub account** and a
 Submissions are pushed to the contributor's **own GitHub fork** (`https://github.com/<their-login>/LAYZ`) and opened as a pull request against the public `BradleyGother/LAYZ` repository. Contributors do not need write access to the maintainer's repository. The public benchmark record contains only the contributor's public GitHub login and the friendly machine label they choose, alongside the benchmark metrics. Authentication remains local to GitHub CLI and is never written into benchmark JSON, the build, the website, or the repository.
 
 Do not share GitHub credentials. If a contributor is signed into the wrong GitHub account, they should cancel and run `gh auth logout` followed by `gh auth login` with their own account before uploading.
+
+
+## Provisional development progress records
+
+Provisional CPU/automatic-mode inference runs are included in the comparison dashboard so development progress can be tracked before a final LAZY build is designated. These records retain `lazy_version: null` when the source did not capture the running application's version. They are labelled as diagnostic/inference-only and must not be interpreted as improvements caused by a particular LAZY release. When the final build and benchmark protocol are established, provisional records can be retired or superseded without rewriting the original measurements.

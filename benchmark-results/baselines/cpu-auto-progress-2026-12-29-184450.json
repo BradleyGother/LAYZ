@@ -1,0 +1,110 @@
+{
+  "schema_version": "1.0",
+  "record_id": "cpu-auto-progress-2026-12-29-184450",
+  "record_type": "baseline",
+  "visibility": "public",
+  "verification": {
+    "level": "reviewed_report",
+    "status": "verified",
+    "checks": [
+      "Uploaded source report reviewed; three measured runs and one warm-up per model were present for each mode.",
+      "Ollama process listing after each mode reported 100% CPU for both models; automatic mode did not select a GPU.",
+      "Raw response text, PNP device identifiers, process listings, local paths, and unnecessary diagnostic fields were excluded.",
+      "LAZY application version was not captured; this is a provisional inference-only progress record."
+    ]
+  },
+  "software": {
+    "os": "Windows 11 build 26300",
+    "python_version": "3.12.0",
+    "ollama_version": "0.40.26",
+    "lazy_version": null,
+    "benchmark_tool": "LAZY local text and vision baseline diagnostic",
+    "benchmark_tool_revision": null
+  },
+  "hardware": {
+    "motherboard": "ASRock H610M-HVS/M.2 R2.0",
+    "cpu": {
+      "model": "12th Gen Intel Core i5-12400",
+      "cores": 6,
+      "threads": 12
+    },
+    "ram_gib": 23.8,
+    "gpus": [
+      {
+        "name": "AMD Radeon RX 9060 XT",
+        "driver_version": "32.0.32031.5009",
+        "memory_reported_gib": 4,
+        "memory_type_note": "Windows adapter-reported value; not a dedicated VRAM measurement."
+      },
+      {
+        "name": "Intel UHD Graphics 730",
+        "driver_version": "31.0.101.5592",
+        "memory_reported_gib": 2,
+        "memory_type_note": "Windows adapter-reported shared-memory value; not dedicated VRAM."
+      }
+    ]
+  },
+  "models": [
+    {
+      "role": "text",
+      "tag": "qwen2.5:3b",
+      "digest_prefix": "357c53fb659c"
+    },
+    {
+      "role": "vision",
+      "tag": "qwen2.5vl:3b",
+      "digest_prefix": "fb90415cde1e"
+    }
+  ],
+  "protocol": {
+    "runs_per_test": 3,
+    "warmup_runs": 1,
+    "notes": "Provisional CPU and automatic-mode local Ollama inference comparison. Automatic mode selected CPU in this run. Vision workload is a two-token red-square recognition smoke test, not a comprehensive vision workload. Not an end-to-end LAZY application benchmark."
+  },
+  "submitted_at_utc": "2026-12-29T16:42:55.936065Z",
+  "device_results": [
+    {
+      "device": "CPU (Intel Core i5-12400)",
+      "backend": "CPU",
+      "status": "PASS",
+      "gpu_allocation": "Ollama reported 100% CPU for both models.",
+      "text": {
+        "model": "qwen2.5:3b",
+        "average_generation_tokens_per_second": 13.63,
+        "average_wall_seconds": 9.11
+      },
+      "vision": {
+        "model": "qwen2.5vl:3b",
+        "average_wall_seconds": 0.259,
+        "generated_tokens": 2
+      }
+    },
+    {
+      "device": "Automatic mode (CPU selected)",
+      "backend": "Auto → CPU",
+      "status": "PASS",
+      "gpu_allocation": "Ollama reported 100% CPU for both models; no GPU selected.",
+      "text": {
+        "model": "qwen2.5:3b",
+        "average_generation_tokens_per_second": 12.87,
+        "average_wall_seconds": 9.645
+      },
+      "vision": {
+        "model": "qwen2.5vl:3b",
+        "average_wall_seconds": 0.21,
+        "generated_tokens": 2
+      }
+    }
+  ],
+  "notes": [
+    "Provisional development-progress record added so CPU and automatic-mode measurements can be viewed alongside earlier inference baselines before a final LAZY build is designated.",
+    "The source did not capture the LAZY application version or end-to-end LAZY API timings. The LAZY version is explicitly not captured; do not attribute these measurements to a specific LAZY release.",
+    "CPU text averaged 13.63 tokens/second; automatic text averaged 12.87 tokens/second. CPU vision averaged 0.259 seconds; automatic vision averaged 0.210 seconds.",
+    "Automatic mode behaved as CPU-backed in this run. These results do not establish GPU acceleration or a LAZY application-version improvement.",
+    "This provisional record may be retired or superseded when a final-build benchmark protocol and official baseline are established."
+  ],
+  "submission": {
+    "github_login": "BradleyGother",
+    "machine_label": "Home desktop · i5-12400 · RX 9060 XT"
+  }
+}
