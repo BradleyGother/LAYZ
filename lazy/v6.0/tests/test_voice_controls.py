@@ -208,3 +208,13 @@ def test_voice_discard_interrupted_endpoint_clears_speech_and_remainder(monkeypa
     assert response.status_code == 200
     assert response.json() == {"status": "cleared"}
     assert calls == [("stop", False), ("discard",)]
+
+
+
+def test_countdown_tracks_ongoing_speech_even_before_final_transcript():
+    with TestClient(app.app) as client:
+        body = client.get("/").text
+    assert "function noteSpeechActivity(){armSpeechTimer()}" in body
+    assert "if(!speechTimer)armSpeechTimer()" in body
+    source = __import__("inspect").getsource(ContinuousVoiceListener)
+    assert "now - last_activity_publish >= 0.35" in source
