@@ -9,6 +9,10 @@
     {
       "name": "run_lazy.py",
       "git_blob_sha": "e27f8eeb05db57f601c21d05dea218181e45542d"
+    },
+    {
+      "name": "desktop_agent.py",
+      "git_blob_sha": "a10f0363e25614a4527a98b4d8a76de68f1838ca"
     }
   ]
 }
