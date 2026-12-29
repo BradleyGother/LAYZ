@@ -238,7 +238,7 @@ def install_voice_controls(app, voice):
  const SPEECH_END_SILENCE_MS=3000;
  let sequence=0, pollTimer=null, speechTimer=null, pendingSpeech=[], lastCommand='', lastCommandAt=0;
  async function post(url,data={}){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw Error(d.detail||'Request failed');return d}
- function queueSpeech(raw){if(!raw||!raw.trim())return;pendingSpeech.push(raw.trim());if(speechTimer)clearTimeout(speechTimer);status.textContent='Speech captured. Waiting for 3 seconds of silence…';speechTimer=setTimeout(async()=>{const utterance=pendingSpeech.join(' ').replace(/\\s+/g,' ').trim();pendingSpeech=[];speechTimer=null;if(utterance)await command(utterance)},SPEECH_END_SILENCE_MS)}
+ function queueSpeech(raw){if(!raw||!raw.trim())return;pendingSpeech.push(raw.trim());if(speechTimer)clearTimeout(speechTimer);status.textContent='Speech captured. Waiting for 3 seconds of silence…';speechTimer=setTimeout(async()=>{const utterance=pendingSpeech.join(' ').trim();pendingSpeech=[];speechTimer=null;if(utterance)await command(utterance)},SPEECH_END_SILENCE_MS)}
  async function enable(on){try{const d=await post('/api/voice/always-on',{enabled:on});status.textContent=d.message||'Microphone state changed.';if(on)poll();else{if(pollTimer)clearTimeout(pollTimer);if(speechTimer)clearTimeout(speechTimer);pollTimer=null;speechTimer=null;pendingSpeech=[]}}catch(e){toggle.checked=false;status.textContent=e.message}}
  toggle.addEventListener('change',()=>enable(toggle.checked));
  async function command(raw){
