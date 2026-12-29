@@ -120,3 +120,34 @@ def test_launch_search_allows_steam(monkeypatch):
     result=desktop_agent.execute_action({"type":"launch_search","application":"Steam"})
     assert result=={"status":"search_launched","application":"Steam"}
     assert ("write","Steam") in calls
+
+def test_launch_accepts_any_application_name_via_start_search(monkeypatch):
+    calls=[]
+    monkeypatch.setattr(desktop_agent.pyautogui,"press",lambda key:calls.append(("press",key)))
+    monkeypatch.setattr(desktop_agent.pyautogui,"write",lambda text,interval:calls.append(("write",text)))
+    monkeypatch.setattr(desktop_agent.time,"sleep",lambda seconds:None)
+    result=desktop_agent.execute_action({"type":"launch","application":"My Custom App"})
+    assert result=={"status":"search_launched","application":"My Custom App"}
+    assert ("write","My Custom App") in calls
+
+
+def test_launch_executes_existing_exe_path_without_shell(monkeypatch, tmp_path):
+    executable=tmp_path/"Custom App.exe"
+    executable.write_bytes(b"test")
+    calls=[]
+    monkeypatch.setattr(desktop_agent.subprocess,"Popen",lambda command,**kwargs:calls.append((command,kwargs)))
+    result=desktop_agent.execute_action({"type":"launch","application":str(executable)})
+    assert result["status"]=="launched"
+    assert calls[0][0]==[str(executable.resolve())]
+    assert calls[0][1]["shell"] is False
+    assert calls[0][1]["cwd"]==str(tmp_path.resolve())
+
+
+def test_launch_rejects_missing_or_non_exe_paths(tmp_path):
+    missing=tmp_path/"missing.exe"
+    with pytest.raises(FileNotFoundError):
+        desktop_agent.execute_action({"type":"launch","application":str(missing)})
+    not_exe=tmp_path/"script.bat"
+    not_exe.write_text("echo unsafe")
+    with pytest.raises(FileNotFoundError):
+        desktop_agent.execute_action({"type":"launch","application":str(not_exe)})
