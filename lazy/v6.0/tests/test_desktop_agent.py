@@ -91,3 +91,11 @@ def test_hotkey_rejects_save_shortcut_pending_confirmation_flow():
 def test_action_rejects_fields_not_valid_for_its_action_type():
     with pytest.raises(ValueError):
         desktop_agent.execute_action({"type":"type","text":"hello","x":100,"y":100})
+
+
+def test_type_uses_reliable_key_interval(monkeypatch):
+    calls=[]
+    monkeypatch.setattr(desktop_agent.pyautogui,"write",lambda text,interval:calls.append((text,interval)))
+    result=desktop_agent.execute_action({"type":"type","text":"i love myself"})
+    assert result=={"status":"typed","characters":13}
+    assert calls==[("i love myself",0.04)]
