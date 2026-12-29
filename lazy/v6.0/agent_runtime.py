@@ -23,34 +23,35 @@ def extract_chrome_image_request(task: str) -> str | None:
     """Return a fixed Google Images URL for either common Chrome image-request phrasing."""
     # Natural phrasing: "open Chrome and show me a picture of a rabbit".
     direct = re.fullmatch(
-        r"\s*(?:please\s+)?open(?:\s+up)?\s+(?:google\s+)?chrome\\b.*?"
-        r"\\b(?:picture|pictures|image|images|photo|photos)\\s+of\\s+(?P<subject>.+?)\\s*[.!?]?\\s*",
+        r"\s*(?:please\s+)?open(?:\s+up)?\s+(?:google\s+)?chrome\b.*?"
+        r"\b(?:picture|pictures|image|images|photo|photos)\s+of\s+(?P<subject>.+?)\s*[.!?]?\s*",
         task,
         flags=re.IGNORECASE | re.DOTALL,
     )
     if direct:
-        subject = direct.group("subject").strip(" \\t.,!?;:")
+        subject = direct.group("subject").strip(" \t.,!?;:")
+        subject = re.sub(r"^(?:a|an|the)\s+", "", subject, flags=re.IGNORECASE)
         if not subject or len(subject) > 120 or any(ord(char) < 32 for char in subject):
             return None
         query = subject
-        if re.search(r"\\bmovie\\b", task, re.IGNORECASE) and not re.search(r"\\bmovie\\b", query, re.IGNORECASE):
+        if re.search(r"\bmovie\b", task, re.IGNORECASE) and not re.search(r"\bmovie\b", query, re.IGNORECASE):
             query += " movie"
         return "https://www.google.com/search?tbm=isch&q=" + quote_plus(query)
 
     # Subject-first phrasing: "open Blade in Chrome and find a picture".
     match = re.fullmatch(
-        r"\\s*(?:please\\s+)?open(?:\\s+up)?\\s+(?P<subject>.+?)"
-        r"\\s+in\\s+(?:google\\s+)?chrome\\b(?P<tail>.*)\\s*",
+        r"\s*(?:please\s+)?open(?:\s+up)?\s+(?P<subject>.+?)"
+        r"\s+in\s+(?:google\s+)?chrome\b(?P<tail>.*)\s*",
         task,
         flags=re.IGNORECASE | re.DOTALL,
     )
-    if not match or not re.search(r"\\b(?:picture|pictures|image|images|photo|photos)\\b", match.group("tail"), re.IGNORECASE):
+    if not match or not re.search(r"\b(?:picture|pictures|image|images|photo|photos)\b", match.group("tail"), re.IGNORECASE):
         return None
-    subject = match.group("subject").strip(" \\t.,!?;:")
+    subject = match.group("subject").strip(" \t.,!?;:")
     if not subject or len(subject) > 120 or any(ord(char) < 32 for char in subject):
         return None
     query = subject
-    if not re.search(r"\\bmovie\\b", query, re.IGNORECASE):
+    if not re.search(r"\bmovie\b", query, re.IGNORECASE):
         query += " movie"
     return "https://www.google.com/search?tbm=isch&q=" + quote_plus(query)
 
