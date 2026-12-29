@@ -1,6 +1,6 @@
 {
   "version": "6.0.8",
-  "notes": "Improves desktop text-entry reliability and Chrome Google Images searches by slowing keystroke delivery to prevent dropped characters.",
+  "notes": "Improves offline speech recognition with the preferred Vosk US English lgraph model, keeps the small model as a fallback, caches the loaded model, and improves final dictation flushing.",
   "files": [
     {
       "name": "app.py",
@@ -20,7 +20,7 @@
     },
     {
       "name": "voice_engine.py",
-      "git_blob_sha": "03bc729a9e7736d0dcfb1a974276a32f5ace95dd"
+      "git_blob_sha": "3454bd62ec5a10db357197c3f1665a94518f8824"
     },
     {
       "name": "run_lazy.py",
