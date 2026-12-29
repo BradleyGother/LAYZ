@@ -1,6 +1,6 @@
 {
   "version": "6.0.21",
-  "notes": "LAZY 6.0.21 refines the always-on voice panel layout and status order, and prevents duplicate Vosk words caused by substantially overlapping word timestamps while preserving genuine repeated words with separate timings. If timing metadata is unavailable, the original transcript is unchanged. Local/offline processing, the existing Vosk model, three-second silence handoff, audio buffer sizes and pinned supporting-software versions remain unchanged.",
+  "notes": "LAZY 6.0.21 refines the always-on voice panel layout and status order, and prevents duplicate Vosk words caused by substantially overlapping word timestamps while preserving genuine repeated words with separate timings. If timing metadata is unavailable, the original transcript is unchanged. Local/offline processing, the existing Vosk model, three-second silence handoff, audio buffer sizes and pinned supporting-software versions remain unchanged. Chat errors now include the local Ollama response details or a clear connection/timeout diagnosis.",
   "pip_packages": [
     "echoff==0.3.0",
     "livekit==1.1.18",
@@ -11,7 +11,7 @@
   "files": [
     {
       "name": "app.py",
-      "git_blob_sha": "a40d2eaa2e3540969f05032765c2edaaffa3bbc9"
+      "git_blob_sha": "5b0af9171592a71535c8c2d9596ec87ba710540f"
     },
     {
       "name": "update_manager.py",

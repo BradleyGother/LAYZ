@@ -401,3 +401,66 @@ def test_chat_composer_send_button_and_enter_preserve_text_on_failure():
     assert "if(fromInput)input.value=message" in html
     assert "chatHistory=previousHistory" in html
     assert "if(fromInput)input.value='';if(voiceReplies)" in html
+
+
+
+def test_chat_exposes_local_ollama_http_error_details(monkeypatch):
+    request = app.httpx.Request("POST", app.OLLAMA_URL + "/api/chat")
+    upstream = app.httpx.Response(
+        503,
+        text="model runner unavailable: model is still loading",
+        request=request,
+    )
+
+    class FakeResponse:
+        def raise_for_status(self):
+            raise app.httpx.HTTPStatusError(
+                "upstream service unavailable",
+                request=request,
+                response=upstream,
+            )
+
+    class FakeClient:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def post(self, url, json=None):
+            return FakeResponse()
+
+    monkeypatch.setattr(app.httpx, "AsyncClient", lambda **kwargs: FakeClient())
+    with TestClient(app.app) as client:
+        response = client.post("/api/chat", json={"messages": [
+            {"role": "user", "content": "Hello"}
+        ]})
+
+    assert response.status_code == 503
+    assert "HTTP 503" in response.json()["detail"]
+    assert app.CHAT_MODEL in response.json()["detail"]
+    assert "model runner unavailable: model is still loading" in response.json()["detail"]
+
+
+def test_chat_explains_when_local_ollama_cannot_be_reached(monkeypatch):
+    request = app.httpx.Request("POST", app.OLLAMA_URL + "/api/chat")
+
+    class FakeClient:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def post(self, url, json=None):
+            raise app.httpx.ConnectError("connection refused", request=request)
+
+    monkeypatch.setattr(app.httpx, "AsyncClient", lambda **kwargs: FakeClient())
+    with TestClient(app.app) as client:
+        response = client.post("/api/chat", json={"messages": [
+            {"role": "user", "content": "Hello"}
+        ]})
+
+    assert response.status_code == 503
+    assert "cannot connect to local Ollama" in response.json()["detail"]
+    assert app.OLLAMA_URL in response.json()["detail"]

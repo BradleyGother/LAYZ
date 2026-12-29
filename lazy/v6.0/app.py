@@ -777,8 +777,32 @@ async def chat(request: Request,payload: dict):
         task = task.strip() if task else None
         confirmation_id = issue_agent_confirmation(task) if task else None
         return {"reply":reply.strip(),"desktop_task":task,"confirmation_id":confirmation_id,"model":CHAT_MODEL}
+    except httpx.HTTPStatusError as exc:
+        upstream_detail = (exc.response.text or "").strip()[:600]
+        if not upstream_detail:
+            upstream_detail = exc.response.reason_phrase or "No response details were supplied."
+        raise HTTPException(
+            503,
+            detail=(
+                f"Local Ollama returned HTTP {exc.response.status_code} for chat model "
+                f"'{CHAT_MODEL}': {upstream_detail}"
+            ),
+        ) from exc
+    except httpx.ConnectError as exc:
+        raise HTTPException(
+            503,
+            detail=(
+                f"LAZY cannot connect to local Ollama at {OLLAMA_URL}. "
+                f"Start Ollama and check that it is listening locally. Details: {exc}"
+            ),
+        ) from exc
+    except httpx.TimeoutException as exc:
+        raise HTTPException(
+            503,
+            detail=f"Local Ollama timed out while loading or answering with '{CHAT_MODEL}': {exc}",
+        ) from exc
     except (httpx.HTTPError,ValueError) as exc:
-        raise HTTPException(503,detail=f"Local chat model unavailable: {exc}") from exc
+        raise HTTPException(503,detail=f"Local chat model unavailable: {type(exc).__name__}: {exc}") from exc
 
 @app.get("/api/desktop/status")
 async def desktop_status(request: Request):
