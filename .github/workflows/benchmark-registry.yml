@@ -24,6 +24,10 @@ jobs:
           python-version: "3.12"
       - name: Validate registry JSON and privacy fields
         run: python benchmark-results/tools/validate_registry.py
+      - name: Test local LAZY benchmark runner
+        run: |
+          python -m py_compile benchmark-results/tools/run_lazy_benchmark.py
+          python -m unittest discover -s benchmark-results/tools -p "test_*.py" -v
       - name: Check website files and JavaScript syntax
         run: |
           test -s benchmark-site/index.html
@@ -39,7 +43,7 @@ jobs:
                   for key,value in attrs:
                       if key=="id": self.ids.add(value)
           parser=Check(); parser.feed(page)
-          required={"load-status","chart","result-rows","metric","model","backend","verification"}
+          required={"load-status","chart","result-rows","metric","model","backend","verification","app-history-rows"}
           missing=required-parser.ids
           if missing: raise SystemExit("Missing required website elements: "+", ".join(sorted(missing)))
           scripts=re.findall(r"<script>(.*?)</script>",page,re.S)

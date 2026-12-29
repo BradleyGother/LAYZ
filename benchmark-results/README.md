@@ -49,3 +49,25 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md). Submit a sanitized JSON file under `sub
 ## Dashboard
 
 Open [dashboard.html](dashboard.html) in a browser. It loads public baseline and submission JSON records from this repository's GitHub API and plots text-generation throughput. Use `?ref=main` to view the published registry data. It also shows a table of device and software details. The dashboard is a comparison aid; always inspect protocol and model details before drawing conclusions.
+
+## Running the LAZY application benchmark
+
+The repeatable local runner is [`tools/run_lazy_benchmark.py`](tools/run_lazy_benchmark.py). It is designed for Windows with the existing LAZY 6.0 installation and models; it adds no Python packages and does not install, update, or reconfigure Ollama, models, drivers, or GPU backends.
+
+1. Start the existing LAZY 6.0 application normally and confirm it opens at `http://127.0.0.1:8766`.
+2. Confirm Ollama is running with the configured text and vision models (defaults: `qwen2.5:3b` and `qwen2.5vl:3b`).
+3. From the repository root, run:
+
+   ```bat
+   py -3 benchmark-results\tools\run_lazy_benchmark.py
+   ```
+
+4. The runner performs one unmeasured warm-up and three measured repetitions for text and vision inference. It also measures LAZY health, desktop-status, and chat round-trip latency.
+5. The JSON result is written to `benchmark-results/local-runs/`, which is git-ignored. Nothing is uploaded automatically.
+6. Review the record and share it through a pull request under `benchmark-results/submissions/` only after checking privacy and confirming the recorded LAZY version.
+
+Use `--runs 5` for five measured repetitions (1–10 allowed). Use `--lazy-url` or `--ollama-url` only when the local services use different addresses.
+
+The runner deliberately does **not** launch Chrome or Notepad or type into the desktop. Those are user-visible actions and remain a separately supervised manual benchmark. Likewise, a health endpoint timing is not a cold application startup measurement. We will add startup and desktop workflow timing only with an explicit, controlled test procedure.
+
+Each generated record includes the LAZY version from its live `/health` endpoint, model tags, Ollama version, anonymised hardware model metadata, raw per-run measurements, and summary metrics. It does not collect Windows usernames, hostnames, serial numbers, PNP device IDs, IP addresses, or personal paths.

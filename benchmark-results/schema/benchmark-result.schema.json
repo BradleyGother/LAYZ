@@ -141,7 +141,10 @@
           }
         },
         "ram_gib": {
-          "type": "number",
+          "type": [
+            "number",
+            "null"
+          ],
           "exclusiveMinimum": 0
         },
         "motherboard": {
@@ -315,6 +318,51 @@
       "type": "array",
       "items": {
         "type": "string"
+      }
+    },
+    "application_metrics": {
+      "type": "object",
+      "properties": {
+        "lazy_health_latency_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "desktop_status_latency_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "desktop_available": {
+          "type": "boolean"
+        },
+        "desktop_screen": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "chat_round_trip_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "chat_model": {
+          "type": "string"
+        },
+        "chat_reply_characters": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "text_inference": {
+          "type": "object"
+        },
+        "vision_inference": {
+          "type": "object"
+        },
+        "ollama_active_models": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
       }
     }
   }
