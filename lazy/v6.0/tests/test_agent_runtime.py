@@ -326,7 +326,7 @@ def test_agent_directly_runs_explicit_chrome_search_instead_of_single_vision_cli
 def test_extract_simple_open_request_is_narrow_and_validated():
     assert agent_runtime.extract_simple_open_request("Open Notepad") == ("notepad", None)
     assert agent_runtime.extract_simple_open_request("Please open Notepad and type Hello.") == ("notepad", "Hello.")
-    assert agent_runtime.extract_simple_open_request("Open Terminal") is None
+    assert agent_runtime.extract_simple_open_request("Open Terminal") == ("Terminal", None)
     assert agent_runtime.extract_simple_open_request("Open Notepad and type café") is None
 
 
@@ -430,3 +430,34 @@ def test_agent_rejects_vision_attempt_to_type_entire_task(monkeypatch):
     assert executed == []
     assert controller.status()["state"] == "error"
     assert controller.status()["last_action"]["result"]["status"] == "task_text_rejected"
+
+
+def test_extract_simple_open_request_supports_steam():
+    assert agent_runtime.extract_simple_open_request("open Steam") == ("Steam", None)
+    assert agent_runtime.extract_simple_open_request("the can you open up steam") == ("Steam", None)
+    assert agent_runtime.extract_simple_open_request("Please open up the Steam application.") == ("Steam", None)
+
+
+def test_agent_directly_launches_steam_without_vision_planning(monkeypatch):
+    executed = []
+    monkeypatch.setattr(agent_runtime, "execute_action",
+                        lambda action: executed.append(action) or {"status": "search_launched", "application": "Steam"})
+    controller = agent_runtime.AgentController("http://127.0.0.1:11434", "qwen2.5vl:3b")
+    monkeypatch.setattr(controller, "_plan", lambda screenshot: (_ for _ in ()).throw(
+        AssertionError("Explicit Steam launch must not depend on vision planning.")
+    ))
+    controller._task = "the can you open up steam"
+    controller._run()
+    assert executed == [{"type": "launch", "application": "Steam"}]
+    assert controller.status()["state"] == "completed"
+    assert controller.status()["steps"] == 1
+
+def test_extract_simple_open_request_accepts_generic_apps_and_exe_paths():
+    assert agent_runtime.extract_simple_open_request("Open Steam") == ("Steam", None)
+    assert agent_runtime.extract_simple_open_request("Can you open up Windows Settings?") == ("Windows Settings", None)
+    assert agent_runtime.extract_simple_open_request('Open "C:\\Tools\\My App\\MyApp.exe"') == (r"C:\Tools\My App\MyApp.exe", None)
+
+
+def test_extract_simple_open_request_accepts_bare_exe_name():
+    assert agent_runtime.extract_simple_open_request("Open notepad.exe") == ("notepad.exe", None)
+    assert agent_runtime.extract_simple_open_request("Please open cmd.exe") == ("cmd.exe", None)
