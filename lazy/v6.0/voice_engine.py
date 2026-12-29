@@ -261,3 +261,310 @@ class VoiceEngine:
                     self._speech_active = False
                     self._speech_text = ""
                     self._speech_word_start = 0
+
+LOCAL_AUDIO_PACKAGES = (
+    "echoff==0.3.0",
+    "livekit==1.1.18",
+    "PyAudioWPatch==0.2.12.8",
+    "voice-denoisers==0.3.0",
+    "soxr==1.2.0",
+)
+
+
+def ensure_local_audio_dependencies():
+    """Install missing pinned audio packages without changing existing packages.
+
+    Downloads are package-only and are not audio uploads. Pip's persistent cache
+    is disabled. Any plan that would replace an installed distribution is refused.
+    """
+    import importlib.metadata
+    import subprocess
+    import sys
+    import tempfile
+
+    if os.name != "nt":
+        raise RuntimeError("The local AEC voice pipeline currently supports Windows only.")
+
+    def normalized(name):
+        return name.casefold().replace("_", "-").replace(".", "-")
+
+    installed = {}
+    for distribution in importlib.metadata.distributions():
+        name = distribution.metadata.get("Name")
+        if name:
+            installed[normalized(name)] = distribution.version
+
+    required = {
+        normalized(package.split("==", 1)[0]): package.split("==", 1)[1]
+        for package in LOCAL_AUDIO_PACKAGES
+    }
+    mismatched = [
+        name + " " + installed[name] + " (required " + version + ")"
+        for name, version in required.items()
+        if name in installed and installed[name] != version
+    ]
+    if mismatched:
+        raise RuntimeError(
+            "LAZY will not replace existing audio packages: " + ", ".join(mismatched)
+        )
+
+    missing = [
+        package for package in LOCAL_AUDIO_PACKAGES
+        if normalized(package.split("==", 1)[0]) not in installed
+    ]
+    if not missing:
+        return {"status": "ready", "installed": 0}
+
+    with tempfile.TemporaryDirectory(prefix="lazy-audio-deps-") as temporary:
+        report_path = Path(temporary) / "pip-report.json"
+        base = [
+            sys.executable, "-m", "pip", "install",
+            "--no-cache-dir", "--only-binary=:all:",
+            "--disable-pip-version-check",
+        ]
+        dry_run = subprocess.run(
+            [*base, "--dry-run", "--report", str(report_path), *missing],
+            capture_output=True, text=True, timeout=180,
+        )
+        if dry_run.returncode != 0:
+            raise RuntimeError(
+                "Local audio dependency compatibility check failed; no packages were installed: "
+                + dry_run.stderr[-1200:]
+            )
+        try:
+            plan = json.loads(report_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise RuntimeError("Pip did not produce a valid dependency plan.") from exc
+
+        replacements = []
+        for item in plan.get("install", []):
+            metadata = item.get("metadata", {})
+            name = normalized(str(metadata.get("name", "")))
+            version = str(metadata.get("version", ""))
+            current = installed.get(name)
+            if current is not None and current != version:
+                replacements.append(name + " " + current + " -> " + version)
+        if replacements:
+            raise RuntimeError(
+                "Local audio setup would change existing packages; nothing was installed: "
+                + ", ".join(replacements)
+            )
+
+        install = subprocess.run(
+            [*base, *missing], capture_output=True, text=True, timeout=300,
+        )
+        if install.returncode != 0:
+            raise RuntimeError(
+                "Could not install the missing local audio packages: "
+                + install.stderr[-1200:]
+            )
+        check = subprocess.run(
+            [sys.executable, "-m", "pip", "check"],
+            capture_output=True, text=True, timeout=60,
+        )
+        if check.returncode != 0:
+            raise RuntimeError(
+                "Local audio packages installed, but pip found dependency conflicts: "
+                + check.stdout[-800:] + check.stderr[-800:]
+            )
+
+    return {"status": "ready", "installed": len(missing)}
+
+
+class LocalVoiceAudioPipeline:
+    """WASAPI loopback AEC -> Hush speech denoising -> 16 kHz PCM for Vosk."""
+
+    AEC_RATE = 48_000
+    ASR_RATE = 16_000
+    OUTPUT_QUEUE_FRAMES = 6  # 120 ms maximum of cleaned float32 audio.
+
+    def __init__(self, *, output_queue_frames=OUTPUT_QUEUE_FRAMES):
+        if output_queue_frames < 1 or output_queue_frames > 12:
+            raise ValueError("output_queue_frames must be between 1 and 12")
+        self._frames = queue.Queue(maxsize=output_queue_frames)
+        self._capture = None
+        self._keepalive = None
+        self._denoiser = None
+        self._resampler = None
+        self._numpy = None
+        self._running = False
+        self._closed = False
+        self._lock = threading.Lock()
+        self.dropped_clean_frames = 0
+        self.processed_frames = 0
+
+    @staticmethod
+    def _write_silence(outdata, frames, timing, status):
+        # A silent render stream keeps Windows WASAPI loopback callbacks active
+        # when no application is currently playing audio. It produces no sound.
+        outdata.fill(0)
+
+    def _on_aec_frame(self, frame):
+        # Do not retain AecFrame: it also contains raw microphone and speaker
+        # samples. Copy only the cleaned microphone samples into a tiny queue.
+        cleaned = tuple(frame.microphone_clean)
+        try:
+            self._frames.put_nowait(cleaned)
+        except queue.Full:
+            try:
+                self._frames.get_nowait()
+            except queue.Empty:
+                pass
+            with self._lock:
+                self.dropped_clean_frames += 1
+            try:
+                self._frames.put_nowait(cleaned)
+            except queue.Full:
+                with self._lock:
+                    self.dropped_clean_frames += 1
+
+    def start(self):
+        if self._closed:
+            raise RuntimeError("The local voice audio pipeline has been closed.")
+        if self._running:
+            return
+        try:
+            ensure_local_audio_dependencies()
+            import numpy as np
+            import sounddevice as sd
+            import soxr
+            from denoise_rs import Hush
+            from echoff import AecCapture, AecConfig
+
+            self._numpy = np
+            self._denoiser = Hush()
+            self._resampler = soxr.ResampleStream(
+                self.AEC_RATE, self.ASR_RATE, 1, dtype="float32"
+            )
+
+            # The output is digital silence. Its only purpose is to keep the
+            # Windows render endpoint active so WASAPI loopback remains clocked.
+            output_info = sd.query_devices(kind="output")
+            output_channels = min(2, int(output_info.get("max_output_channels") or 0))
+            if output_channels < 1:
+                raise RuntimeError("No default Windows playback endpoint is available for loopback reference.")
+            self._keepalive = sd.OutputStream(
+                samplerate=self.AEC_RATE,
+                blocksize=960,
+                channels=output_channels,
+                dtype="float32",
+                callback=self._write_silence,
+            )
+            self._keepalive.start()
+
+            config = AecConfig(
+                sample_rate=self.AEC_RATE,
+                channels=1,
+                block_duration_s=0.020,
+                stream_delay_ms=50,
+                noise_suppression=False,
+                high_pass_filter=True,
+                automatic_gain_control=False,
+                queue_fatal_s=0.5,
+                startup_timeout_s=5.0,
+            )
+            self._capture = AecCapture(
+                config,
+                on_frame=self._on_aec_frame,
+                output_dir=None,
+                console_diagnostics=False,
+            )
+            self._capture.start()
+            self._running = True
+        except Exception as exc:
+            self.stop()
+            raise RuntimeError(
+                "Local echo cancellation and Hush could not start. "
+                "LAZY will not fall back to unfiltered microphone audio: "
+                + str(exc)
+            ) from exc
+
+    def read_pcm(self, timeout=0.2):
+        """Return one short 16 kHz Hush-cleaned PCM16 frame, or None on timeout."""
+        if not self._running:
+            raise RuntimeError("The local voice audio pipeline is not running.")
+        deadline = time.monotonic() + max(0.0, timeout)
+        while self._running:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return None
+            try:
+                cleaned_48k = self._frames.get(timeout=remaining)
+            except queue.Empty:
+                return None
+            try:
+                incoming = self._numpy.asarray(cleaned_48k, dtype=self._numpy.float32)
+                at_16k = self._resampler.resample_chunk(incoming, last=False)
+                del cleaned_48k, incoming
+                if at_16k.size == 0:
+                    continue
+                enhanced = self._denoiser.push(at_16k)
+                del at_16k
+                if enhanced.size == 0:
+                    continue
+                pcm = (
+                    self._numpy.clip(enhanced, -1.0, 1.0) * 32767.0
+                ).astype(self._numpy.int16).tobytes()
+                del enhanced
+                with self._lock:
+                    self.processed_frames += 1
+                return pcm
+            except Exception as exc:
+                self.stop()
+                raise RuntimeError("Local voice filtering failed: " + str(exc)) from exc
+        return None
+
+    def clear_pending_audio(self):
+        """Discard queued cleaned frames; raw microphone audio is never queued."""
+        while True:
+            try:
+                self._frames.get_nowait()
+            except queue.Empty:
+                return
+
+    def status(self):
+        with self._lock:
+            return {
+                "running": self._running,
+                "queued_clean_frames": self._frames.qsize(),
+                "max_clean_frames": self._frames.maxsize,
+                "queued_clean_audio_ms": self._frames.qsize() * 20,
+                "max_queued_clean_audio_ms": self._frames.maxsize * 20,
+                "aec_capture_queue_limit_ms": 500,
+                "dropped_clean_frames": self.dropped_clean_frames,
+                "processed_frames": self.processed_frames,
+                "records_to_disk": False,
+            }
+
+    def stop(self):
+        self._running = False
+        capture, self._capture = self._capture, None
+        if capture is not None:
+            try:
+                capture.stop()
+            except Exception:
+                pass
+        keepalive, self._keepalive = self._keepalive, None
+        if keepalive is not None:
+            try:
+                keepalive.stop()
+            except Exception:
+                pass
+            try:
+                keepalive.close()
+            except Exception:
+                pass
+        denoiser, self._denoiser = self._denoiser, None
+        if denoiser is not None:
+            try:
+                # close() discards the denoiser's pending audio buffer.
+                denoiser.close()
+            except Exception:
+                pass
+        self._resampler = None
+        self._numpy = None
+        self.clear_pending_audio()
+
+    def close(self):
+        self.stop()
+        self._closed = True
