@@ -58,3 +58,13 @@ def test_manifest_requires_file_list(monkeypatch):
     }).encode())
     with pytest.raises(ValueError, match="manifest is invalid"):
         update_manager._manifest()
+
+
+def test_check_for_updates_does_not_repeat_installed_version(monkeypatch):
+    monkeypatch.setattr(update_manager, "_manifest", lambda: {
+        "version": "6.0.1", "notes": "Installed release", "files": []
+    })
+    result = update_manager.check_for_updates("6.0.1")
+    assert result["current_version"] == "6.0.1"
+    assert result["latest_version"] == "6.0.1"
+    assert result["update_available"] is False
