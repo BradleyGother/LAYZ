@@ -1,10 +1,10 @@
 {
-  "version": "6.0.3",
-  "notes": "Explicit open-app requests launch directly without relying on vision-model selection. The updater now downloads verified files from the maintained main branch. Existing action validation and duplicate-text safeguards remain in place.",
+  "version": "6.0.4",
+  "notes": "Natural-language open-app requests now recognize phrases such as 'open up the Notepad application' and 'paste the following text', preserving quoted punctuation and entering text once.",
   "files": [
     {
       "name": "app.py",
-      "git_blob_sha": "fffe5ba6dc9d77959e7b4718b2261b6b0cd91f5b"
+      "git_blob_sha": "b3d7dd65a6bc100e122d3940f05f835b0dfc4d75"
     },
     {
       "name": "update_manager.py",
@@ -12,7 +12,7 @@
     },
     {
       "name": "agent_runtime.py",
-      "git_blob_sha": "9eb5623d9670539029cd634e18a714e0d0232cb3"
+      "git_blob_sha": "d80e99026f985ef3a95990a6516fb8b2e71c0309"
     },
     {
       "name": "desktop_agent.py",
