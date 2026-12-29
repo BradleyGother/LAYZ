@@ -91,3 +91,26 @@ def test_phrase_collection_and_stop_command_remain_local():
     assert parts == ["hello there", "stop task"]
     assert calls == ["stop"]
     assert engine._stop.is_set()
+
+
+def test_always_on_listener_does_not_force_finalize_partial_speech():
+    from app import ContinuousVoiceListener
+
+    class PartialRecognizer:
+        def __init__(self):
+            self.finalized = False
+
+        def AcceptWaveform(self, chunk):
+            return False
+
+        def Result(self):
+            raise AssertionError("Result must not be requested for a partial phrase")
+
+        def FinalResult(self):
+            self.finalized = True
+            raise AssertionError("Partial speech must not be force-finalized")
+
+    recognizer = PartialRecognizer()
+    listener = ContinuousVoiceListener()
+    assert listener._recognized_phrase(recognizer, b"speech") == ""
+    assert recognizer.finalized is False
