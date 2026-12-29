@@ -1,6 +1,6 @@
 """Validated, local Windows desktop primitives for LAZY 6.0."""
 from __future__ import annotations
-import base64, io, shutil, subprocess, time
+import base64, io, os, shutil, subprocess, time
 from pathlib import Path
 from typing import Any
 import pyautogui
@@ -108,9 +108,18 @@ def execute_action(action: dict[str, Any]) -> dict[str, Any]:
             executable = str(candidate.resolve())
             subprocess.Popen([executable], shell=False, cwd=str(candidate.resolve().parent))
             return {"status": "launched", "application": executable}
+        if application.casefold() in {"notepad", "notepad.exe"}:
+            # Prefer the real Windows executable over Start-menu search so the
+            # following typing action targets the launched editor, not the Start menu.
+            windows_root = Path(os.environ.get("WINDIR", r"C:\\Windows"))
+            notepad_exe = windows_root / "System32" / "notepad.exe"
+            if notepad_exe.is_file():
+                executable = str(notepad_exe.resolve())
+                subprocess.Popen([executable], shell=False, cwd=str(notepad_exe.parent))
+                return {"status": "launched", "application": executable}
         if candidate.suffix.lower() == ".exe":
-            # Resolve bare executable names through PATH first (e.g. notepad.exe,
-            # cmd.exe); if not found there, try the installed-app Start menu index.
+            # Resolve bare executable names through PATH first (e.g. cmd.exe);
+            # if not found there, try the installed-app Start menu index.
             executable = shutil.which(application)
             if executable:
                 executable_path = Path(executable).resolve()
