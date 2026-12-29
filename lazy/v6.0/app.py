@@ -73,6 +73,13 @@ class ContinuousVoiceListener:
             return {"events": [e for e in self.events_buffer if e["sequence"] > after],
                     "sequence": self.sequence, "state": self.state, "message": self.message}
 
+    @staticmethod
+    def _recognized_phrase(recognizer, chunk):
+        """Return only Vosk-confirmed endpoint results; never force-finalize partial speech."""
+        if not recognizer.AcceptWaveform(chunk):
+            return ""
+        return json.loads(recognizer.Result()).get("text", "").strip()
+
     def _publish(self, phrase):
         phrase = phrase.strip()
         if not phrase:
@@ -105,7 +112,6 @@ class ContinuousVoiceListener:
             with self.lock:
                 self.state = "listening"
                 self.message = "Listening locally. Microphone audio is not saved."
-            last_final = time.monotonic()
             with sd.RawInputStream(samplerate=SAMPLE_RATE, blocksize=4000, dtype="int16",
                                    channels=1, callback=callback):
                 while not self.stop_event.is_set():
@@ -122,15 +128,10 @@ class ContinuousVoiceListener:
                         chunk = audio_queue.get(timeout=0.2)
                     except queue.Empty:
                         continue
-                    accepted = recognizer.AcceptWaveform(chunk)
+                    phrase = self._recognized_phrase(recognizer, chunk)
                     del chunk
-                    if accepted:
-                        self._publish(json.loads(recognizer.Result()).get("text", ""))
-                        last_final = time.monotonic()
-                    elif time.monotonic() - last_final > 1.15:
-                        self._publish(json.loads(recognizer.FinalResult()).get("text", ""))
-                        recognizer = KaldiRecognizer(self.model, SAMPLE_RATE)
-                        last_final = time.monotonic()
+                    if phrase:
+                        self._publish(phrase)
             with self.lock:
                 self.state = "off"
                 self.message = "Always-on microphone is off."
@@ -293,7 +294,7 @@ CHAT_SYSTEM_PROMPT=("You are LAZY, a helpful local conversational assistant. Ret
 "For the latest user message, set desktop_task to the exact latest user message when it clearly and explicitly asks you to perform an action on this Windows desktop, such as opening an application, navigating a browser, typing text, or interacting with the desktop. Preserve the wording and any quoted text exactly; do not invent extra actions. "
 "Set desktop_task to null for questions, explanations, recommendations, brainstorming, ordinary writing requests, or vague/ambiguous mentions that do not explicitly ask for a desktop action. "
 "When desktop_task is not null, reply naturally and ask: Would you like me to run that as a desktop task? Never claim the task has already been performed. A desktop task is only started after the user confirms. Conversation itself is never permission to control the desktop.")
-app=FastAPI(title="LAZY 6.0 Autonomous Assistant",version="6.0.14")
+app=FastAPI(title="LAZY 6.0 Autonomous Assistant",version="6.0.15")
 agent=AgentController(OLLAMA_URL,VISION_MODEL)
 voice=VoiceEngine(on_stop=agent.stop)
 install_voice_controls(app, voice)
