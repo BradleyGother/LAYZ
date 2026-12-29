@@ -1,4 +1,7 @@
 from pathlib import Path
+import queue
+import threading
+import time
 
 import voice_engine
 
@@ -128,3 +131,68 @@ def test_always_on_listener_publishes_speech_activity_events():
     event = listener.events_buffer[-1]
     assert event["type"] == "speech_activity"
     assert "text" not in event
+
+
+
+def test_continuous_listener_discards_microphone_frames_while_paused():
+    from app import ContinuousVoiceListener
+
+    listener = ContinuousVoiceListener()
+    audio_queue = queue.Queue(maxsize=4)
+    listener.pause_event.set()
+
+    assert listener._queue_audio_chunk(audio_queue, b"LAZY speaker playback") is False
+    assert audio_queue.empty()
+
+    listener.pause_event.clear()
+    assert listener._queue_audio_chunk(audio_queue, b"user speech") is True
+    assert audio_queue.get_nowait() == b"user speech"
+
+
+def test_continuous_listener_pause_waits_for_worker_acknowledgement():
+    from app import ContinuousVoiceListener
+
+    listener = ContinuousVoiceListener()
+
+    class RunningWorker:
+        def is_alive(self):
+            return True
+
+    listener.worker = RunningWorker()
+
+    def acknowledge_pause():
+        assert listener.pause_event.wait(1.0)
+        time.sleep(0.05)
+        listener.pause_ack_event.set()
+
+    worker = threading.Thread(target=acknowledge_pause)
+    worker.start()
+    assert listener.pause(timeout=1.0) is True
+    assert listener.pause_ack_event.is_set()
+    worker.join(timeout=1.0)
+
+
+def test_continuous_listener_resume_waits_for_clean_recognizer_reset():
+    from app import ContinuousVoiceListener
+
+    listener = ContinuousVoiceListener()
+
+    def fake_audio_worker():
+        assert listener.pause_event.wait(1.0)
+        listener.resume_ack_event.clear()
+        listener.pause_ack_event.set()
+        while listener.pause_event.is_set():
+            time.sleep(0.005)
+        # Simulate the audio queue flush and fresh recognizer being ready.
+        listener.pause_ack_event.clear()
+        listener.resume_ack_event.set()
+
+    worker = threading.Thread(target=fake_audio_worker)
+    listener.worker = worker
+    worker.start()
+
+    assert listener.pause(timeout=1.0) is True
+    assert listener.resume(settle_seconds=0, timeout=1.0) is True
+    assert listener.pause_event.is_set() is False
+    assert listener.resume_ack_event.is_set() is True
+    worker.join(timeout=1.0)
