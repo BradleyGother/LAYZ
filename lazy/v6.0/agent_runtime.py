@@ -58,7 +58,7 @@ def extract_chrome_image_request(task: str) -> str | None:
 
 
 def extract_chrome_search_request(task: str) -> str | None:
-    """Return a fixed Google Search URL for a clear Chrome web-search request."""
+    """Extract only the user's search terms from a clear Chrome web-search request."""
     match = re.fullmatch(
         r"\s*(?:please\s+)?open(?:\s+up)?\s+(?:google\s+)?chrome\b.*?"
         r"\bsearch\s+(?:for\s+)?(?P<query>.+?)\s*[.!?]?\s*",
@@ -70,7 +70,7 @@ def extract_chrome_search_request(task: str) -> str | None:
     query = match.group("query").strip(" \t.,!?;:")
     if not query or len(query) > 120 or any(ord(char) < 32 for char in query):
         return None
-    return "https://www.google.com/search?q=" + quote_plus(query)
+    return query
 
 
 def extract_simple_type_request(task: str, application: str) -> str | None:
@@ -232,14 +232,14 @@ class AgentController:
                     self._state = "completed"
                 return
 
-            # Clear Chrome web-search requests use a fixed Google Search endpoint.
-            # This avoids a vision click being mistaken for completion of the whole search task.
-            search_url = extract_chrome_search_request(self._task)
-            if search_url is not None:
+            # Clear Chrome web-search requests type only the user's search terms
+            # into Chrome's address bar; Chrome performs the Google search locally.
+            search_query = extract_chrome_search_request(self._task)
+            if search_query is not None:
                 actions = [
                     {"type": "launch_search", "application": "Google Chrome"},
                     {"type": "hotkey", "text": "ctrl+l"},
-                    {"type": "type", "text": search_url},
+                    {"type": "type", "text": search_query},
                     {"type": "press", "key": "enter"},
                 ]
                 for index, action in enumerate(actions):
