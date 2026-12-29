@@ -16,7 +16,7 @@ CHAT_SYSTEM_PROMPT=("You are LAZY, a helpful local conversational assistant. Cha
 "and help the user think through ideas. Conversation is not permission to control the desktop. Never claim "
 "to have performed a desktop action. If the user wants an action, help formulate a clear task and tell them "
 "they can explicitly add it to the task panel and press Start task. Do not trigger or imply task execution.")
-app=FastAPI(title="LAZY 6.0 Autonomous Assistant",version="6.0.1")
+app=FastAPI(title="LAZY 6.0 Autonomous Assistant",version="6.0.3")
 agent=AgentController(OLLAMA_URL,VISION_MODEL)
 voice=VoiceEngine(on_stop=agent.stop)
 

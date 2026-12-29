@@ -197,26 +197,38 @@ def test_extract_simple_type_request_rejects_mismatched_or_non_ascii():
     assert agent_runtime.extract_simple_type_request("Open Paint and type hello", "notepad") is None
     assert agent_runtime.extract_simple_type_request("Open Notepad and type café", "notepad") is None
 
-def test_agent_fast_types_after_launch_without_second_vision_round(monkeypatch):
-    monkeypatch.setattr(agent_runtime, "capture_screen", lambda: "fake-image")
+def test_agent_directly_launches_and_types_explicit_notepad_request(monkeypatch):
     executed = []
     monkeypatch.setattr(agent_runtime, "execute_action",
                         lambda action: executed.append(action) or {"status": "launched" if action["type"] == "launch" else "typed", "characters": len(action.get("text", ""))})
     controller = agent_runtime.AgentController("http://127.0.0.1:11434", "qwen2.5vl:3b")
-    calls = []
-    def one_plan_only(screenshot):
-        calls.append(screenshot)
-        if len(calls) > 1:
-            raise AssertionError("Fast path should not request another vision-model plan.")
-        return {"action": {"type": "launch", "application": "notepad"}, "reason": "Open Notepad."}
-    monkeypatch.setattr(controller, "_plan", one_plan_only)
+    monkeypatch.setattr(controller, "_plan", lambda screenshot: (_ for _ in ()).throw(AssertionError("Explicit launch must not depend on vision planning.")))
     monkeypatch.setattr(controller._stop, "wait", lambda timeout: False)
     controller._task = "Open Notepad and type Hello, this is LAZY testing."
     controller._run()
-    assert calls == ["fake-image"]
     assert executed == [
         {"type": "launch", "application": "notepad"},
         {"type": "type", "text": "Hello, this is LAZY testing."},
     ]
     assert controller.status()["state"] == "completed"
     assert controller.status()["steps"] == 2
+
+
+def test_agent_directly_launches_notepad_without_typing(monkeypatch):
+    executed = []
+    monkeypatch.setattr(agent_runtime, "execute_action",
+                        lambda action: executed.append(action) or {"status": "launched"})
+    controller = agent_runtime.AgentController("http://127.0.0.1:11434", "qwen2.5vl:3b")
+    monkeypatch.setattr(controller, "_plan", lambda screenshot: (_ for _ in ()).throw(AssertionError("Explicit launch must not depend on vision planning.")))
+    controller._task = "Please open Notepad."
+    controller._run()
+    assert executed == [{"type": "launch", "application": "notepad"}]
+    assert controller.status()["state"] == "completed"
+    assert controller.status()["steps"] == 1
+
+
+def test_extract_simple_open_request_is_narrow_and_validated():
+    assert agent_runtime.extract_simple_open_request("Open Notepad") == ("notepad", None)
+    assert agent_runtime.extract_simple_open_request("Please open Notepad and type Hello.") == ("notepad", "Hello.")
+    assert agent_runtime.extract_simple_open_request("Open Terminal") is None
+    assert agent_runtime.extract_simple_open_request("Open Notepad and type café") is None

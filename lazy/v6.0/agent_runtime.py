@@ -37,6 +37,26 @@ def extract_simple_type_request(task: str, application: str) -> str | None:
         return None
     return value
 
+def extract_simple_open_request(task: str) -> tuple[str, str | None] | None:
+    """Recognize a narrowly scoped, explicit request to open an approved app."""
+    match = re.fullmatch(
+        r"\s*(?:please\s+)?open\s+(notepad|calculator|file explorer|paint)"
+        r"(?:\s+and\s+type\s+(.+))?\s*[.!]?\s*",
+        task,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    if not match:
+        return None
+    application = match.group(1).lower()
+    value = match.group(2)
+    if value is not None:
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+            value = value[1:-1]
+        if not value or len(value) > 500 or not value.isascii():
+            return None
+    return application, value
+
 def scale_action(action: dict[str, Any], dimensions: dict[str, int]) -> dict[str, Any]:
     """Map all screenshot-based pointer coordinates to native screen pixels."""
     if not isinstance(action, dict):
@@ -116,6 +136,39 @@ class AgentController:
         launched_apps: set[str] = set()
         typed_text: set[str] = set()
         try:
+            # Explicit, narrowly matched open-app requests do not need vision planning.
+            # This avoids a small vision model incorrectly choosing "finish" instead of launch.
+            simple_request = extract_simple_open_request(self._task)
+            if simple_request is not None:
+                application, requested_text = simple_request
+                if self._stop.is_set():
+                    return
+                launch_action = {"type": "launch", "application": application}
+                launch_result = execute_action(launch_action)
+                if launch_result.get("status") != "launched":
+                    raise RuntimeError(f"Could not launch {application}: {launch_result}")
+                last_action = {"planned": launch_action, "result": launch_result}
+                steps = 1
+                if requested_text is not None:
+                    if self._stop.wait(0.65):
+                        with self._lock:
+                            self._state = "stopped"
+                            self._last_action = last_action
+                            self._steps = steps
+                        return
+                    type_action = {"type": "type", "text": requested_text}
+                    type_result = execute_action(type_action)
+                    last_action = {"planned": type_action, "result": type_result}
+                    steps = 2
+                with self._lock:
+                    self._steps = steps
+                    self._last_action = last_action
+                    self._last_reason = (
+                        f"Opened {application} directly"
+                        + (" and entered the requested text." if requested_text is not None else ".")
+                    )
+                    self._state = "completed"
+                return
             for index in range(self.max_steps):
                 if self._stop.is_set(): break
                 screenshot=capture_screen()

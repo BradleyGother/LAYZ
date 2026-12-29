@@ -1,18 +1,18 @@
 {
-  "version": "6.0.2",
-  "notes": "Speeds up simple open-and-type desktop tasks by typing the explicitly requested text directly after the application launch readiness pause, skipping an extra screenshot and vision-model round trip. Text entry keystroke interval reduced. Existing action validation and duplicate-text safeguards remain in place.",
+  "version": "6.0.3",
+  "notes": "Explicit open-app requests launch directly without relying on vision-model selection. The updater now downloads verified files from the maintained main branch. Existing action validation and duplicate-text safeguards remain in place.",
   "files": [
     {
       "name": "app.py",
-      "git_blob_sha": "0e21f04949fe783ed12260fa37de11e17ebebcbb"
+      "git_blob_sha": "fffe5ba6dc9d77959e7b4718b2261b6b0cd91f5b"
     },
     {
       "name": "update_manager.py",
-      "git_blob_sha": "1cbba6869c9082d322f45601e54b9e6ec5c17b78"
+      "git_blob_sha": "fe0cdeaf71a10c4f7f9bb61ea0165ca61fa7bdfc"
     },
     {
       "name": "agent_runtime.py",
-      "git_blob_sha": "97700f4e2957b4b64b0504b4b87c26314c2d7abd"
+      "git_blob_sha": "9eb5623d9670539029cd634e18a714e0d0232cb3"
     },
     {
       "name": "desktop_agent.py",
