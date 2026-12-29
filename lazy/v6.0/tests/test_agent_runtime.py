@@ -373,7 +373,7 @@ def test_agent_rejects_vision_attempt_to_type_entire_task(monkeypatch):
     monkeypatch.setattr(agent_runtime, "execute_action",
                         lambda action: executed.append(action) or {"status": "typed"})
     controller = agent_runtime.AgentController("http://127.0.0.1:11434", "qwen2.5vl:3b")
-    controller._task = "open chrome and show me a picture of a rabbit"
+    controller._task = "Please use the desktop to find a picture of a rabbit."
     monkeypatch.setattr(controller, "_plan", lambda screenshot: {
         "action": {"type": "type", "text": controller._task},
         "reason": "Incorrectly type the entire prompt.",
