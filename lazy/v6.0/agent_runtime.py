@@ -109,7 +109,7 @@ def extract_simple_open_request(task: str) -> tuple[str, str | None] | None:
         return None
     application = match.group("application").strip().strip(chr(34))
     application = re.sub(r"^the\s+", "", application, flags=re.IGNORECASE).strip()
-    known_names = {"notepad": "notepad", "calculator": "calculator", "file explorer": "file explorer", "steam": "steam"}
+    known_names = {"notepad": "notepad", "calculator": "calculator", "file explorer": "file explorer", "steam": "Steam"}
     application = known_names.get(application.casefold(), application)
     value = match.group("text")
     if not application or len(application) > 260 or any(ord(char) < 32 for char in application):
