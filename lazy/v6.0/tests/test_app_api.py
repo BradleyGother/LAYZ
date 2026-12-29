@@ -110,6 +110,9 @@ def test_always_on_voice_waits_three_seconds_of_silence_before_sending_chat():
         response = client.get("/")
     assert response.status_code == 200
     assert "const SPEECH_END_SILENCE_MS=3000" in response.text
+    assert 'id="alwaysVoiceCountdown"' in response.text
+    assert "Reply in 3…" in response.text
+    assert "Reply in 0" in response.text
     assert "pendingSpeech.push(raw.trim())" in response.text
     assert "clearTimeout(speechTimer)" in response.text
     assert "pendingSpeech.join(' ')" in response.text
