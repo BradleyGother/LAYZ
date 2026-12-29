@@ -1,10 +1,10 @@
 {
-  "version": "6.0.13",
-  "notes": "LAZY 6.0.13 displays the actual installed application version in the Windows startup message and keeps the launcher text synchronized after updates. No supporting software, dependencies, Python packages, Ollama, or local models are upgraded.",
+  "version": "6.0.14",
+  "notes": "LAZY 6.0.14 waits for 3 seconds of silence after the last recognised speech before sending the combined utterance to chat. The timer resets when more speech is detected. Local/offline speech recognition and all existing voice controls are preserved; no supporting software or dependencies are upgraded.",
   "files": [
     {
       "name": "app.py",
-      "git_blob_sha": "f2e731ce72c03a16faa5633ffc530f07d8d49797"
+      "git_blob_sha": "7302b2dbcf8397b817fece15fbdbd4d5877987a5"
     },
     {
       "name": "run_lazy.py",
