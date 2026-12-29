@@ -152,17 +152,30 @@ class VoiceEngine:
             from vosk import KaldiRecognizer
 
             recognizer = KaldiRecognizer(self._get_model(model_path), SAMPLE_RATE)
-            audio_queue = queue.Queue()
+            # 100 ms frames in a six-entry queue cap push-to-talk audio at 600 ms.
+            # Old frames are dropped rather than allowing microphone audio to grow
+            # without bound while Vosk or the UI is busy.
+            audio_queue = queue.Queue(maxsize=6)
             parts = []
 
             def callback(indata, frames, timing, status):
-                # Keep the callback short; audio remains in memory on this PC.
-                audio_queue.put(bytes(indata))
+                chunk = bytes(indata)
+                try:
+                    audio_queue.put_nowait(chunk)
+                except queue.Full:
+                    try:
+                        audio_queue.get_nowait()
+                    except queue.Empty:
+                        pass
+                    try:
+                        audio_queue.put_nowait(chunk)
+                    except queue.Full:
+                        pass
 
             deadline = time.monotonic() + 25
             with sd.RawInputStream(
                 samplerate=SAMPLE_RATE,
-                blocksize=8000,
+                blocksize=1600,
                 dtype="int16",
                 channels=1,
                 callback=callback,
