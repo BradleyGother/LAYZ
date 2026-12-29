@@ -5,7 +5,7 @@ def test_health():
     with TestClient(app.app) as client:
         response=client.get("/health")
     assert response.status_code==200
-    assert response.json()["version"]=="6.0.6"
+    assert response.json()["version"]=="6.0.7"
 
 def test_desktop_routes_are_local_only():
     client=TestClient(app.app,client=("192.0.2.9",1234))
@@ -83,7 +83,7 @@ def test_voice_speak_rejects_empty_text():
 def test_update_check_endpoint_returns_manifest_status(monkeypatch):
     monkeypatch.setattr(app, "check_for_updates", lambda version: {
         "current_version": version,
-        "latest_version": "6.0.5",
+        "latest_version": "6.0.7",
         "update_available": True,
         "notes": "Updater test",
     })
@@ -102,8 +102,8 @@ def test_homepage_displays_installed_version():
     with TestClient(app.app) as client:
         response = client.get("/")
     assert response.status_code == 200
-    assert "<title>LAZY 6.0.6</title>" in response.text
-    assert "<h1>LAZY 6.0.6 <small>Development</small></h1>" in response.text
+    assert "<title>LAZY 6.0.7</title>" in response.text
+    assert "<h1>LAZY 6.0.7 <small>Development</small></h1>" in response.text
 
 def test_homepage_shows_preview_info_placeholder_without_broken_image():
     with TestClient(app.app) as client:
