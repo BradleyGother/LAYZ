@@ -49,6 +49,8 @@ class VoiceEngine:
         self._shutdown = threading.Event()
         self._speech_engine = None
         self._speech_lock = threading.RLock()
+        self._speech_interrupt_event = threading.Event()
+        self._speech_preserve_remainder = True
         self._speech_active = False
         self._speech_text = ""
         self._speech_word_start = 0
@@ -119,21 +121,15 @@ class VoiceEngine:
             return self._speech_active
 
     def stop_speaking(self, preserve_remainder=True):
-        """Stop TTS promptly; optionally retain only the unspoken text remainder."""
+        """Request an interrupt; SAPI5 is stopped by its own COM/event-loop thread."""
         with self._speech_lock:
-            engine = self._speech_engine
-            if self._speech_active and preserve_remainder:
-                start = max(0, min(self._speech_word_start, len(self._speech_text)))
-                self._interrupted_remainder = self._speech_text[start:].lstrip()
-            elif not preserve_remainder:
-                self._interrupted_remainder = None
-        if engine is not None:
-            try:
-                engine.stop()
-                return True
-            except Exception:
+            if not self._speech_active:
+                if not preserve_remainder:
+                    self._interrupted_remainder = None
                 return False
-        return False
+            self._speech_preserve_remainder = bool(preserve_remainder)
+            self._speech_interrupt_event.set()
+            return True
 
     def take_interrupted_remainder(self):
         with self._speech_lock:
@@ -221,18 +217,21 @@ class VoiceEngine:
         if not isinstance(text, str) or not text.strip():
             return
         engine = None
+        loop_started = False
         try:
             import pyttsx3
             engine = pyttsx3.init()
             with self._speech_lock:
                 self._interrupted_remainder = None
+                self._speech_interrupt_event.clear()
+                self._speech_preserve_remainder = True
                 self._speech_text = text
                 self._speech_word_start = 0
                 self._speech_engine = engine
                 self._speech_active = True
             engine.setProperty("rate", 178)
 
-            def remember_word(_name, location, _length):
+            def remember_word(name=None, location=0, length=0):
                 # Retain a text cursor only; no TTS or microphone audio is stored.
                 with self._speech_lock:
                     self._speech_word_start = max(0, min(int(location), len(text)))
@@ -240,27 +239,51 @@ class VoiceEngine:
             try:
                 engine.connect("started-word", remember_word)
             except Exception:
-                # Some SAPI/pyttsx3 drivers do not emit started-word callbacks.
+                # Some SAPI5/pyttsx3 drivers may omit word events.
                 pass
+
+            # Use pyttsx3's externally-pumped event loop. On Windows, SAPI5
+            # COM objects and their message pump stay on this same thread.
+            engine.startLoop(useDriverLoop=False)
+            loop_started = True
             engine.say(text)
-            engine.runAndWait()
-            try:
+            while engine.isBusy() and not self._speech_interrupt_event.is_set():
+                engine.iterate()
+                time.sleep(0.01)
+
+            if self._speech_interrupt_event.is_set():
+                with self._speech_lock:
+                    start = max(0, min(self._speech_word_start, len(text)))
+                    preserve = self._speech_preserve_remainder
+                    self._interrupted_remainder = text[start:].lstrip() if preserve else None
+
+                # This call is intentionally on the same thread that created
+                # and pumps SAPI5. Never call the COM-backed engine from Vosk's thread.
                 engine.stop()
-            except Exception:
-                pass
+                stop_deadline = time.monotonic() + 2.0
+                while engine.isBusy() and time.monotonic() < stop_deadline:
+                    engine.iterate()
+                    time.sleep(0.01)
         except Exception as exc:
             raise RuntimeError(f"Speech output failed: {exc}") from exc
         finally:
+            if engine is not None and loop_started:
+                try:
+                    engine.endLoop()
+                except Exception:
+                    pass
             with self._speech_lock:
                 if engine is not None and self._speech_engine is engine:
                     self._speech_engine = None
                     self._speech_active = False
                     self._speech_text = ""
                     self._speech_word_start = 0
+                    self._speech_interrupt_event.clear()
                 elif engine is None:
                     self._speech_active = False
                     self._speech_text = ""
                     self._speech_word_start = 0
+                    self._speech_interrupt_event.clear()
 
 LOCAL_AUDIO_PACKAGES = (
     "echoff==0.3.0",
