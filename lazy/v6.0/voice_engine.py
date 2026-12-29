@@ -48,6 +48,11 @@ class VoiceEngine:
         self._discard = False
         self._shutdown = threading.Event()
         self._speech_engine = None
+        self._speech_lock = threading.RLock()
+        self._speech_active = False
+        self._speech_text = ""
+        self._speech_word_start = 0
+        self._interrupted_remainder = None
 
     def status(self):
         with self._lock:
@@ -109,12 +114,37 @@ class VoiceEngine:
         self.stop(cancel=True)
         self.stop_speaking()
 
-    def stop_speaking(self):
-        if self._speech_engine:
+    def is_speaking(self):
+        with self._speech_lock:
+            return self._speech_active
+
+    def stop_speaking(self, preserve_remainder=True):
+        """Stop TTS promptly; optionally retain only the unspoken text remainder."""
+        with self._speech_lock:
+            engine = self._speech_engine
+            if self._speech_active and preserve_remainder:
+                start = max(0, min(self._speech_word_start, len(self._speech_text)))
+                self._interrupted_remainder = self._speech_text[start:].lstrip()
+            elif not preserve_remainder:
+                self._interrupted_remainder = None
+        if engine is not None:
             try:
-                self._speech_engine.stop()
+                engine.stop()
+                return True
             except Exception:
-                pass
+                return False
+        return False
+
+    def take_interrupted_remainder(self):
+        with self._speech_lock:
+            remainder = self._interrupted_remainder
+            self._interrupted_remainder = None
+            return remainder
+
+    def discard_interrupted_remainder(self):
+        with self._speech_lock:
+            self._interrupted_remainder = None
+            return True
 
     def _worker(self, model_path):
         try:
@@ -175,15 +205,41 @@ class VoiceEngine:
     def speak(self, text):
         if self._shutdown.is_set():
             raise RuntimeError("LAZY is shutting down.")
+        if not isinstance(text, str) or not text.strip():
+            return
         try:
             import pyttsx3
             engine = pyttsx3.init()
-            self._speech_engine = engine
+            with self._speech_lock:
+                self._interrupted_remainder = None
+                self._speech_text = text
+                self._speech_word_start = 0
+                self._speech_engine = engine
+                self._speech_active = True
             engine.setProperty("rate", 178)
+
+            def remember_word(_name, location, _length):
+                # Retain a text cursor only; no TTS or microphone audio is stored.
+                with self._speech_lock:
+                    self._speech_word_start = max(0, min(int(location), len(text)))
+
+            try:
+                engine.connect("started-word", remember_word)
+            except Exception:
+                # Some SAPI/pyttsx3 drivers do not emit started-word callbacks.
+                pass
             engine.say(text)
             engine.runAndWait()
-            engine.stop()
-            self._speech_engine = None
+            try:
+                engine.stop()
+            except Exception:
+                pass
         except Exception as exc:
-            self._speech_engine = None
             raise RuntimeError(f"Speech output failed: {exc}") from exc
+        finally:
+            with self._speech_lock:
+                if self._speech_engine is engine if "engine" in locals() else False:
+                    self._speech_engine = None
+                self._speech_active = False
+                self._speech_text = ""
+                self._speech_word_start = 0
