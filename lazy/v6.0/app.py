@@ -269,6 +269,7 @@ class ContinuousVoiceListener:
                 if self.pause_event.is_set():
                     pipeline.clear_pending_audio()
                     recognizer = KaldiRecognizer(self.model, SAMPLE_RATE)
+                    recognizer.SetWords(True)
                     speech_active = False
                     last_activity_publish = 0.0
                     self.stop_event.wait(0.05)
@@ -279,6 +280,7 @@ class ContinuousVoiceListener:
                     # reset Vosk so an echo fragment cannot become a chat message.
                     pipeline.clear_pending_audio()
                     recognizer = KaldiRecognizer(self.model, SAMPLE_RATE)
+                    recognizer.SetWords(True)
                     speech_active = False
                     last_activity_publish = 0.0
                     speech_during_tts = False
