@@ -455,4 +455,4 @@ def test_agent_directly_launches_steam_without_vision_planning(monkeypatch):
 def test_extract_simple_open_request_accepts_generic_apps_and_exe_paths():
     assert agent_runtime.extract_simple_open_request("Open Steam") == ("Steam", None)
     assert agent_runtime.extract_simple_open_request("Can you open up Windows Settings?") == ("Windows Settings", None)
-    assert agent_runtime.extract_simple_open_request('Open "C:\\Tools\\My App\\MyApp.exe"') == (r"C:\\Tools\\My App\\MyApp.exe", None)
+    assert agent_runtime.extract_simple_open_request('Open "C:\\Tools\\My App\\MyApp.exe"') == (r"C:\Tools\My App\MyApp.exe", None)
