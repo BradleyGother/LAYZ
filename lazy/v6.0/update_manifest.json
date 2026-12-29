@@ -1,10 +1,25 @@
 {
-  "version": "6.0.15",
-  "notes": "LAZY 6.0.15 removes premature forced Vosk phrase finalisation. Always-on listening now waits for Vosk's normal speech endpoint before publishing a phrase, preventing the listener from splitting ongoing speech after an arbitrary 1.15-second interval. The visible 3-second countdown still resets when a new recognised phrase arrives. Notepad launches directly from the Windows executable, waits for the editor to become ready, and reports an error if requested text entry fails. All recognition remains local/offline; no supporting software or dependencies are upgraded.",
+  "version": "6.0.16",
+  "notes": "LAZY 6.0.16 adds free local-only speaker echo cancellation with Echoff/WebRTC, Hush background-speaker/noise suppression, bounded temporary audio buffers, and interruptible Windows speech output. The always-on listener remains active during TTS; your voice stops LAZY, waits for three seconds of silence, and then either resumes the unspoken text when you say carry on or answers your new request. Stop/be quiet discards the remainder. Audio is never recorded or sent to a cloud service. Missing pinned audio packages are installed on first voice use only after a pip dry-run; existing packages are never upgraded or replaced.",
+  "pip_packages": [
+    "echoff==0.3.0",
+    "livekit==1.1.18",
+    "PyAudioWPatch==0.2.12.8",
+    "voice-denoisers==0.3.0",
+    "soxr==1.2.0"
+  ],
   "files": [
     {
       "name": "app.py",
-      "git_blob_sha": "ad29af0c99fbe67d264f897934ff08068f89e339"
+      "git_blob_sha": "95af6eb64330bd4c352013c483976a1aa7742f16"
+    },
+    {
+      "name": "update_manager.py",
+      "git_blob_sha": "03911194fc263c23d8d105ad9692005ed8fc7d6d"
+    },
+    {
+      "name": "voice_engine.py",
+      "git_blob_sha": "c91da5d07dc424ce0f51493b7fd655e97b2bc0c3"
     },
     {
       "name": "run_lazy.py",
