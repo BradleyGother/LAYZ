@@ -76,3 +76,25 @@ def test_homepage_voice_controls_cover_all_primary_buttons():
                    "copy task diagnostics", "check for updates", "install update and restart",
                    "paste clipboard", "voice replies"):
         assert phrase in body
+
+
+
+def test_voice_copy_endpoint_uses_local_windows_clipboard(monkeypatch):
+    calls = []
+    monkeypatch.setattr(app, "copy_text_to_clipboard", lambda value: calls.append(value) or {"status": "copied"})
+    with TestClient(app.app) as client:
+        response = client.post("/api/voice/copy", json={"text": "diagnostic contents"})
+    assert response.status_code == 200
+    assert response.json() == {"status": "copied"}
+    assert calls == ["diagnostic contents"]
+
+
+def test_voice_copy_endpoint_is_local_only():
+    client = TestClient(app.app, client=("192.0.2.9", 1234))
+    assert client.post("/api/voice/copy", json={"text": "private"}).status_code == 403
+
+
+def test_voice_copy_endpoint_rejects_invalid_text(monkeypatch):
+    with TestClient(app.app) as client:
+        response = client.post("/api/voice/copy", json={"text": 123})
+    assert response.status_code == 503
