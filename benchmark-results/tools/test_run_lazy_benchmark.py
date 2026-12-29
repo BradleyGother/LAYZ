@@ -71,7 +71,7 @@ class BenchmarkRunnerTests(unittest.TestCase):
                  "cpu": {"model": "Test CPU", "cores": 4, "threads": 8},
                  "ram_gib": 16.0, "motherboard": None, "gpus": []
              }):
-            result = runner.run_benchmark("http://lazy", "http://ollama", 1)
+            result = runner.run_benchmark("http://127.0.0.1:8766", "http://127.0.0.1:11434", 1)
 
         self.assertEqual(result["software"]["lazy_version"], "6.0.8")
         self.assertEqual(result["application_metrics"]["chat_round_trip_seconds"], 0.5)
