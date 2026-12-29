@@ -44,6 +44,7 @@ class ContinuousVoiceListener:
             if model_path is None:
                 raise RuntimeError("No valid local Vosk model was found.")
             self.stop_event.clear()
+            self.pause_event.clear()
             self.state = "starting"
             self.message = "Starting local microphone."
             self.worker = threading.Thread(target=self._run, args=(model_path,), daemon=True)
