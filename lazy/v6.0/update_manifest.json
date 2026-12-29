@@ -1,6 +1,6 @@
 {
-  "version": "6.0.18",
-  "notes": "LAZY 6.0.18 makes the desktop chat interface compact: six most recent messages remain visible, bot and user bubbles use tighter spacing and smaller text, and the desktop layout uses the available viewport height to keep conversation, input, voice controls and desktop tools together. The model's separate local conversation context remains unchanged. Mobile and narrow screens retain normal scrolling. All processing remains local/offline; pinned supporting software and models are unchanged.",
+  "version": "6.0.20",
+  "notes": "LAZY 6.0.20 adds three slide switches for Always-on Voice Chat, Echo Cancellation and Noise Suppression. The two audio filters work independently, including a true direct-microphone path with both filters off. Changing filters while listening safely restarts the local microphone pipeline and discards the unfinished phrase. Audio remains local/offline and temporary buffers remain bounded. The existing Vosk model, three-second silence handoff and pinned supporting-software versions are unchanged.",
   "pip_packages": [
     "echoff==0.3.0",
     "livekit==1.1.18",
@@ -11,7 +11,7 @@
   "files": [
     {
       "name": "app.py",
-      "git_blob_sha": "8cfa5041daf48e79e7a5ce91ff0ca8eef81f4078"
+      "git_blob_sha": "eb9c80f53453e8d431fe3f1ed09a2b3d21241554"
     },
     {
       "name": "update_manager.py",
