@@ -13,6 +13,12 @@ class BenchmarkRunnerTests(unittest.TestCase):
         image = base64.b64decode(runner.make_red_square_png())
         self.assertEqual(image[:8], bytes.fromhex("89504e470d0a1a0a"))
 
+    def test_remote_services_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "localhost"):
+            runner.validate_local_url("https://example.com", "LAZY URL")
+        self.assertEqual(runner.validate_local_url("http://127.0.0.1:8766/", "LAZY URL"),
+                         "http://127.0.0.1:8766")
+
     def test_mean_empty_is_none(self):
         self.assertIsNone(runner.mean_or_none([]))
 
