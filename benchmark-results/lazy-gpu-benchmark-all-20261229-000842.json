@@ -13,7 +13,7 @@
     "python": "3.12.0 (tags/v3.12.0:0fb18b0, Oct  2 2023, 13:03:39) [MSC v.1935 64 bit (AMD64)]",
     "computer": "{\"Manufacturer\":\"ASRock\",\"Model\":\"H610M-HVS/M.2 R2.0\",\"RAM_GB\":23.8}",
     "processors": "{\"Name\":\"12th Gen Intel(R) Core(TM) i5-12400\",\"Manufacturer\":\"GenuineIntel\",\"NumberOfCores\":6,\"NumberOfLogicalProcessors\":12,\"MaxClockSpeed\":2500}",
-    "graphics_adapters": "[{\"Name\":\"AMD Radeon RX 9060 XT\",\"VideoProcessor\":\"AMD Radeon Graphics Processor (0x7590)\",\"DriverVersion\":\"32.0.32031.5009\",\"AdapterRAM\":4293918720,\"PNPDeviceID\":\"PCI\\\\VEN_1002\\u0026DEV_7590\\u0026SUBSYS_86011EAE\\u0026REV_C0\\\\6\\u00261FFC043D\\u00260\\u002600000008\"},{\"Name\":\"Intel(R) UHD Graphics 730\",\"VideoProcessor\":\"Intel(R) UHD Graphics Family\",\"DriverVersion\":\"31.0.101.5592\",\"AdapterRAM\":2147479552,\"PNPDeviceID\":\"PCI\\\\VEN_8086\\u0026DEV_4682\\u0026SUBSYS_46821849\\u0026REV_0C\\\\3\\u002611583659\\u00260\\u002610\"}]",
+    "graphics_adapters": "[{\"Name\":\"AMD Radeon RX 9060 XT\",\"VideoProcessor\":\"AMD Radeon Graphics Processor (0x7590)\",\"DriverVersion\":\"32.0.32031.5009\",\"AdapterRAM\":4293918720,\"PNPDeviceID\":\"[REDACTED_DEVICE_ID]\"},{\"Name\":\"Intel(R) UHD Graphics 730\",\"VideoProcessor\":\"Intel(R) UHD Graphics Family\",\"DriverVersion\":\"31.0.101.5592\",\"AdapterRAM\":2147479552,\"PNPDeviceID\":\"[REDACTED_DEVICE_ID]\"}]",
     "ollama_list": {
       "returncode": 0,
       "stdout": "NAME            ID              SIZE      MODIFIED     \nqwen2.5:3b      357c53fb659c    1.9 GB    28 hours ago    \nqwen2.5vl:3b    fb90415cde1e    3.2 GB    28 hours ago",
@@ -93,7 +93,7 @@
             "load_seconds": 0.004,
             "prompt_tokens": 50,
             "generated_tokens": 85,
-            "generation_tokens_per_second": 134.0,
+            "generation_tokens_per_second": 134,
             "prompt_processing_tokens_per_second": 6034.27,
             "response": "Measuring latency and throughput separately is crucial when evaluating a local AI assistant because latency directly impacts the responsiveness and user experience, while throughput indicates the system's ability to process multiple requests concurrently. By optimizing latency, the AI assistant can respond more quickly to user queries, enhancing usability. Conversely, managing throughput ensures the system can handle multiple requests simultaneously without compromising performance, which is ess"
           },
@@ -309,7 +309,7 @@
             "load_seconds": 0.004,
             "prompt_tokens": 1069,
             "generated_tokens": 2,
-            "generation_tokens_per_second": 16.0,
+            "generation_tokens_per_second": 16,
             "prompt_processing_tokens_per_second": 8284.57,
             "response": "Red"
           },
