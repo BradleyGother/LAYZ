@@ -1,14 +1,14 @@
 {
-  "version": "6.0.8",
-  "notes": "Improves offline speech recognition with the preferred Vosk US English lgraph model, keeps the small model as a fallback, caches the loaded model, and improves final dictation flushing.",
+  "version": "6.0.9",
+  "notes": "LAZY 6.0.9 improves local/offline dictation with the preferred Vosk US English lgraph model, preserves the small model fallback, caches recognition models, and installs/verifies the Vosk model during the one-click update. No Python packages, Ollama, Qwen models, or supporting software are upgraded.",
   "files": [
     {
       "name": "app.py",
-      "git_blob_sha": "e46a3d5040b5976b1d738782582555ec543fba56"
+      "git_blob_sha": "6810ae43bd954c913e42e313b1e64cb98db35703"
     },
     {
       "name": "update_manager.py",
-      "git_blob_sha": "fe0cdeaf71a10c4f7f9bb61ea0165ca61fa7bdfc"
+      "git_blob_sha": "68ce57ad886fe487ffc28a3e7e60bbdfc92a7edb"
     },
     {
       "name": "agent_runtime.py",

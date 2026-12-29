@@ -8,12 +8,14 @@ on:
         required: true
         type: choice
         options:
+          - "6.0.9"
           - "6.0.8"
           - "5.4.1"
         default: "6.0.8"
   push:
     branches:
       - "release/lazy-6.0.8"
+      - "release/lazy-6.0.9"
     tags:
       - "v*"
 
@@ -35,11 +37,18 @@ jobs:
             $version = "${{ inputs.version }}"
           } elseif ($env:GITHUB_REF -match '^refs/tags/v(.+)$') {
             $version = $Matches[1]
+          } elseif ($env:GITHUB_REF -match '^refs/heads/release/lazy-(.+)$') {
+            $version = $Matches[1]
           } else {
             $version = "6.0.8"
           }
 
           switch ($version) {
+            "6.0.9" {
+              $source = "lazy/v6.0"
+              $releaseName = "LAZY 6.0.9 for Windows (Public Preview)"
+              $releaseNotes = "Public preview of LAZY 6.0.9. Improves local/offline Vosk dictation and adds a one-click updater path for installing the preferred intermediate US English model while retaining the small fallback. Real-PC acceptance testing is still required."
+            }
             "6.0.8" {
               $source = "lazy/v6.0"
               $releaseName = "LAZY 6.0.8 for Windows (Public Preview)"
@@ -76,7 +85,7 @@ jobs:
           $archive = "LAZY-$env:LAZY_VERSION-Windows.zip"
           $destination = Join-Path $env:RUNNER_TEMP "lazy-package-check"
           Expand-Archive -LiteralPath $archive -DestinationPath $destination -Force
-          $required = @("README.md", "app.py", "requirements.txt", "install_windows.bat", "run_windows.bat")
+          $required = @("README.md", "app.py", "requirements.txt", "install_windows.bat", "run_windows.bat", "download_voice_model.py", "update_manifest.json")
           foreach ($file in $required) {
             if (-not (Get-ChildItem -Path $destination -Filter $file -Recurse -File)) {
               throw "Package is missing required file: $file"
