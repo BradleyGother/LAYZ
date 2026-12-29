@@ -173,6 +173,14 @@ def run_benchmark(lazy_url: str, ollama_url: str, runs: int) -> dict[str, Any]:
     health_time, health = timed_request(lazy_url + "/health", timeout=8)
     if health.get("status") != "ok":
         raise RuntimeError("LAZY health endpoint did not return status=ok.")
+    lazy_version = health.get("version")
+    if not isinstance(lazy_version, str) or not lazy_version.strip() or lazy_version.strip().lower() == "unknown":
+        raise RuntimeError(
+            "The running LAZY /health endpoint did not provide an exact application version. "
+            "The benchmark was stopped so an unversioned application result cannot be created. "
+            "Update/start a LAZY build that reports its version, then retry."
+        )
+    lazy_version = lazy_version.strip()
     desktop_time, desktop = timed_request(lazy_url + "/api/desktop/status", timeout=8)
 
     tags = request_json(ollama_url + "/api/tags", timeout=8)
@@ -253,7 +261,7 @@ def run_benchmark(lazy_url: str, ollama_url: str, runs: int) -> dict[str, Any]:
         },
         "software": {
             "os": os_name, "python_version": python_version,
-            "ollama_version": ollama_version, "lazy_version": str(health.get("version") or "unknown"),
+            "ollama_version": ollama_version, "lazy_version": lazy_version,
             "benchmark_tool": "LAZY performance benchmark runner",
             "benchmark_tool_revision": "1.0",
         },
@@ -280,6 +288,7 @@ def run_benchmark(lazy_url: str, ollama_url: str, runs: int) -> dict[str, Any]:
             },
         }],
         "application_metrics": {
+            "lazy_version_source": "GET /health -> version",
             "lazy_health_latency_seconds": round(health_time, 4),
             "desktop_status_latency_seconds": round(desktop_time, 4),
             "desktop_available": bool(desktop.get("available")),
@@ -315,7 +324,8 @@ def main() -> int:
     destination = output_dir / (result["record_id"] + ".json")
     destination.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print("Benchmark completed.")
-    print("LAZY version: " + result["software"]["lazy_version"])
+    print("LAZY version tested: " + result["software"]["lazy_version"])
+    print("Version source: " + result["application_metrics"]["lazy_version_source"])
     print("Text: " + str(result["device_results"][0]["text"]["average_generation_tokens_per_second"]) + " tokens/s")
     print("Vision: " + str(result["device_results"][0]["vision"]["average_wall_seconds"]) + " seconds")
     print("Chat round trip: " + str(result["application_metrics"]["chat_round_trip_seconds"]) + " seconds")
