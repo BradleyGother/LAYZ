@@ -41,7 +41,7 @@ def extract_simple_open_request(task: str) -> tuple[str, str | None] | None:
     """Recognize a narrowly scoped, explicit request to open an approved app."""
     match = re.fullmatch(
         r"\s*(?:please\s+)?open\s+(notepad|calculator|file explorer|paint)"
-        r"(?:\s+and\s+type\s+(.+?))?\s*[.!]?\s*",
+        r"(?:\s+and\s+type\s+(.+))?\s*[.!]?\s*",
         task,
         flags=re.IGNORECASE | re.DOTALL,
     )
