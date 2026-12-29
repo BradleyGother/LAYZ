@@ -1,0 +1,203 @@
+"""Safe, manifest-driven updater for LAZY 6.0 on Windows."""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+MANIFEST_URL = (
+    "https://raw.githubusercontent.com/BradleyGother/LAYZ/"
+    "development/lazy-6.0-autonomous-assistant/lazy/v6.0/update_manifest.json"
+)
+ALLOWED_FILES = {
+    "app.py",
+    "update_manager.py",
+    "agent_runtime.py",
+    "desktop_agent.py",
+    "voice_engine.py",
+    "run_lazy.py",
+}
+TIMEOUT = 30
+
+
+def _read_url(url: str) -> bytes:
+    request = urllib.request.Request(
+        url, headers={"User-Agent": "LAZY-Desktop-Updater/6.0"}
+    )
+    with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
+        payload = response.read(5_000_001)
+    if len(payload) > 5_000_000:
+        raise ValueError("The update download is unexpectedly large.")
+    return payload
+
+
+def _manifest() -> dict[str, Any]:
+    data = json.loads(_read_url(MANIFEST_URL).decode("utf-8"))
+    if not isinstance(data, dict) or not isinstance(data.get("files"), list):
+        raise ValueError("The update manifest is invalid.")
+    version = data.get("version")
+    if not isinstance(version, str) or not version:
+        raise ValueError("The update version is invalid.")
+    _version_tuple(version)
+    return data
+
+
+def _version_tuple(value: str) -> tuple[int, ...]:
+    # Development suffixes (for example 6.0.0-dev) compare as their numeric
+    # release version. A later numeric release such as 6.0.1 is newer.
+    numeric = value.split("-", 1)[0].split("+", 1)[0]
+    parts = numeric.split(".")
+    if not parts or any(not part.isdigit() for part in parts):
+        raise ValueError(f"Invalid LAZY version: {value!r}")
+    return tuple(int(part) for part in parts)
+
+
+def check_for_updates(current_version: str) -> dict[str, Any]:
+    data = _manifest()
+    latest = data["version"]
+    return {
+        "current_version": current_version,
+        "latest_version": latest,
+        "update_available": _version_tuple(latest) > _version_tuple(current_version),
+        "notes": str(data.get("notes", ""))[:500],
+    }
+
+
+def _download_and_stage(root: Path, data: dict[str, Any]) -> Path:
+    entries = data["files"]
+    if not entries:
+        raise ValueError("The update contains no files.")
+    stage = root / ".lazy_update" / "staged"
+    if stage.exists():
+        shutil.rmtree(stage)
+    stage.mkdir(parents=True, exist_ok=True)
+    seen: set[str] = set()
+    try:
+        for item in entries:
+            if not isinstance(item, dict):
+                raise ValueError("An update file entry is invalid.")
+            name = item.get("name")
+            digest = item.get("git_blob_sha")
+            if not isinstance(name, str) or name not in ALLOWED_FILES or name in seen:
+                raise ValueError(f"Update file is not allowed: {name!r}")
+            if not isinstance(digest, str) or len(digest) != 40:
+                raise ValueError(f"Missing Git blob checksum for {name}.")
+            seen.add(name)
+            url = (
+                "https://raw.githubusercontent.com/BradleyGother/LAYZ/"
+                "development/lazy-6.0-autonomous-assistant/lazy/v6.0/"
+                + name
+            )
+            payload = _read_url(url)
+            blob = hashlib.sha1(
+                f"blob {len(payload)}\0".encode("ascii") + payload
+            ).hexdigest()
+            if blob.lower() != digest.lower():
+                raise ValueError(
+                    f"Integrity check failed for {name}; nothing was installed."
+                )
+            (stage / name).write_bytes(payload)
+    except Exception:
+        shutil.rmtree(stage, ignore_errors=True)
+        raise
+    return stage
+
+
+def stage_update_and_restart(current_version: str, parent_pid: int) -> dict[str, str]:
+    if os.name != "nt":
+        raise RuntimeError("The one-click updater currently supports Windows only.")
+    root = Path(__file__).resolve().parent
+    data = _manifest()
+    latest = str(data["version"])
+    if _version_tuple(latest) <= _version_tuple(current_version):
+        raise RuntimeError("LAZY is already up to date.")
+    stage = _download_and_stage(root, data)
+
+    # A detached helper waits for the web server to exit before replacing files.
+    helper_code = r"""
+import ctypes, os, shutil, subprocess, sys, time
+pid, root, stage = int(sys.argv[1]), os.path.abspath(sys.argv[2]), os.path.abspath(sys.argv[3])
+log_dir = os.path.join(root, ".lazy_update")
+os.makedirs(log_dir, exist_ok=True)
+log_path = os.path.join(log_dir, "update.log")
+def log(message):
+    with open(log_path, "a", encoding="utf-8") as stream:
+        stream.write(time.strftime("%Y-%m-%d %H:%M:%S ") + message + "\n")
+kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+kernel32.OpenProcess.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_uint32]
+kernel32.OpenProcess.restype = ctypes.c_void_p
+kernel32.WaitForSingleObject.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+kernel32.WaitForSingleObject.restype = ctypes.c_uint32
+kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
+kernel32.CloseHandle.restype = ctypes.c_int
+handle = kernel32.OpenProcess(0x00100000, False, pid)
+if handle:
+    result = kernel32.WaitForSingleObject(handle, 120000)
+    kernel32.CloseHandle(handle)
+    if result != 0:
+        log("Timed out waiting for LAZY to stop; update not applied.")
+        raise SystemExit(2)
+elif ctypes.get_last_error() != 87:
+    log("Could not verify that LAZY stopped; update not applied.")
+    raise SystemExit(2)
+allowed = {"app.py", "update_manager.py", "agent_runtime.py", "desktop_agent.py", "voice_engine.py", "run_lazy.py"}
+backup = os.path.join(log_dir, "backup")
+os.makedirs(backup, exist_ok=True)
+created = []
+saved = []
+try:
+    names = os.listdir(stage)
+    if not names or any(name not in allowed for name in names):
+        raise RuntimeError("Staged update contains missing or unexpected files.")
+    for name in names:
+        target = os.path.join(root, name)
+        if os.path.exists(target):
+            shutil.copy2(target, os.path.join(backup, name))
+            saved.append(name)
+        else:
+            created.append(name)
+        temporary = target + ".lazy-new"
+        shutil.copy2(os.path.join(stage, name), temporary)
+        os.replace(temporary, target)
+    log("Verified update files installed.")
+    subprocess.Popen(["cmd.exe", "/c", os.path.join(root, "run_windows.bat")],
+                     cwd=root, creationflags=0x00000010 | 0x00000200)
+    log("LAZY restart launched.")
+except Exception as exc:
+    log("Update failed: " + repr(exc) + ". Restoring previous files.")
+    for name in saved:
+        shutil.copy2(os.path.join(backup, name), os.path.join(root, name))
+    for name in created:
+        try: os.remove(os.path.join(root, name))
+        except FileNotFoundError: pass
+    subprocess.Popen(["cmd.exe", "/c", os.path.join(root, "run_windows.bat")],
+                     cwd=root, creationflags=0x00000010 | 0x00000200)
+finally:
+    shutil.rmtree(stage, ignore_errors=True)
+"""
+    command = [sys.executable, "-c", helper_code, str(parent_pid), str(root), str(stage)]
+    creationflags = getattr(subprocess, "DETACHED_PROCESS", 0x00000008) | getattr(
+        subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200
+    )
+    subprocess.Popen(
+        command,
+        cwd=str(root),
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        close_fds=True,
+        creationflags=creationflags,
+    )
+    return {
+        "status": "staged",
+        "message": (
+            f"Update {latest} downloaded and verified. "
+            "LAZY is closing and will restart to install it."
+        ),
+    }

@@ -24,7 +24,7 @@ LAZY 6.0 is a local-first Windows assistant prototype with two deliberately sepa
 2. Run `install_windows.bat`. This creates a dedicated `.venv`, installs LAZY 6.0 requirements and downloads the Vosk offline English speech model.
 3. Run `run_windows.bat`.
 
-For later application updates, close LAZY and run `update_windows.bat` from this folder. The updater downloads the latest `development/lazy-6.0-autonomous-assistant` branch and copies application files only. It preserves `.venv`, the local `models` folder, `.env` and log files. It does not install or upgrade Python packages or download models; supporting-software and dependency changes must be reviewed separately before installation.
+For normal application updates, use **Check for updates** in the LAZY webpage. If a newer approved application version is available, select **Install update & restart**; LAZY downloads and verifies the manifest-listed files, closes, applies the update and restarts. The updater preserves `.venv`, the local `models` folder, `.env` and log files, and keeps backups of replaced files under `.lazy_update`. It does not install or upgrade Python packages or supporting software, or download models; dependency and supporting-software changes must be reviewed separately. `update_windows.bat` remains available as a manual recovery/bootstrap route.
 4. Open `http://127.0.0.1:8766`.
 5. Start by typing or dictating a normal chat message. To request desktop control, choose **Add this message to task**, review the task box, then press **Start task**.
 

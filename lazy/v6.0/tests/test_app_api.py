@@ -79,3 +79,21 @@ def test_voice_speak_rejects_empty_text():
     with TestClient(app.app) as client:
         response=client.post("/api/voice/speak",json={"text":" "})
     assert response.status_code==422
+
+def test_update_check_endpoint_returns_manifest_status(monkeypatch):
+    monkeypatch.setattr(app, "check_for_updates", lambda version: {
+        "current_version": version,
+        "latest_version": "6.0.1",
+        "update_available": True,
+        "notes": "Updater test",
+    })
+    with TestClient(app.app) as client:
+        response = client.get("/api/update/check")
+    assert response.status_code == 200
+    assert response.json()["update_available"] is True
+    assert response.json()["latest_version"] == "6.0.1"
+
+def test_update_routes_are_local_only():
+    client = TestClient(app.app, client=("192.0.2.9", 1234))
+    assert client.get("/api/update/check").status_code == 403
+    assert client.post("/api/update/install").status_code == 403

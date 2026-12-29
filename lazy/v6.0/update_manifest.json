@@ -1,0 +1,30 @@
+{
+  "version": "6.0.1",
+  "notes": "Restores the webpage Check for updates and Install update & restart workflow. Application files are downloaded and verified before installation; local models, Python environment and settings are preserved.",
+  "files": [
+    {
+      "name": "app.py",
+      "git_blob_sha": "056895473802b1dce2e2a606519607a71c9b4866"
+    },
+    {
+      "name": "update_manager.py",
+      "git_blob_sha": "1cbba6869c9082d322f45601e54b9e6ec5c17b78"
+    },
+    {
+      "name": "agent_runtime.py",
+      "git_blob_sha": "eb76a40791e233a70add2188f06c586cb4e0e11b"
+    },
+    {
+      "name": "desktop_agent.py",
+      "git_blob_sha": "85aa19380d3a43b21e8cfd917508a5753f7ff2b1"
+    },
+    {
+      "name": "voice_engine.py",
+      "git_blob_sha": "03bc729a9e7736d0dcfb1a974276a32f5ace95dd"
+    },
+    {
+      "name": "run_lazy.py",
+      "git_blob_sha": "ff9dbe0790d3c37a850cc9251dd3f8df6b7c58e5"
+    }
+  ]
+}
