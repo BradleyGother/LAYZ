@@ -8,6 +8,7 @@ on:
         required: true
         type: choice
         options:
+          - "6.0.10"
           - "6.0.9"
           - "6.0.8"
           - "5.4.1"
@@ -16,6 +17,7 @@ on:
     branches:
       - "release/lazy-6.0.8"
       - "release/lazy-6.0.9"
+      - "release/lazy-6.0.10"
     tags:
       - "v*"
 
@@ -44,6 +46,11 @@ jobs:
           }
 
           switch ($version) {
+            "6.0.10" {
+              $source = "lazy/v6.0"
+              $releaseName = "LAZY 6.0.10 for Windows (Public Preview)"
+              $releaseNotes = "Public preview of LAZY 6.0.10. Fixes Chrome web searches so LAZY types only the requested search terms instead of a Google URL. Retains the local/offline Vosk improvements from 6.0.9. No supporting software or dependencies are upgraded. Real-PC acceptance testing is still required."
+            }
             "6.0.9" {
               $source = "lazy/v6.0"
               $releaseName = "LAZY 6.0.9 for Windows (Public Preview)"
