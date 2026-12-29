@@ -24,6 +24,10 @@ jobs:
           python-version: "3.12"
       - name: Validate registry JSON and privacy fields
         run: python benchmark-results/tools/validate_registry.py
+      - name: Test local LAZY benchmark runner
+        run: |
+          python -m py_compile benchmark-results/tools/run_lazy_benchmark.py
+          python -m unittest discover -s benchmark-results/tools -p "test_*.py" -v
       - name: Check website files and JavaScript syntax
         run: |
           test -s benchmark-site/index.html
