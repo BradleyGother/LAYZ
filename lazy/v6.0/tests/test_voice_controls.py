@@ -220,3 +220,15 @@ def test_countdown_tracks_ongoing_speech_even_before_final_transcript():
     assert "if(!speechTimer)armSpeechTimer()" in body
     source = __import__("inspect").getsource(ContinuousVoiceListener)
     assert "now - last_activity_publish >= 0.35" in source
+
+
+def test_barge_in_filter_rejects_short_tts_echo_fragments():
+    assert ContinuousVoiceListener._is_credible_barge_in("the") is False
+    assert ContinuousVoiceListener._is_credible_barge_in("the the the") is False
+    assert ContinuousVoiceListener._is_credible_barge_in("uh um") is False
+
+
+def test_barge_in_filter_accepts_natural_user_speech_and_short_controls():
+    assert ContinuousVoiceListener._is_credible_barge_in("hello") is True
+    assert ContinuousVoiceListener._is_credible_barge_in("I need help") is True
+    assert ContinuousVoiceListener._is_credible_barge_in("stop") is True
