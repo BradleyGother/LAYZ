@@ -5,7 +5,7 @@ def test_health():
     with TestClient(app.app) as client:
         response=client.get("/health")
     assert response.status_code==200
-    assert response.json()["version"]=="6.0.13"
+    assert response.json()["version"]=="6.0.14"
 
 def test_desktop_routes_are_local_only():
     client=TestClient(app.app,client=("192.0.2.9",1234))
@@ -83,7 +83,7 @@ def test_voice_speak_rejects_empty_text():
 def test_update_check_endpoint_returns_manifest_status(monkeypatch):
     monkeypatch.setattr(app, "check_for_updates", lambda version: {
         "current_version": version,
-        "latest_version": "6.0.13",
+        "latest_version": "6.0.14",
         "update_available": True,
         "notes": "Updater test",
     })
@@ -91,7 +91,7 @@ def test_update_check_endpoint_returns_manifest_status(monkeypatch):
         response = client.get("/api/update/check")
     assert response.status_code == 200
     assert response.json()["update_available"] is True
-    assert response.json()["latest_version"] == "6.0.13"
+    assert response.json()["latest_version"] == "6.0.14"
 
 def test_update_routes_are_local_only():
     client = TestClient(app.app, client=("192.0.2.9", 1234))
@@ -102,8 +102,22 @@ def test_homepage_displays_installed_version():
     with TestClient(app.app) as client:
         response = client.get("/")
     assert response.status_code == 200
-    assert "<title>LAZY 6.0.13</title>" in response.text
-    assert "<h1>LAZY 6.0.13 <small>Development</small></h1>" in response.text
+    assert "<title>LAZY 6.0.14</title>" in response.text
+    assert "<h1>LAZY 6.0.14 <small>Development</small></h1>" in response.text
+
+def test_always_on_voice_waits_three_seconds_of_silence_before_sending_chat():
+    with TestClient(app.app) as client:
+        response = client.get("/")
+    assert response.status_code == 200
+    assert "const SPEECH_END_SILENCE_MS=3000" in response.text
+    assert "Time until LAZY responds (resets when you speak):" in response.text
+    assert 'id="alwaysVoiceCountdown"' in response.text
+    assert "Reply in 3…" in response.text
+    assert "Reply in 0" in response.text
+    assert "pendingSpeech.push(raw.trim())" in response.text
+    assert "clearInterval(speechTimer)" in response.text
+    assert "pendingSpeech.join(' ')" in response.text
+    assert "queueSpeech(e.text)" in response.text
 
 def test_homepage_shows_preview_info_placeholder_without_broken_image():
     with TestClient(app.app) as client:

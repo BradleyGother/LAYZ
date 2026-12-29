@@ -229,15 +229,18 @@ def install_voice_controls(app, voice):
 <div id="alwaysVoicePanel" style="margin-top:12px;padding:12px;border:1px solid #536b82;background:#111a26">
 <label style="display:flex;align-items:center;gap:10px"><input id="alwaysVoiceToggle" type="checkbox" style="width:auto"> Always-on microphone (local/offline)</label>
 <div id="alwaysVoiceStatus" class="muted" style="margin-top:6px">Microphone off. Audio is never saved.</div>
+<div class="muted" style="margin-top:6px">Time until LAZY responds (resets when you speak): <span id="alwaysVoiceCountdown" aria-live="polite" style="font-weight:600;font-variant-numeric:tabular-nums"></span></div>
 <div class="muted" style="margin-top:6px">Voice commands: start recording, stop recording, cancel recording, run task, stop task, refresh screen preview, expand task diagnostics, copy task diagnostics, paste clipboard, check for updates, install update and restart, turn voice replies on or off.</div>
 </div>
 <script>
 (()=>{
- const toggle=document.getElementById('alwaysVoiceToggle'), status=document.getElementById('alwaysVoiceStatus');
+ const toggle=document.getElementById('alwaysVoiceToggle'), status=document.getElementById('alwaysVoiceStatus'), countdown=document.getElementById('alwaysVoiceCountdown');
  if(!toggle||!status)return;
- let sequence=0, timer=null, lastCommand='', lastCommandAt=0;
+ const SPEECH_END_SILENCE_MS=3000;
+ let sequence=0, pollTimer=null, speechTimer=null, speechDeadline=0, pendingSpeech=[], lastCommand='', lastCommandAt=0;
  async function post(url,data={}){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw Error(d.detail||'Request failed');return d}
- async function enable(on){try{const d=await post('/api/voice/always-on',{enabled:on});status.textContent=d.message||'Microphone state changed.';if(on)poll();else if(timer)clearTimeout(timer)}catch(e){toggle.checked=false;status.textContent=e.message}}
+ function queueSpeech(raw){if(!raw||!raw.trim())return;pendingSpeech.push(raw.trim());if(speechTimer)clearInterval(speechTimer);speechDeadline=Date.now()+SPEECH_END_SILENCE_MS;countdown.textContent='Reply in 3…';speechTimer=setInterval(async()=>{const remaining=speechDeadline-Date.now();const seconds=Math.max(0,Math.ceil(remaining/1000));countdown.textContent=seconds>0?('Reply in '+seconds+'…'):'Reply in 0';if(remaining<=0){clearInterval(speechTimer);speechTimer=null;countdown.textContent='Reply in 0';const utterance=pendingSpeech.join(' ').trim();pendingSpeech=[];speechDeadline=0;if(utterance)await command(utterance)}},100)}
+ async function enable(on){try{const d=await post('/api/voice/always-on',{enabled:on});status.textContent=d.message||'Microphone state changed.';if(on)poll();else{if(pollTimer)clearTimeout(pollTimer);if(speechTimer)clearInterval(speechTimer);pollTimer=null;speechTimer=null;speechDeadline=0;pendingSpeech=[];countdown.textContent=''}}catch(e){toggle.checked=false;status.textContent=e.message}}
  toggle.addEventListener('change',()=>enable(toggle.checked));
  async function command(raw){
   const t=raw.toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
@@ -266,8 +269,8 @@ def install_voice_controls(app, voice):
   // Unmatched speech is conversation only; it never directly executes a desktop task.
   if(typeof sendChat==='function')await sendChat(raw);
  }
- async function poll(){if(!toggle.checked)return;try{const r=await fetch('/api/voice/always-on/events?after='+sequence);const d=await r.json();if(!r.ok)throw Error(d.detail||'Voice polling failed');for(const e of d.events||[]){sequence=e.sequence;await command(e.text)}if(d.state==='error'){toggle.checked=false;status.textContent=d.message;return}else status.textContent=d.message||'Listening locally.'}catch(e){status.textContent=e.message}timer=setTimeout(poll,350)}
- window.addEventListener('beforeunload',()=>{if(toggle.checked)navigator.sendBeacon('/api/voice/always-on',new Blob([JSON.stringify({enabled:false})],{type:'application/json'}))});
+ async function poll(){if(!toggle.checked)return;try{const r=await fetch('/api/voice/always-on/events?after='+sequence);const d=await r.json();if(!r.ok)throw Error(d.detail||'Voice polling failed');for(const e of d.events||[]){sequence=e.sequence;queueSpeech(e.text)}if(d.state==='error'){toggle.checked=false;status.textContent=d.message;return}else if(!pendingSpeech.length)status.textContent=d.message||'Listening locally.'}catch(e){status.textContent=e.message}pollTimer=setTimeout(poll,350)}
+ window.addEventListener('beforeunload',()=>{if(pollTimer)clearTimeout(pollTimer);if(speechTimer)clearInterval(speechTimer);if(toggle.checked)navigator.sendBeacon('/api/voice/always-on',new Blob([JSON.stringify({enabled:false})],{type:'application/json'}))});
 })();
 </script>
 """
@@ -290,7 +293,7 @@ CHAT_SYSTEM_PROMPT=("You are LAZY, a helpful local conversational assistant. Ret
 "For the latest user message, set desktop_task to the exact latest user message when it clearly and explicitly asks you to perform an action on this Windows desktop, such as opening an application, navigating a browser, typing text, or interacting with the desktop. Preserve the wording and any quoted text exactly; do not invent extra actions. "
 "Set desktop_task to null for questions, explanations, recommendations, brainstorming, ordinary writing requests, or vague/ambiguous mentions that do not explicitly ask for a desktop action. "
 "When desktop_task is not null, reply naturally and ask: Would you like me to run that as a desktop task? Never claim the task has already been performed. A desktop task is only started after the user confirms. Conversation itself is never permission to control the desktop.")
-app=FastAPI(title="LAZY 6.0 Autonomous Assistant",version="6.0.13")
+app=FastAPI(title="LAZY 6.0 Autonomous Assistant",version="6.0.14")
 agent=AgentController(OLLAMA_URL,VISION_MODEL)
 voice=VoiceEngine(on_stop=agent.stop)
 install_voice_controls(app, voice)

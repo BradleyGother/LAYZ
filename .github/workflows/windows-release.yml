@@ -8,6 +8,7 @@ on:
         required: true
         type: choice
         options:
+          - "6.0.14"
           - "6.0.13"
           - "6.0.12"
           - "6.0.11"
@@ -20,6 +21,7 @@ on:
     branches:
       - "release/lazy-6.0.8"
       - "release/lazy-6.0.9"
+      - "release/lazy-6.0.14"
       - "release/lazy-6.0.13"
       - "release/lazy-6.0.12"
       - "release/lazy-6.0.11"
@@ -52,6 +54,11 @@ jobs:
           }
 
           switch ($version) {
+            "6.0.14" {
+              $source = "lazy/v6.0"
+              $releaseName = "LAZY 6.0.14 for Windows (Public Preview)"
+              $releaseNotes = "Public preview of LAZY 6.0.14. Fixes always-on conversational listening so LAZY waits for 3 seconds of silence after the last recognised speech before sending the combined utterance to chat; the interface shows a visible 3, 2, 1, 0 countdown and resets it to 3 whenever more speech is detected. All speech recognition remains local/offline. No supporting software or dependencies are upgraded."
+            }
             "6.0.13" {
               $source = "lazy/v6.0"
               $releaseName = "LAZY 6.0.13 for Windows (Public Preview)"
