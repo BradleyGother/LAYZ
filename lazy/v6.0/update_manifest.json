@@ -1,10 +1,10 @@
 {
-  "version": "6.0.7",
-  "notes": "Chrome image requests now recognize natural phrasing such as 'open Chrome and show me a picture of a rabbit'. If the vision planner tries to type the entire task instruction, LAZY stops safely instead of typing the prompt.",
+  "version": "6.0.8",
+  "notes": "Improves desktop text-entry reliability and Chrome Google Images searches by slowing keystroke delivery to prevent dropped characters.",
   "files": [
     {
       "name": "app.py",
-      "git_blob_sha": "d046d1972c0473866e5030e93ec0f15a92720cbe"
+      "git_blob_sha": "e46a3d5040b5976b1d738782582555ec543fba56"
     },
     {
       "name": "update_manager.py",
@@ -12,11 +12,11 @@
     },
     {
       "name": "agent_runtime.py",
-      "git_blob_sha": "4887d4a8d2efbd4ae5a7d0301fab7a35a656a7a0"
+      "git_blob_sha": "7a0b2834c69e4471ee5fd92904f799add01f44c8"
     },
     {
       "name": "desktop_agent.py",
-      "git_blob_sha": "34bea812f7bb695bd5daa73e11a3cf1e30720867"
+      "git_blob_sha": "4bb0fdd976945c9139452201b2ccc24c15f7ff69"
     },
     {
       "name": "voice_engine.py",
