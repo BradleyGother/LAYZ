@@ -5,7 +5,7 @@ import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from agent_runtime import AgentController
-from desktop_agent import capture_screen, screen_size
+from desktop_agent import capture_screen, screen_size, copy_text_to_clipboard
 from voice_engine import VoiceEngine
 from update_manager import check_for_updates, stage_update_and_restart
 """Local always-on Vosk listener and website voice-control injection."""
@@ -167,6 +167,17 @@ def install_voice_controls(app, voice):
             raise HTTPException(403, "LAZY voice control is local-PC only.")
         return listener.events(after)
 
+    @router.post("/api/voice/copy")
+    async def copy_diagnostics(request: Request, payload: dict):
+        host = request.client.host if request.client else ""
+        if host not in {"127.0.0.1", "::1", "localhost", "testclient"}:
+            raise HTTPException(403, "LAZY desktop control is local-PC only.")
+        text = payload.get("text")
+        try:
+            return copy_text_to_clipboard(text)
+        except (ValueError, RuntimeError, OSError) as exc:
+            raise HTTPException(503, str(exc)) from exc
+
     @router.post("/api/voice/paste")
     async def paste_to_active_window(request: Request):
         host = request.client.host if request.client else ""
@@ -239,7 +250,7 @@ def install_voice_controls(app, voice):
   if(/^(refresh|update) (the )?(screen|desktop) preview$/.test(t)){if(typeof refresh==='function')await refresh();return}
   if(/^(expand|open|show) (the )?(task )?diagnostics$/.test(t)){const d=document.querySelector('details');if(d)d.open=true;return}
   if(/^(collapse|close|hide) (the )?(task )?diagnostics$/.test(t)){const d=document.querySelector('details');if(d)d.open=false;return}
-  if(/^(copy|copy the) (task )?diagnostics( contents)?$/.test(t)){try{await navigator.clipboard.writeText(document.getElementById('log')?.textContent||'');status.textContent='Diagnostics copied. Paste with Ctrl+V wherever you want.'}catch(e){status.textContent='Clipboard access blocked; open diagnostics and copy manually.'}return}
+  if(/^(copy|copy the) (task )?diagnostics( contents)?$/.test(t)){try{const d=await post('/api/voice/copy',{text:document.getElementById('log')?.textContent||''});status.textContent='Diagnostics copied to the Windows clipboard. Say “paste” in the target window.'}catch(e){status.textContent='Could not copy diagnostics: '+e.message}return}
   if(/^(check|check for) updates$/.test(t)){if(typeof checkUpdates==='function')await checkUpdates();return}
   if(/^(install|apply) (the )?(available )?update( and restart)?$/.test(t)){const b=document.getElementById('installUpdate');if(b&&!b.disabled&&confirm('Install the verified update and restart LAZY now?'))await installUpdate();else status.textContent='No available update, or installation cancelled.';return}
   if(/^(turn|switch) (the )?always on microphone on$/.test(t)){toggle.checked=true;await enable(true);return}
