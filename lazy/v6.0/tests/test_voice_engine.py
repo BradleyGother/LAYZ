@@ -526,3 +526,59 @@ def test_local_audio_pipeline_can_disable_hush_while_retaining_aec(monkeypatch):
     assert pipeline.status()["noise_suppression_enabled"] is False
     assert pipeline.read_pcm(timeout=0.1) is not None
     pipeline.close()
+
+
+def test_local_audio_pipeline_supports_hush_without_echo_cancellation(monkeypatch):
+    import sys
+    import types
+    import numpy as np
+
+    class FakeInputStream:
+        def __init__(self, **kwargs):
+            self.kwargs = kwargs
+
+        def start(self):
+            self.kwargs["callback"](
+                np.ones((960, 1), dtype=np.float32) * 0.1, 960, None, None
+            )
+
+        def stop(self):
+            pass
+
+        def close(self):
+            pass
+
+    class FakeResampler:
+        def __init__(self, *_args, **_kwargs):
+            pass
+
+        def resample_chunk(self, samples, last=False):
+            return samples[::3].astype(np.float32)
+
+    class FakeHush:
+        def __init__(self):
+            self.closed = False
+
+        def push(self, samples):
+            return samples
+
+        def close(self):
+            self.closed = True
+
+    monkeypatch.setattr(
+        voice_engine, "ensure_local_audio_dependencies",
+        lambda: {"status": "ready", "installed": 0},
+    )
+    monkeypatch.setitem(sys.modules, "sounddevice", types.SimpleNamespace(InputStream=FakeInputStream))
+    monkeypatch.setitem(sys.modules, "soxr", types.SimpleNamespace(ResampleStream=FakeResampler))
+    monkeypatch.setitem(sys.modules, "denoise_rs", types.SimpleNamespace(Hush=FakeHush))
+
+    pipeline = voice_engine.LocalVoiceAudioPipeline(
+        aec_enabled=False, noise_suppression_enabled=True
+    )
+    pipeline.start()
+    assert pipeline._capture is None
+    assert pipeline._denoiser is not None
+    assert pipeline.status()["input_mode"] == "direct_microphone"
+    assert pipeline.read_pcm(timeout=0.1) is not None
+    pipeline.close()
