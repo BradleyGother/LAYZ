@@ -401,7 +401,7 @@ CHAT_SYSTEM_PROMPT=("You are LAZY, a helpful local conversational assistant. Ret
 "For the latest user message, set desktop_task to the exact latest user message when it clearly and explicitly asks you to perform an action on this Windows desktop, such as opening an application, navigating a browser, typing text, or interacting with the desktop. Preserve the wording and any quoted text exactly; do not invent extra actions. "
 "Set desktop_task to null for questions, explanations, recommendations, brainstorming, ordinary writing requests, or vague/ambiguous mentions that do not explicitly ask for a desktop action. "
 "When desktop_task is not null, reply naturally and ask: Would you like me to run that as a desktop task? Never claim the task has already been performed. A desktop task is only started after the user confirms. Conversation itself is never permission to control the desktop.")
-app=FastAPI(title="LAZY 6.0 Autonomous Assistant",version="6.0.17")
+app=FastAPI(title="LAZY 6.0 Autonomous Assistant",version="6.0.18")
 agent=AgentController(OLLAMA_URL,VISION_MODEL)
 voice=VoiceEngine(on_stop=agent.stop)
 install_voice_controls(app, voice)
@@ -443,6 +443,51 @@ async def update_install(request: Request):
 async def home():
     html = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LAZY 6.0</title><style>
 *{box-sizing:border-box}body{font:15px system-ui;background:#10151e;color:#eef;margin:0;padding:clamp(12px,1.6vw,28px);width:100%;max-width:none;min-height:100vh}h1{margin:0 0 4px}small,.muted{color:#aab8c8}.layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(340px,.85fr);gap:clamp(12px,1.4vw,22px);margin-top:16px;align-items:start}.panel{background:#182230;border:1px solid #39495d;padding:16px;min-width:0}.chatlog{height:clamp(260px,calc(100vh - 390px),560px);min-height:260px;overflow:auto;background:#111a26;border:1px solid #39495d;padding:12px}.message{padding:11px 13px;margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #34465b}.user{background:#24364b}.assistant{background:#1b2938}.who{font-size:12px;color:#aab8c8;margin-bottom:4px}button,input,textarea{font:inherit;color:#eef;background:#25364a;border:1px solid #566b82;border-radius:0;padding:10px}button{cursor:pointer}button:hover{background:#344a63}input,textarea{width:100%;background:#111a26}textarea{resize:vertical;min-height:72px}.chatentry{display:flex;gap:8px;margin-top:10px}.chatentry textarea{flex:1}.chatentry button{min-width:84px}.taskinput{margin:10px 0}.taskbuttons{display:flex;gap:8px;flex-wrap:wrap}.status{padding:10px;background:#111a26;margin:10px 0}.chat-actions{margin-top:7px}.chat-actions button{font-size:12px;padding:5px 8px}.screen{width:100%;margin-top:10px;border:1px solid #53657b}.screen-placeholder{display:flex;align-items:center;gap:9px;width:100%;min-height:58px;margin-top:10px;padding:12px;border:1px solid #53657b;background:#111a26;color:#aab8c8}.info-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 20px;width:20px;height:20px;border:1px solid #91a7bf;border-radius:50%;font-size:13px;font-weight:700;font-style:normal;color:#d6e3f1}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#111a26;padding:10px;font-size:12px}@media(max-width:760px){.layout{grid-template-columns:1fr}#alwaysVoicePanel{grid-template-columns:1fr!important}.chatlog{height:45vh}}
+/* Compact single-screen desktop layout */
+html,body{height:100%;overflow:hidden}
+body{padding:10px 14px;display:flex;flex-direction:column;min-height:0}
+h1{font-size:22px;line-height:1.15}
+body>.muted{font-size:12px;line-height:1.25}
+body>.taskbuttons{margin-top:7px!important;gap:6px;align-items:center}
+body>.taskbuttons button{padding:6px 9px;font-size:12px}
+.layout{flex:1;min-height:0;height:calc(100dvh - 132px);margin-top:9px;gap:10px;align-items:stretch}
+.panel{min-height:0;height:100%;padding:10px;display:flex;flex-direction:column;gap:5px}
+.panel h2{font-size:16px;margin:0 0 3px}
+.chatlog{flex:1;min-height:0;height:auto;max-height:none;padding:7px;overscroll-behavior:contain}
+.message{font-size:13px;line-height:1.32;padding:6px 9px;margin-bottom:5px}
+.who{font-size:10px;margin-bottom:2px}
+.chat-actions{margin-top:4px}
+.chat-actions button{font-size:11px;padding:4px 6px}
+.chatentry{gap:6px;margin-top:6px;flex:0 0 auto}
+.chatentry textarea{min-height:42px;max-height:68px;padding:6px 8px;font-size:13px}
+.chatentry button{min-width:64px;padding:6px 9px}
+.panel>.taskbuttons{gap:5px}
+.panel>.taskbuttons button{padding:6px 8px;font-size:12px}
+.panel>.muted{font-size:12px;line-height:1.3}
+#voice{margin-top:4px!important}
+.taskinput{margin:4px 0;min-height:64px;max-height:100px;padding:7px 9px;font-size:13px}
+.status{padding:7px;margin:5px 0;font-size:12px}
+.screen{max-height:25vh;object-fit:contain;margin-top:5px}
+.screen-placeholder{min-height:38px;margin-top:5px;padding:7px;font-size:12px}
+.panel details{margin-top:5px!important}
+.panel pre{max-height:72px;overflow:auto;margin:5px 0;padding:6px}
+@media(max-width:760px){
+ html,body{height:auto;min-height:100%;overflow:auto}
+ body{display:block;padding:10px}
+ .layout{display:grid;grid-template-columns:1fr;height:auto;min-height:0;margin-top:10px}
+ .panel{height:auto;min-height:0}
+ .chatlog{flex:none;height:42vh;min-height:180px;max-height:360px}
+ .screen{max-height:32vh}
+}
+@media(max-height:620px) and (min-width:761px){
+ body{padding:7px 10px}
+ .layout{height:calc(100dvh - 112px);margin-top:6px;gap:7px}
+ .panel{padding:7px;gap:3px}
+ .message{padding:4px 7px;margin-bottom:3px}
+ .chatentry textarea{min-height:36px}
+ .taskinput{min-height:48px}
+ .screen{max-height:18vh}
+}
 </style></head><body><h1>LAZY 6.0 <small>Development</small></h1><div class="muted">Talk naturally first. Desktop actions only happen when you explicitly start a task.</div><div class="taskbuttons" style="margin-top:12px"><button id="checkUpdates">Check for updates</button><button id="installUpdate" disabled>Install update &amp; restart</button><span id="updateStatus" class="muted">Updates are checked manually.</span></div><div class="layout">
 <section class="panel"><h2>Conversation</h2><div id="chatlog" class="chatlog" aria-live="polite"><div class="message assistant"><div class="who">LAZY</div>Hello! I'm ready to chat. You can type or use the microphone. Nothing in this conversation will operate your desktop unless you add it as a task and start it.</div></div>
 <div class="chatentry"><textarea id="chatInput" rows="2" placeholder="Message LAZY… (Enter to send, Shift+Enter for a new line)"></textarea><button onclick="sendChat()">Send</button></div>
@@ -456,7 +501,7 @@ async function checkUpdates(){const check=document.getElementById('checkUpdates'
 async function installUpdate(){if(!availableUpdate)return;const check=document.getElementById('checkUpdates'),install=document.getElementById('installUpdate'),status=document.getElementById('updateStatus');check.disabled=true;install.disabled=true;status.textContent='Downloading and verifying update… LAZY will restart automatically.';try{const d=await api('/api/update/install',{});status.textContent=d.message||'LAZY is restarting to install the update.'}catch(e){status.textContent='Update failed: '+e.message;check.disabled=false;install.disabled=false}}
 document.getElementById('checkUpdates').addEventListener('click',checkUpdates);
 document.getElementById('installUpdate').addEventListener('click',installUpdate);
-function addMessage(role,content,taskText=null){let box=document.createElement('div');box.className='message '+role;let who=document.createElement('div');who.className='who';who.textContent=role==='user'?'You':'LAZY';let body=document.createElement('div');body.textContent=content;box.append(who,body);if(role==='user'){let actions=document.createElement('div');actions.className='chat-actions';let b=document.createElement('button');b.textContent='Add this message to task';b.onclick=()=>{document.getElementById('task').value=content;document.getElementById('task').focus();document.getElementById('status').textContent='Message copied to task. Review it, then press Start task when ready.'};actions.append(b);box.append(actions)}if(role==='assistant'&&taskText){pendingDesktopTask=taskText;let actions=document.createElement('div');actions.className='chat-actions';let yes=document.createElement('button');yes.textContent='Yes, run desktop task';yes.onclick=()=>confirmDesktopTask(true);let no=document.createElement('button');no.textContent='No, just chat';no.onclick=()=>confirmDesktopTask(false);actions.append(yes,no);box.append(actions)}document.getElementById('chatlog').append(box);document.getElementById('chatlog').scrollTop=999999}
+function addMessage(role,content,taskText=null){let box=document.createElement('div');box.className='message '+role;let who=document.createElement('div');who.className='who';who.textContent=role==='user'?'You':'LAZY';let body=document.createElement('div');body.textContent=content;box.append(who,body);if(role==='user'){let actions=document.createElement('div');actions.className='chat-actions';let b=document.createElement('button');b.textContent='Add this message to task';b.onclick=()=>{document.getElementById('task').value=content;document.getElementById('task').focus();document.getElementById('status').textContent='Message copied to task. Review it, then press Start task when ready.'};actions.append(b);box.append(actions)}if(role==='assistant'&&taskText){pendingDesktopTask=taskText;let actions=document.createElement('div');actions.className='chat-actions';let yes=document.createElement('button');yes.textContent='Yes, run desktop task';yes.onclick=()=>confirmDesktopTask(true);let no=document.createElement('button');no.textContent='No, just chat';no.onclick=()=>confirmDesktopTask(false);actions.append(yes,no);box.append(actions)}const log=document.getElementById('chatlog');log.append(box);while(log.querySelectorAll('.message').length>6){log.querySelector('.message')?.remove()}log.scrollTop=log.scrollHeight}
 async function confirmDesktopTask(approved){let task=pendingDesktopTask;pendingDesktopTask=null;if(!task)return;if(!approved){addMessage('assistant','Okay. I will leave the desktop alone.');return}document.getElementById('task').value=task;document.getElementById('status').textContent='Confirmed. Starting the desktop task…';await start()}
 function isYes(text){return /^(yes|yeah|yep|sure|do it|run it|go ahead|please do|okay|ok)[.!\\s]*$/i.test(text.trim())}
 function isNo(text){return /^(no|no thanks|not now|cancel|leave it|just chat)[.!\\s]*$/i.test(text.trim())}
