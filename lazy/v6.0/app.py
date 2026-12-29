@@ -218,23 +218,23 @@ def voice_listener = install_voice_controls(app, voice):
 <div id="alwaysVoicePanel" style="margin-top:12px;padding:12px;border:1px solid #536b82;background:#111a26">
 <label style="display:flex;align-items:center;gap:10px"><input id="alwaysVoiceToggle" type="checkbox" style="width:auto"> Always-on microphone (local/offline)</label>
 <div id="alwaysVoiceStatus" class="muted" style="margin-top:6px">Microphone off. Audio is never saved.</div>
-<div class="muted" style="margin-top:6px">Voice commands: start recording, stop recording, cancel recording, run task, stop task, refresh screen preview, expand task diagnostics, copy task diagnostics, paste, check for updates, install update and restart, turn voice replies on or off.</div>
+<div class="muted" style="margin-top:6px">Voice commands: start recording, stop recording, cancel recording, run task, stop task, refresh screen preview, expand task diagnostics, copy task diagnostics, paste clipboard, check for updates, install update and restart, turn voice replies on or off.</div>
 </div>
 <script>
 (()=>{
  const toggle=document.getElementById('alwaysVoiceToggle'), status=document.getElementById('alwaysVoiceStatus');
  if(!toggle||!status)return;
- let sequence=0, timer=null, lastCommand='';
+ let sequence=0, timer=null, lastCommand='', lastCommandAt=0;
  async function post(url,data={}){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw Error(d.detail||'Request failed');return d}
  async function enable(on){try{const d=await post('/api/voice/always-on',{enabled:on});status.textContent=d.message||'Microphone state changed.';if(on)poll();else if(timer)clearTimeout(timer)}catch(e){toggle.checked=false;status.textContent=e.message}}
  toggle.addEventListener('change',()=>enable(toggle.checked));
  async function command(raw){
   const t=raw.toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
-  if(!t||t===lastCommand)return;lastCommand=t;status.textContent='Heard: '+raw;
+  if(!t||(t===lastCommand&&Date.now()-lastCommandAt<1200))return;lastCommand=t;lastCommandAt=Date.now();status.textContent='Heard: '+raw;
   if(/^(start|begin) (the )?(microphone|recording|dictation)$/.test(t)){await post('/api/voice/start');status.textContent='Recording started.';return}
   if(/^(stop|finish|end) (the )?(recording|dictation|speaking)$/.test(t)){if(typeof finishDictation==='function')await finishDictation();return}
   if(/^(cancel|discard) (the )?(recording|dictation)$/.test(t)){if(typeof cancelDictation==='function')await cancelDictation();return}
-  if(/^(run|start|execute) (the )?(desktop )?task$/.test(t)){if(typeof start==='function')await start();return}
+  if(/^(run|start|execute) (the )?(desktop )?task$/.test(t)){if(pendingDesktopTask)await confirmDesktopTask(true);else if(typeof start==='function')await start();return}
   if(/^(stop|cancel) (the )?(desktop )?task$/.test(t)){if(typeof stop==='function')await stop();return}
   if(/^(refresh|update) (the )?(screen|desktop) preview$/.test(t)){if(typeof refresh==='function')await refresh();return}
   if(/^(expand|open|show) (the )?(task )?diagnostics$/.test(t)){const d=document.querySelector('details');if(d)d.open=true;return}
@@ -248,7 +248,7 @@ def voice_listener = install_voice_controls(app, voice):
   if(/^(no|no thanks|no just chat|cancel task)$/.test(t)&&pendingDesktopTask){await confirmDesktopTask(false);return}
   if(/^(add (this|that|last) (message )?to task)$/.test(t)){const last=chatHistory.filter(m=>m.role==='user').at(-1);if(last){document.getElementById('task').value=last.content;document.getElementById('status').textContent='Last message added to the task box. Review it before starting.'}return}
   if(/^(send|submit) (that|message)$/.test(t)){if(typeof sendChat==='function')await sendChat();return}
-  if(/^(paste|paste clipboard|paste it)$/.test(t)){await post('/api/voice/paste');status.textContent='Pasted clipboard contents into the active window.';return}
+  if(/^(paste|paste clipboard|paste it|paste diagnostics)$/.test(t)){await post('/api/voice/paste');status.textContent='Pasted clipboard contents into the active window.';return}
   if(/^(turn|switch) (voice replies|spoken replies) on$/.test(t)){if(!voiceReplies&&typeof toggleSpeech==='function')toggleSpeech();return}
   if(/^(turn|switch) (voice replies|spoken replies) off$/.test(t)){if(voiceReplies&&typeof toggleSpeech==='function')toggleSpeech();return}
   if(/^(clear|reset) (the )?(conversation|chat)$/.test(t)){if(confirm('Clear this conversation?')){document.getElementById('chatlog').innerHTML='';chatHistory=[];pendingDesktopTask=null}return}
