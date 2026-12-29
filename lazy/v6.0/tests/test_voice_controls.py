@@ -232,3 +232,64 @@ def test_barge_in_filter_accepts_natural_user_speech_and_short_controls():
     assert ContinuousVoiceListener._is_credible_barge_in("hello") is True
     assert ContinuousVoiceListener._is_credible_barge_in("I need help") is True
     assert ContinuousVoiceListener._is_credible_barge_in("stop") is True
+
+
+def test_voice_audio_settings_are_independent_and_saved_while_off():
+    listener = ContinuousVoiceListener()
+    result = listener.configure_audio(False, True)
+    assert result["aec_enabled"] is False
+    assert result["noise_suppression_enabled"] is True
+    assert result["state"] == "off"
+    assert "next time" in result["message"]
+
+
+def test_voice_audio_settings_endpoint_round_trips_both_switches():
+    with TestClient(app.app) as client:
+        initial = client.get("/api/voice/settings")
+        assert initial.status_code == 200
+        assert initial.json()["aec_enabled"] is True
+        assert initial.json()["noise_suppression_enabled"] is True
+
+        response = client.post("/api/voice/settings", json={
+            "aec_enabled": False,
+            "noise_suppression_enabled": True,
+        })
+        assert response.status_code == 200
+        assert response.json()["aec_enabled"] is False
+        assert response.json()["noise_suppression_enabled"] is True
+
+        saved = client.get("/api/voice/settings")
+        assert saved.json()["aec_enabled"] is False
+        assert saved.json()["noise_suppression_enabled"] is True
+
+
+def test_voice_audio_settings_require_two_booleans():
+    with TestClient(app.app) as client:
+        response = client.post("/api/voice/settings", json={
+            "aec_enabled": "off",
+            "noise_suppression_enabled": True,
+        })
+    assert response.status_code == 422
+
+
+def test_voice_audio_settings_endpoint_is_local_only():
+    client = TestClient(app.app, client=("192.0.2.9", 1234))
+    assert client.get("/api/voice/settings").status_code == 403
+    assert client.post("/api/voice/settings", json={
+        "aec_enabled": False,
+        "noise_suppression_enabled": False,
+    }).status_code == 403
+
+
+def test_homepage_displays_three_accessible_slider_switches():
+    with TestClient(app.app) as client:
+        body = client.get("/").text
+    assert 'id="alwaysVoiceToggle"' in body
+    assert 'id="echoCancellationToggle"' in body
+    assert 'id="noiseSuppressionToggle"' in body
+    assert 'role="switch"' in body
+    assert "lazy-track" in body
+    assert "saveAudioSettings" in body
+    assert "direct microphone (no filtering)" in __import__("inspect").getsource(
+        ContinuousVoiceListener.start
+    )
