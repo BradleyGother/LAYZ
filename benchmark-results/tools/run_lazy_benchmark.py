@@ -25,6 +25,7 @@ import zlib
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 DEFAULT_LAZY_URL = "http://127.0.0.1:8766"
 DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434"
@@ -159,15 +160,24 @@ def benchmark_generate(ollama_url: str, model: str, prompt: str,
     }
 
 
+def validate_local_url(url: str, label: str) -> str:
+    parsed = urlparse(url)
+    if parsed.scheme != "http" or parsed.hostname not in {"127.0.0.1", "::1", "localhost"}:
+        raise ValueError(label + " must be an HTTP localhost URL; remote endpoints are not allowed.")
+    return url.rstrip("/")
+
+
 def run_benchmark(lazy_url: str, ollama_url: str, runs: int) -> dict[str, Any]:
-    health_time, health = timed_request(lazy_url.rstrip("/") + "/health", timeout=8)
+    lazy_url = validate_local_url(lazy_url, "LAZY URL")
+    ollama_url = validate_local_url(ollama_url, "Ollama URL")
+    health_time, health = timed_request(lazy_url + "/health", timeout=8)
     if health.get("status") != "ok":
         raise RuntimeError("LAZY health endpoint did not return status=ok.")
-    desktop_time, desktop = timed_request(lazy_url.rstrip("/") + "/api/desktop/status", timeout=8)
+    desktop_time, desktop = timed_request(lazy_url + "/api/desktop/status", timeout=8)
 
-    tags = request_json(ollama_url.rstrip("/") + "/api/tags", timeout=8)
+    tags = request_json(ollama_url + "/api/tags", timeout=8)
     try:
-        ollama_version = request_json(ollama_url.rstrip("/") + "/api/version", timeout=8).get("version")
+        ollama_version = request_json(ollama_url + "/api/version", timeout=8).get("version")
     except (OSError, ValueError, urllib.error.URLError):
         ollama_version = None
     available = {item.get("name") for item in tags.get("models", [])}
@@ -177,7 +187,7 @@ def run_benchmark(lazy_url: str, ollama_url: str, runs: int) -> dict[str, Any]:
                            + ". No models were downloaded or changed.")
 
     chat_time, chat = timed_request(
-        lazy_url.rstrip("/") + "/api/chat",
+        lazy_url + "/api/chat",
         {"messages": [{"role": "user", "content": "Reply briefly with the words benchmark ready."}]},
         timeout=120,
     )
@@ -185,16 +195,16 @@ def run_benchmark(lazy_url: str, ollama_url: str, runs: int) -> dict[str, Any]:
         raise RuntimeError("LAZY chat endpoint did not return a valid reply.")
 
     text = benchmark_generate(
-        ollama_url.rstrip("/"), TEXT_MODEL,
+        ollama_url, TEXT_MODEL,
         "In one short sentence, explain what a Windows desktop assistant does.", runs,
     )
     vision = benchmark_generate(
-        ollama_url.rstrip("/"), VISION_MODEL,
+        ollama_url, VISION_MODEL,
         "Describe the main colour in this image in one word.", runs,
         images=[make_red_square_png()],
     )
     try:
-        ps = request_json(ollama_url.rstrip("/") + "/api/ps", timeout=8)
+        ps = request_json(ollama_url + "/api/ps", timeout=8)
         active_models = [
             {"name": item.get("name"), "size_vram_bytes": item.get("size_vram", 0),
              "size_bytes": item.get("size", 0)}
