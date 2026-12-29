@@ -211,7 +211,7 @@ class AgentController:
                         self._last_action = {"planned": action, "result": result}
                         self._last_reason = "Opening a Google Images search in Chrome."
                 with self._lock:
-                    self._last_reason = "Opened Google Images in Chrome for the requested movie."
+                    self._last_reason = "Opened Google Images in Chrome for the requested search."
                     self._state = "completed"
                 return
 

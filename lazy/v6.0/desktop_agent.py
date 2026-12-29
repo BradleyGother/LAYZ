@@ -112,7 +112,7 @@ def execute_action(action: dict[str, Any]) -> dict[str, Any]:
         value = action.get("text")
         if not isinstance(value, str) or not value or len(value) > 500 or not value.isascii():
             raise ValueError("Typed text must be 1–500 ASCII characters.")
-        pyautogui.write(value, interval=0.001)
+        pyautogui.write(value, interval=0.04)
         return {"status": "typed", "characters": len(value)}
     if kind == "press":
         key = action.get("key")
