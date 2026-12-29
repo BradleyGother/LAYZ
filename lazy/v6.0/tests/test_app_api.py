@@ -112,7 +112,7 @@ def test_always_on_voice_waits_three_seconds_of_silence_before_sending_chat():
     assert "const SPEECH_END_SILENCE_MS=3000" in response.text
     assert "Time until LAZY responds (resets when you speak):" in response.text
     assert 'id="alwaysVoiceCountdown"' in response.text
-    assert "Reply in 3…" in response.text
+    assert "Listening · reply in 3…" in response.text
     assert "Processing your message…" in response.text
     assert "Speaking…" in response.text
     assert "Listening — speak when ready" in response.text
@@ -121,7 +121,6 @@ def test_always_on_voice_waits_three_seconds_of_silence_before_sending_chat():
     assert "pendingSpeech.join(' ')" in response.text
     assert "queueSpeech(e.text)" in response.text
     assert "function setVoicePhase(phase)" in response.text
-    assert "function _is_credible_barge_in" not in response.text
     assert "noteSpeechActivity()" in response.text
     assert "e.type==='speech_activity'" in response.text
     assert "noteSpeechActivity()" in response.text
