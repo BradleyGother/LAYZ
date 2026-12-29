@@ -50,7 +50,7 @@ def execute_action(action: dict[str, Any]) -> dict[str, Any]:
         if not application or len(application) > 260 or any(ord(char) < 32 for char in application):
             raise ValueError("Application name or executable path is invalid.")
         candidate = Path(application).expanduser()
-        has_path = "\\\\" in application or "/" in application
+        has_path = "\\" in application or "/" in application
         if has_path or candidate.is_file():
             if candidate.suffix.lower() != ".exe" or not candidate.is_file():
                 raise FileNotFoundError(f"Executable does not exist: {application}")
