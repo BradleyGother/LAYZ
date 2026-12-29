@@ -1,64 +1,114 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LAZY Community Benchmark Dashboard</title>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LAZY Benchmark &amp; Performance History</title>
 <style>
-:root{color-scheme:light dark;font:15px/1.5 system-ui,sans-serif}body{max-width:1100px;margin:2rem auto;padding:0 1rem}h1{margin-bottom:.2rem}p,small{color:GrayText}.panel{border:1px solid color-mix(in srgb,CanvasText 18%,transparent);border-radius:12px;padding:1rem;margin:1rem 0}canvas{width:100%;height:340px;display:block}table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;padding:.55rem;border-bottom:1px solid color-mix(in srgb,CanvasText 15%,transparent)}select{padding:.45rem;border-radius:6px} .tag{display:inline-block;padding:.1rem .45rem;border:1px solid currentColor;border-radius:20px;font-size:.8rem}
-</style></head><body>
-<h1>LAZY Community Benchmark</h1><p>Community-submitted local inference results. Compare only records with matching models and benchmark conditions.</p>
-<div class="panel"><label>Repository branch: <select id="branch"><option value="main">main</option><option value="testing/5.5-compatibility-python314-ollama-qwen-vosk">compatibility testing</option></select></label>
-<label style="margin-left:1rem">Metric: <select id="metric"><option value="speed">Text generation (tokens/second)</option><option value="latency">Text response time (seconds)</option><option value="vision">Vision smoke-test time (seconds)</option></select></label>
-<p id="status">Loading benchmark records…</p><canvas id="chart" width="1000" height="340" aria-label="Benchmark comparison chart"></canvas><small>Bars are grouped by submitted GPU test. Results with different models or software versions are not directly equivalent.</small></div>
-<div class="panel"><h2>Benchmark records</h2><div style="overflow-x:auto"><table><thead><tr><th>Record</th><th>CPU</th><th>GPU / backend</th><th>Ollama</th><th>Model</th><th>Text tok/s</th><th>Text sec</th><th>Vision sec</th><th>Review</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+:root{color-scheme:light dark;font:15px/1.5 system-ui,sans-serif}
+body{max-width:1200px;margin:2rem auto;padding:0 1rem}
+h1{margin-bottom:.2rem}p,small,.muted{color:GrayText}
+.panel{border:1px solid color-mix(in srgb,CanvasText 18%,transparent);padding:1rem;margin:1rem 0}
+.controls{display:flex;gap:1rem;flex-wrap:wrap;align-items:center}
+label{display:flex;gap:.45rem;align-items:center}
+select{padding:.45rem;border-radius:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.75rem}
+.card{border:1px solid color-mix(in srgb,CanvasText 18%,transparent);padding:.8rem}
+.card strong{display:block;font-size:1.4rem}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:left;padding:.55rem;border-bottom:1px solid color-mix(in srgb,CanvasText 15%,transparent);white-space:nowrap}
+canvas{width:100%;height:360px;display:block}
+.notice{border-left:3px solid currentColor;padding:.55rem .8rem}
+</style></head>
+<body>
+<h1>LAZY Benchmark &amp; Performance History</h1>
+<p>Append-only benchmark records. Each test remains in the history; records are never replaced by a newer run.</p>
+<div class="panel controls">
+<label>Repository branch <select id="branch"><option value="main">main</option><option value="feature/lazy-609-benchmark-history-dashboard">6.0.9 benchmark work</option></select></label>
+<label>Metric <select id="metric"><option value="speed">Text generation (tokens/second)</option><option value="latency">Text response time (seconds)</option><option value="vision">Vision smoke-test time (seconds)</option></select></label>
+</div>
+<div class="cards">
+<div class="card"><span class="muted">Historical records</span><strong id="recordCount">—</strong></div>
+<div class="card"><span class="muted">Devices tested</span><strong id="deviceCount">—</strong></div>
+<div class="card"><span class="muted">LAZY versions recorded</span><strong id="versionCount">—</strong></div>
+</div>
+<div class="panel">
+<h2>Performance trend</h2>
+<p id="status">Loading benchmark history…</p>
+<canvas id="chart" width="1100" height="360" aria-label="Benchmark performance history chart"></canvas>
+<small>Positive percentage changes mean faster performance. Comparisons are made only against the previous record for the same device, backend, and model.</small>
+</div>
+<div class="panel">
+<h2>Historical comparison</h2>
+<div class="notice"><strong>Version attribution:</strong> the initial uploaded inference tests did not record the LAZY application version. They are retained as hardware/model baselines and are not labelled as LAZY 6.0.8 or 6.0.9 results. Version-to-version comparisons will appear when end-to-end application benchmarks include a confirmed LAZY version.</div>
+<div class="table-wrap"><table><thead><tr><th>Date</th><th>LAZY version</th><th>Record</th><th>Device</th><th>Backend</th><th>Text tok/s</th><th>Text sec</th><th>Vision sec</th><th>Change vs previous</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>
+</div>
 <script>
 const owner="BradleyGother",repo="LAYZ";
-const params=new URLSearchParams(location.search);
-const initial=params.get("ref")||"main";
 const branch=document.getElementById("branch"),metric=document.getElementById("metric");
+const params=new URLSearchParams(location.search),initial=params.get("ref")||"main";
 if([...branch.options].some(o=>o.value===initial))branch.value=initial;
 let records=[];
 async function load(){
-  const ref=branch.value;
-  document.getElementById("status").textContent="Loading records from "+ref+"…";
-  const paths=["benchmark-results/baselines","benchmark-results/submissions"];
-  const files=[];
-  for(const path of paths){
-    const url="https://api.github.com/repos/"+owner+"/"+repo+"/contents/"+path+"?ref="+encodeURIComponent(ref);
-    const response=await fetch(url,{headers:{Accept:"application/vnd.github+json"}});
-    if(response.status===404)continue;
-    if(!response.ok)throw new Error("GitHub API returned "+response.status+" for "+path);
-    const items=await response.json();
-    for(const item of items)if(item.type==="file"&&item.name.endsWith(".json"))files.push(item.download_url);
-  }
-  const loaded=await Promise.all(files.map(async url=>{const r=await fetch(url);if(!r.ok)throw new Error("Could not load "+url);return r.json()}));
-  records=loaded;render();
+ const ref=branch.value;document.getElementById("status").textContent="Loading records from "+ref+"…";
+ const files=[];
+ for(const folder of ["benchmark-results/baselines","benchmark-results/submissions"]){
+  const url="https://api.github.com/repos/"+owner+"/"+repo+"/contents/"+folder+"?ref="+encodeURIComponent(ref);
+  const response=await fetch(url,{headers:{Accept:"application/vnd.github+json"}});
+  if(response.status===404)continue;
+  if(!response.ok)throw new Error("GitHub API returned "+response.status+" for "+folder);
+  for(const item of await response.json())if(item.type==="file"&&item.name.endsWith(".json"))files.push(item.download_url);
+ }
+ records=await Promise.all(files.map(async url=>{const response=await fetch(url);if(!response.ok)throw new Error("Could not load "+url);return response.json()}));
+ records.sort((a,b)=>new Date(a.submitted_at_utc)-new Date(b.submitted_at_utc));render();
+}
+function comparableKey(r,d){return [d.device,d.backend,d.text?.model].join("|")}
+function metricValue(d){return metric.value==="speed"?d.text?.average_generation_tokens_per_second:metric.value==="latency"?d.text?.average_wall_seconds:d.vision?.average_wall_seconds}
+function improvement(previous,current){
+ if(!Number.isFinite(previous)||previous===0||!Number.isFinite(current))return null;
+ return metric.value==="speed"?(current-previous)/previous*100:(previous-current)/previous*100;
 }
 function render(){
-  const rows=document.getElementById("rows");rows.replaceChildren();
-  const plotted=[];
-  for(const record of records){
-    for(const d of record.device_results||[]){
-      const tr=document.createElement("tr");
-      const values=[record.record_id,record.hardware?.cpu?.model||"Unknown",d.device+" / "+d.backend,record.software?.ollama_version||"—",d.text?.model||"—",
-        d.text?.average_generation_tokens_per_second??"—",d.text?.average_wall_seconds??"—",d.vision?.average_wall_seconds??"—",record.verification?.status||"unknown"];
-      for(const value of values){const td=document.createElement("td");td.textContent=String(value);tr.append(td)}
-      rows.append(tr);
-      const value=metric.value==="speed"?d.text?.average_generation_tokens_per_second:metric.value==="latency"?d.text?.average_wall_seconds:d.vision?.average_wall_seconds;
-      if(typeof value==="number"&&d.status==="PASS"&&record.verification?.status==="verified")plotted.push({label:d.device+" ("+record.record_id+")",value});
-    }
+ const rows=document.getElementById("rows");rows.replaceChildren();
+ const history=new Map(),plotted=[],devices=new Set(),versions=new Set();
+ let deviceRows=0;
+ for(const record of records){
+  for(const d of record.device_results||[]){
+   deviceRows++;devices.add(d.device);
+   if(record.software?.lazy_version)versions.add(record.software.lazy_version);
+   const key=comparableKey(record,d),value=metricValue(d),previous=history.get(key);
+   const delta=previous?improvement(previous.value,value):null;
+   if(Number.isFinite(value))history.set(key,{value,record});
+   const tr=document.createElement("tr");
+   const date=record.submitted_at_utc?new Date(record.submitted_at_utc).toLocaleString():"Unknown";
+   const change=delta===null?"—":(delta>=0?"+":"")+delta.toFixed(1)+"%";
+   const vals=[date,record.software?.lazy_version||"Not recorded",record.record_id,d.device,d.backend,
+    d.text?.average_generation_tokens_per_second??"—",d.text?.average_wall_seconds??"—",d.vision?.average_wall_seconds??"—",change,d.status||record.verification?.status||"unknown"];
+   vals.forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.append(td)});
+   rows.append(tr);
+   if(Number.isFinite(value))plotted.push({label:d.device+" · "+(record.software?.lazy_version||date.slice(0,10)),value,delta});
   }
-  draw(plotted);
-  document.getElementById("status").textContent=records.length+" record(s) loaded. Only VERIFIED records with PASS device runs are plotted.";
+ }
+ document.getElementById("recordCount").textContent=records.length;
+ document.getElementById("deviceCount").textContent=devices.size;
+ document.getElementById("versionCount").textContent=versions.size;
+ draw(plotted);
+ document.getElementById("status").textContent=records.length+" historical record(s), "+deviceRows+" device result(s) loaded. Previous records remain intact.";
 }
 function draw(items){
-  const canvas=document.getElementById("chart"),ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height;
-  ctx.clearRect(0,0,w,h);if(!items.length){ctx.fillText("No verified results for this metric yet.",30,45);return}
-  const left=250,right=35,top=25,bottom=35,max=Math.max(...items.map(x=>x.value))*1.12||1,barH=Math.min(34,(h-top-bottom)/items.length-8),gap=8;
-  ctx.font="14px system-ui";ctx.fillStyle=getComputedStyle(document.body).color;
-  items.forEach((item,i)=>{const y=top+i*(barH+gap);ctx.fillText(item.label.slice(0,34),8,y+barH*.72);ctx.fillRect(left,y,(w-left-right)*item.value/max,barH);ctx.fillText(item.value.toFixed(2),left+(w-left-right)*item.value/max+6,y+barH*.72)});
-  ctx.fillText(metric.value==="speed"?"Tokens per second": "Seconds",left,h-8);
+ const canvas=document.getElementById("chart"),ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height;
+ ctx.clearRect(0,0,w,h);if(!items.length){ctx.fillText("No benchmark results for this metric.",24,40);return}
+ const left=270,right=55,top=20,bottom=32,max=Math.max(...items.map(x=>x.value))*1.12||1;
+ const barH=Math.max(12,Math.min(28,(h-top-bottom)/items.length-7)),gap=7;
+ ctx.font="13px system-ui";ctx.fillStyle=getComputedStyle(document.body).color;
+ items.forEach((item,i)=>{const y=top+i*(barH+gap),width=(w-left-right)*item.value/max;
+  ctx.fillText((item.label+" "+item.value.toFixed(2)).slice(0,42),8,y+barH*.75);
+  ctx.fillRect(left,y,width,barH);
+  if(item.delta!==null)ctx.fillText((item.delta>=0?"+":"")+item.delta.toFixed(1)+"%",Math.min(w-right-42,left+width+5),y+barH*.75);
+ });
+ ctx.fillText(metric.value==="speed"?"Tokens per second":"Seconds",left,h-8);
 }
 branch.addEventListener("change",()=>load().catch(showError));
 metric.addEventListener("change",render);
-function showError(e){document.getElementById("status").textContent="Could not load records: "+e.message+". Check the branch and GitHub API availability."}
+function showError(e){document.getElementById("status").textContent="Could not load records: "+e.message+". Check GitHub API availability."}
 load().catch(showError);
 </script></body></html>
