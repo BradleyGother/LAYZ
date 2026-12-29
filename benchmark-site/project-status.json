@@ -9,9 +9,9 @@
       "category": "Core development",
       "percent": 65,
       "status": "active",
-      "status_label": "LAZY 6.0.18 compact single-screen UI candidate; Windows validation pending",
-      "summary": "LAZY 6.0.18 candidate makes the desktop interface more compact: only the six most recent messages remain visible, message bubbles and controls use smaller spacing, and the desktop layout uses the available viewport height for the conversation, input, voice controls and desktop task panel. The local model conversation context is kept separately and is not truncated by the six-message display limit. Narrow/mobile screens retain normal scrolling. Local/offline processing and pinned supporting software/models remain unchanged. Windows package and real-PC visual acceptance are pending.",
-      "branch": "release/lazy-6.0.18 · based on main after PR #62",
+      "status_label": "LAZY 6.0.19 compact single-screen UI candidate; Windows validation pending",
+      "summary": "LAZY 6.0.19 candidate makes the desktop interface more compact: only the six most recent messages remain visible, message bubbles and controls use smaller spacing, and the desktop conversation panel is reduced by approximately one-third in height for improved fit at 100% zoom. The local model conversation context is kept separately and is not truncated by the six-message display limit. Narrow/mobile screens retain normal scrolling. Local/offline processing and pinned supporting software/models remain unchanged. Windows package and real-PC visual acceptance are pending.",
+      "branch": "release/lazy-6.0.19 · based on main after PR #62",
       "link": "https://github.com/BradleyGother/LAYZ/tree/main/lazy/v6.0",
       "milestones": [
         {
@@ -57,7 +57,7 @@
           "evidence": "LAZY 6.0.16 Windows ZIP was built, contents verified and published as GitHub Release v6.0.16. This is a public preview, not production acceptance; LAZY 5.4.1 remains unchanged as the legacy rollback."
         }
       ],
-      "next": "Run Windows CI, build and verify the 6.0.18 preview ZIP, then test the compact layout at common Windows desktop resolutions and confirm the six-message display limit without losing model conversation context.",
+      "next": "Run Windows CI, build and verify the 6.0.19 preview ZIP, then test the shorter conversation panel at 100% zoom and common Windows desktop resolutions; confirm the six-message display limit without losing model conversation context.",
       "updated": "2026-12-29"
     },
     {
