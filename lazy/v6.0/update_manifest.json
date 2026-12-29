@@ -1,6 +1,6 @@
 {
-  "version": "6.0.1",
-  "notes": "Restores the webpage Check for updates and Install update & restart workflow. Application files are downloaded and verified before installation; local models, Python environment and settings are preserved.",
+  "version": "6.0.2",
+  "notes": "Speeds up simple open-and-type desktop tasks by typing the explicitly requested text directly after the application launch readiness pause, skipping an extra screenshot and vision-model round trip. Text entry keystroke interval reduced. Existing action validation and duplicate-text safeguards remain in place.",
   "files": [
     {
       "name": "app.py",
@@ -12,11 +12,11 @@
     },
     {
       "name": "agent_runtime.py",
-      "git_blob_sha": "62f5e410288ad216e3715887e0e379608e32ad1b"
+      "git_blob_sha": "97700f4e2957b4b64b0504b4b87c26314c2d7abd"
     },
     {
       "name": "desktop_agent.py",
-      "git_blob_sha": "85aa19380d3a43b21e8cfd917508a5753f7ff2b1"
+      "git_blob_sha": "1929307e0de57ac3be0f0a699c6ff01324e54303"
     },
     {
       "name": "voice_engine.py",
