@@ -226,7 +226,7 @@ def test_homepage_requires_confirmation_before_trimming_old_chat_context():
     assert "if(!confirm(" in response.text
     assert "older message(s) from the model context" in response.text
     assert "They will remain visible in the chat window" in response.text
-    assert "let nextHistory=prepareChatHistory(message);if(!nextHistory)return 'history-clear-declined'" in response.text
+    assert "let previousHistory=[...chatHistory],nextHistory=prepareChatHistory(message);if(!nextHistory)return 'history-clear-declined'" in response.text
 
 def test_homepage_uses_full_width_desktop_layout_and_places_always_on_mic_above_columns():
     with TestClient(app.app) as client:
@@ -388,3 +388,16 @@ def test_new_chat_invalidates_previous_confirmation(monkeypatch):
     assert first.status_code == 200
     assert second.status_code == 200
     assert stale.status_code == 403
+
+
+def test_chat_composer_send_button_and_enter_preserve_text_on_failure():
+    with TestClient(app.app) as client:
+        response = client.get("/")
+    assert response.status_code == 200
+    html = response.text
+    assert 'id="sendChatButton" type="button"' in html
+    assert "document.getElementById('sendChatButton').addEventListener('click',()=>sendChat())" in html
+    assert "if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat()}" in html
+    assert "if(fromInput)input.value=message" in html
+    assert "chatHistory=previousHistory" in html
+    assert "if(fromInput)input.value='';if(voiceReplies)" in html
