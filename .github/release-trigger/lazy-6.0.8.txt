@@ -1,0 +1,1 @@
+Release packaging trigger for LAZY 6.0.8. Application source remains on main; the release workflow builds the Windows ZIP from lazy/v6.0 and publishes tag v6.0.8.
