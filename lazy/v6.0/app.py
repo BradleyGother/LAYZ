@@ -20,7 +20,7 @@ CHAT_SYSTEM_PROMPT=("You are LAZY, a helpful local conversational assistant. Ret
 app=FastAPI(title="LAZY 6.0 Autonomous Assistant",version="6.0.10")
 agent=AgentController(OLLAMA_URL,VISION_MODEL)
 voice=VoiceEngine(on_stop=agent.stop)
-install_voice_controls(app)
+install_voice_controls(app, voice)
 
 def require_local(request: Request):
     host=request.client.host if request.client else ""
