@@ -401,7 +401,7 @@ CHAT_SYSTEM_PROMPT=("You are LAZY, a helpful local conversational assistant. Ret
 "For the latest user message, set desktop_task to the exact latest user message when it clearly and explicitly asks you to perform an action on this Windows desktop, such as opening an application, navigating a browser, typing text, or interacting with the desktop. Preserve the wording and any quoted text exactly; do not invent extra actions. "
 "Set desktop_task to null for questions, explanations, recommendations, brainstorming, ordinary writing requests, or vague/ambiguous mentions that do not explicitly ask for a desktop action. "
 "When desktop_task is not null, reply naturally and ask: Would you like me to run that as a desktop task? Never claim the task has already been performed. A desktop task is only started after the user confirms. Conversation itself is never permission to control the desktop.")
-app=FastAPI(title="LAZY 6.0 Autonomous Assistant",version="6.0.18")
+app=FastAPI(title="LAZY 6.0 Autonomous Assistant",version="6.0.19")
 agent=AgentController(OLLAMA_URL,VISION_MODEL)
 voice=VoiceEngine(on_stop=agent.stop)
 install_voice_controls(app, voice)
@@ -452,6 +452,8 @@ body>.taskbuttons{margin-top:7px!important;gap:6px;align-items:center}
 body>.taskbuttons button{padding:6px 9px;font-size:12px}
 .layout{flex:1;min-height:0;height:calc(100dvh - 132px);margin-top:9px;gap:10px;align-items:stretch}
 .panel{min-height:0;height:100%;padding:10px;display:flex;flex-direction:column;gap:5px}
+/* Keep the conversation panel roughly one-third shorter at desktop 100% zoom. */
+.panel:first-child{height:66.7%;max-height:66.7%;align-self:start;overflow:hidden}
 .panel h2{font-size:16px;margin:0 0 3px}
 .chatlog{flex:1;min-height:0;height:auto;max-height:none;padding:7px;overscroll-behavior:contain}
 .message{font-size:13px;line-height:1.32;padding:6px 9px;margin-bottom:5px}
@@ -476,6 +478,7 @@ body>.taskbuttons button{padding:6px 9px;font-size:12px}
  body{display:block;padding:10px}
  .layout{display:grid;grid-template-columns:1fr;height:auto;min-height:0;margin-top:10px}
  .panel{height:auto;min-height:0}
+ .panel:first-child{height:auto;max-height:none;overflow:visible}
  .chatlog{flex:none;height:42vh;min-height:180px;max-height:360px}
  .screen{max-height:32vh}
 }
