@@ -82,6 +82,11 @@
   ],
   "notes": [
     "Earlier CPU-only run; use as a same-machine comparison point for the later CPU-only run.",
-    "LAZY application version was not captured."
-  ]
+    "LAZY application version was not captured.",
+    "Contributor attribution added retrospectively by the benchmark owner on 2026-12-29. The LAZY application version remains unrecorded because the source test did not capture it."
+  ],
+  "submission": {
+    "github_login": "BradleyGother",
+    "machine_label": "Home desktop · i5-12400 · RX 9060 XT"
+  }
 }

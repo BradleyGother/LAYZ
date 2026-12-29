@@ -65,6 +65,7 @@ function populateFilters(){
  for(const [id,values] of [["model",models],["backend",backends]])for(const v of values){const o=document.createElement("option");o.value=v;o.textContent=v;el(id).append(o)}
 }
 function machineLabel(r){const s=r.submission||{},cpu=r.hardware?.cpu?.model||"Unknown CPU",gpu=(r.hardware?.gpus||[]).map(x=>x.name).filter(Boolean).join(" + ");return {who:s.github_login?"@"+s.github_login:"Contributor not recorded",machine:s.machine_label||[cpu,gpu].filter(Boolean).join(" · ")||"Unlabelled machine"};}
+function lazyVersionLabel(r){return r.software?.lazy_version||(r.application_metrics?"Not recorded":"Standalone inference · LAZY version not captured");}
 function contributorColor(login){
  if(!login)return "#8292a6";
  let hash=2166136261;
@@ -102,7 +103,7 @@ function render(){
   for(const item of valid){const row=document.createElement("div");row.className="bar-row";const login=item.record.submission?.github_login||"";row.style.setProperty("--contributor-color",contributorColor(login));const label=document.createElement("div");label.className="bar-label";label.textContent=item.label;const track=document.createElement("div");track.className="track";const bar=document.createElement("div");bar.className="bar";bar.style.width=(item.value/max*100)+"%";track.append(bar);const value=document.createElement("div");value.className="bar-value";value.textContent=item.value.toFixed(3)+(metric==="speed"?" tok/s":" s");row.append(label,track,value);chart.append(row)}
  }
  const tbody=el("result-rows");tbody.replaceChildren();
- for(const x of items){const r=x.record,d=x.device,tr=document.createElement("tr");const cells=[d.device+" / "+d.backend,r.hardware?.cpu?.model||"Unknown",r.software?.lazy_version||"Not recorded",d.text?.model||"—",r.software?.ollama_version||"—",d.text?.average_generation_tokens_per_second??"—",d.text?.average_wall_seconds??"—",d.vision?.average_wall_seconds??"—"];
+ for(const x of items){const r=x.record,d=x.device,tr=document.createElement("tr");const cells=[d.device+" / "+d.backend,r.hardware?.cpu?.model||"Unknown",lazyVersionLabel(r),d.text?.model||"—",r.software?.ollama_version||"—",d.text?.average_generation_tokens_per_second??"—",d.text?.average_wall_seconds??"—",d.vision?.average_wall_seconds??"—"];
   for(const v of cells){const td=document.createElement("td");td.textContent=String(v);tr.append(td)}
   const td=document.createElement("td"),span=document.createElement("span");span.className="pill "+(r.verification?.status==="verified"?"pass":"pending");span.textContent=r.verification?.status||"unknown";td.append(span);tr.append(td);tbody.append(tr)
  }
@@ -118,7 +119,7 @@ function render(){
   if(typeof speed==="number")previousByKey.set(key,{speed,record:r});
   const tr=document.createElement("tr");
   const date=r.submitted_at_utc?new Date(r.submitted_at_utc).toLocaleString():"Unknown";
-  const values=[date,r.software?.lazy_version||"Not recorded",d.device+" / "+d.backend,d.text?.model||"—",d.text?.average_generation_tokens_per_second??"—",d.text?.average_wall_seconds??"—",d.vision?.average_wall_seconds??"—",delta];
+  const values=[date,lazyVersionLabel(r),d.device+" / "+d.backend,d.text?.model||"—",d.text?.average_generation_tokens_per_second??"—",d.text?.average_wall_seconds??"—",d.vision?.average_wall_seconds??"—",delta];
   for(const value of values){const td=document.createElement("td");td.textContent=String(value);tr.append(td)}
   historyRows.append(tr);
  }
@@ -139,7 +140,7 @@ function render(){
   if(Number.isFinite(chat))previousApp.set(key,{chat,version:r.software?.lazy_version});
   const tr=document.createElement("tr");
   const owner=machineLabel(r);const hardwareLabel=owner.who+" · "+owner.machine+" · "+cpu+" · "+(gpu==="No GPU metadata"?"GPU not reported":gpu)+" · "+modelKey;
-  const values=[r.submitted_at_utc?new Date(r.submitted_at_utc).toLocaleString():"Unknown",r.software?.lazy_version||"Not recorded",hardwareLabel,
+  const values=[r.submitted_at_utc?new Date(r.submitted_at_utc).toLocaleString():"Unknown",lazyVersionLabel(r),hardwareLabel,
    Number.isFinite(a.lazy_health_latency_seconds)?(a.lazy_health_latency_seconds*1000).toFixed(1):"—",
    Number.isFinite(a.desktop_status_latency_seconds)?(a.desktop_status_latency_seconds*1000).toFixed(1):"—",
    Number.isFinite(chat)?chat.toFixed(3):"—",

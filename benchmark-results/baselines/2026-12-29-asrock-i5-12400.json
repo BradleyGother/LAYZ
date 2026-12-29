@@ -100,6 +100,11 @@
     "The LAZY application version was not captured in the source report; no version is inferred.",
     "The benchmark report contained no full GPU serial numbers or unique device identifiers in this published record.",
     "AMD ROCm was not tested because the installed Ollama package did not contain its rocm_v7_1 backend directory. This is not a ROCm compatibility verdict.",
-    "The test records this software and hardware combination only; it does not establish a universal ranking."
-  ]
+    "The test records this software and hardware combination only; it does not establish a universal ranking.",
+    "Contributor attribution added retrospectively by the benchmark owner on 2026-12-29. The LAZY application version remains unrecorded because the source test did not capture it."
+  ],
+  "submission": {
+    "github_login": "BradleyGother",
+    "machine_label": "Home desktop · i5-12400 · RX 9060 XT"
+  }
 }

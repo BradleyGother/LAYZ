@@ -83,6 +83,11 @@
   "notes": [
     "Later CPU-only run on the same reported hardware, model tags, and three-run protocol.",
     "Compared with the 28 December CPU-only record: text generation throughput increased about 28.2%; text wall time decreased about 21.9%. Vision throughput increased about 36.5%; vision wall time decreased about 23.4%.",
-    "LAZY application version was not captured; do not attribute this change to a LAZY software revision."
-  ]
+    "LAZY application version was not captured; do not attribute this change to a LAZY software revision.",
+    "Contributor attribution added retrospectively by the benchmark owner on 2026-12-29. The LAZY application version remains unrecorded because the source test did not capture it."
+  ],
+  "submission": {
+    "github_login": "BradleyGother",
+    "machine_label": "Home desktop · i5-12400 · RX 9060 XT"
+  }
 }
