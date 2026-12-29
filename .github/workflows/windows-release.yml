@@ -1,3 +1,4 @@
+# Release trigger: LAZY 6.0.14
 name: Build and publish LAZY Windows package
 
 on:
