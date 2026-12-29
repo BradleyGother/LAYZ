@@ -9,10 +9,10 @@
       "category": "Core development",
       "percent": 50,
       "status": "active",
-      "status_label": "Windows CI passing; real-PC acceptance pending",
-      "summary": "The separate 6.0 branch now passes the latest Windows CI suite. Desktop app search is restricted to an explicit allowlist, action arguments are validated per action, and save shortcuts are blocked pending a confirmation workflow. Real microphone, speaker, GPU and desktop acceptance still requires the target PC.",
-      "branch": "development/lazy-6.0-autonomous-assistant",
-      "link": "https://github.com/BradleyGother/LAYZ/tree/development/lazy-6.0-autonomous-assistant/lazy/v6.0",
+      "status_label": "UI update merged; supervised real-PC acceptance still pending",
+      "summary": "LAZY 6.0.15 development has received a verified desktop UI improvement: the page now uses the available desktop width, keeps the main panels side by side on PC, and places the always-on microphone controls above the panels. PR #56 is merged into main and its Windows CI checks passed. Core local/offline operation is preserved. Real-PC voice, audio and desktop acceptance is still pending; voice endpoint timing, buffering/cache limits and noise suppression remain active investigation items, not completed features.",
+      "branch": "main · PR #56 merged",
+      "link": "https://github.com/BradleyGother/LAYZ/tree/main/lazy/v6.0",
       "milestones": [
         {
           "name": "Separate version skeleton and launch path",
@@ -47,7 +47,7 @@
           "percent": 30,
           "weight": 15,
           "state": "active",
-          "evidence": "Explicit application allowlist, per-action argument schemas, blocked save/delete/paste shortcuts and stop checks between planning and execution are implemented and covered by tests. A confirmation workflow and real-PC stop/voice usability tests remain."
+          "evidence": "Explicit application allowlist, per-action argument schemas, blocked consequential shortcuts and stop checks remain covered by tests. PR #56 also adds a Windows-tested regression check for full-width desktop layout and always-on microphone placement. Real-PC voice/stop usability and any future confirmation workflow remain outstanding."
         },
         {
           "name": "Packaging and release readiness",
@@ -57,7 +57,7 @@
           "evidence": "No production release; LAZY 5.4.1 remains unchanged."
         }
       ],
-      "next": "Run supervised acceptance tests on the target Windows PC with local Ollama, microphone, speakers and GPU; then improve stop responsiveness and implement explicit confirmation for consequential actions.",
+      "next": "Run supervised acceptance tests on the target Windows PC, especially always-on voice stability, endpoint detection, buffering/cache cleanup and desktop actions. Evaluate local noise suppression options (including the CRISP-style approach) without introducing cloud processing; only mark them complete after implementation and testing.",
       "updated": "2026-12-29"
     },
     {
@@ -117,7 +117,7 @@
       "percent": 100,
       "status": "complete",
       "status_label": "Published baseline",
-      "summary": "The public benchmark website, registry, filters, comparison charts and contribution guidance are published. This development dashboard is an additional feature being added.",
+      "summary": "The public benchmark website, registry, filters, comparison charts, contribution guidance and weighted LAZY development progress dashboard are published. The dashboard status data has now been refreshed against the latest merged development work.",
       "branch": "main",
       "link": "https://bradleygother.github.io/LAYZ/",
       "milestones": [
@@ -136,7 +136,7 @@
           "evidence": "Existing site includes comparison UI and community submission guidance."
         }
       ],
-      "next": "Add the development dashboard and keep its project status data updated as milestones change.",
+      "next": "Keep benchmark records and weighted project milestones synchronized with verified releases, CI results and real-hardware test evidence.",
       "updated": "2026-12-29"
     }
   ]
