@@ -23,11 +23,13 @@ LAZY 6.0.8 is a local-first Windows assistant with two deliberately separate mod
 1. Install Python 3.12 (64-bit) and Ollama.
 2. Start Ollama and make sure both `qwen2.5:3b` and `qwen2.5vl:3b` are available. Model downloads are separate and can be large.
 3. Extract this ZIP into its own folder. Do not install over LAZY 5.4.1 or another LAZY version.
-4. Run `install_windows.bat`. This creates a dedicated `.venv`, installs the pinned LAZY 6.0 dependency ranges and downloads the Vosk offline English speech model.
+4. Run `install_windows.bat`. This creates a dedicated `.venv`, installs the pinned LAZY 6.0 dependency ranges and downloads two Vosk US English models: the preferred intermediate `vosk-model-en-us-0.22-lgraph` (about 128 MB) and the small fallback `vosk-model-small-en-us-0.15` (about 40 MB).
 5. Run `run_windows.bat`.
 6. Open `http://127.0.0.1:8766`.
 
-LAZY 6.0 uses port 8766, separate from LAZY 5.4.1's port 8765. Set `CHAT_MODEL` or `VISION_MODEL` environment variables to override the respective Ollama model names.
+Vosk model downloads use the official Vosk host during installation only. Once installed, microphone audio is processed on the local PC; speech recognition does not use a cloud service or send audio off-device. The intermediate model is selected when present; the small model is used automatically if the intermediate model is missing or invalid. The existing small model is not replaced by the intermediate model.
+
+LAZY 6.0 uses port 8766, separate from LAZY 5.4.1's port 8765. Set `CHAT_MODEL` or `VISION_MODEL` environment variables to override the respective Ollama model names. Set `VOSK_MODEL_PATH` only if you deliberately want to select a different local Vosk model directory.
 
 For normal application updates, use **Check for updates** in the LAZY webpage. If a newer approved application version is available, select **Install update & restart**. The updater downloads and verifies manifest-listed files, preserves `.venv`, the local `models` folder, `.env` and log files, and keeps backups of replaced files under `.lazy_update`. It does not install or upgrade Python packages or supporting software, or download models; dependency and supporting-software changes must be reviewed separately.
 
