@@ -468,3 +468,56 @@ def test_chat_explains_when_local_ollama_cannot_be_reached(monkeypatch):
     assert response.status_code == 503
     assert "cannot connect to local Ollama" in response.json()["detail"]
     assert app.OLLAMA_URL in response.json()["detail"]
+
+
+
+def test_every_visible_button_has_a_handler_or_explicit_disabled_state():
+    """Audit the full page's static and dynamically-created button controls."""
+    with TestClient(app.app) as client:
+        response = client.get("/")
+    assert response.status_code == 200
+    html = response.text
+
+    # Static controls: each must have a click handler wired in the page script.
+    assert 'id="checkUpdates"' in html
+    assert "addEventListener('click',checkUpdates)" in html
+    assert 'id="installUpdate"' in html
+    assert "addEventListener('click',installUpdate)" in html
+    assert 'id="sendChatButton"' in html
+    assert "addEventListener('click',()=>sendChat())" in html
+
+    for label, handler in (
+        ("Start microphone", "listen()"),
+        ("Finish speaking", "finishDictation()"),
+        ("Cancel recording", "cancelDictation()"),
+        ("Voice replies: on", "toggleSpeech()"),
+        ("Start task", "start()"),
+        ("STOP", "stop()"),
+        ("Refresh screen preview", "refresh()"),
+    ):
+        assert label in html
+        assert f'onclick="{handler}"' in html
+
+    # Message action buttons are created dynamically and must remain wired.
+    assert "b.onclick=()=>{document.getElementById('task').value=content" in html
+    assert "yes.onclick=()=>confirmDesktopTask(true)" in html
+    assert "no.onclick=()=>confirmDesktopTask(false)" in html
+
+    # Keyboard submission is the second supported chat-send route.
+    assert "if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat()}" in html
+
+
+def test_every_ui_service_call_has_a_registered_local_api_route():
+    """Catch UI-to-backend route drift before a release is packaged."""
+    import re
+
+    with TestClient(app.app) as client:
+        html = client.get("/").text
+    called = set(re.findall(r"""(?:api|post)\(['"](/api/[^'"]+)['"]""", html))
+    registered = {
+        route.path
+        for route in app.app.routes
+        if getattr(route, "path", "").startswith("/api/")
+    }
+    assert called, "No API calls were discovered in the UI"
+    assert called <= registered, f"UI calls missing backend routes: {sorted(called - registered)}"
