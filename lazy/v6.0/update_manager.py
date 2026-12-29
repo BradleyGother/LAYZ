@@ -22,7 +22,6 @@ ALLOWED_FILES = {
     "desktop_agent.py",
     "voice_engine.py",
     "run_lazy.py",
-    "download_voice_model.py",
 }
 TIMEOUT = 30
 
@@ -147,7 +146,7 @@ if handle:
 elif ctypes.get_last_error() != 87:
     log("Could not verify that LAZY stopped; update not applied.")
     raise SystemExit(2)
-allowed = {"app.py", "update_manager.py", "agent_runtime.py", "desktop_agent.py", "voice_engine.py", "run_lazy.py", "download_voice_model.py"}
+allowed = {"app.py", "update_manager.py", "agent_runtime.py", "desktop_agent.py", "voice_engine.py", "run_lazy.py"}
 backup = os.path.join(log_dir, "backup")
 os.makedirs(backup, exist_ok=True)
 created = []
@@ -166,19 +165,54 @@ try:
         temporary = target + ".lazy-new"
         shutil.copy2(os.path.join(stage, name), temporary)
         os.replace(temporary, target)
-    if "download_voice_model.py" in names:
-        python_exe = os.path.join(root, ".venv", "Scripts", "python.exe")
-        if not os.path.isfile(python_exe):
-            raise RuntimeError("The existing LAZY virtual environment was not found; model installation was not started.")
-        log("Installing or verifying local Vosk models from the official Vosk host; speech recognition remains offline.")
-        result = subprocess.run([python_exe, os.path.join(root, "download_voice_model.py")], cwd=root, capture_output=True, text=True, timeout=900)
-        if result.stdout:
-            log(result.stdout.strip())
-        if result.stderr:
-            log(result.stderr.strip())
-        if result.returncode != 0:
-            raise RuntimeError("Local Vosk model installation failed; previous application files will be restored.")
-    log("Verified update files and local Vosk model installation.")
+    import urllib.request, zipfile
+    model_root = os.path.join(root, "models")
+    preferred = os.path.join(model_root, "vosk-model-en-us-0.22-lgraph")
+    fallback = os.path.join(model_root, "vosk-model-small-en-us-0.15")
+    def valid_model(path):
+        return (os.path.isfile(os.path.join(path, "am", "final.mdl")) and
+                os.path.isfile(os.path.join(path, "conf", "mfcc.conf")))
+    if not valid_model(preferred):
+        staging = os.path.join(model_root, ".vosk-model-en-us-0.22-lgraph.staging")
+        archive_path = os.path.join(model_root, ".vosk-model-en-us-0.22-lgraph.zip.part")
+        try:
+            os.makedirs(model_root, exist_ok=True)
+            shutil.rmtree(staging, ignore_errors=True)
+            os.makedirs(staging, exist_ok=True)
+            request = urllib.request.Request(
+                "https://alphacephei.com/vosk/models/vosk-model-en-us-0.22-lgraph.zip",
+                headers={"User-Agent": "LAZY-Desktop-Updater/6.0"}
+            )
+            log("Downloading the intermediate Vosk model from the official host. Recognition remains local/offline.")
+            with urllib.request.urlopen(request, timeout=60) as response, open(archive_path, "wb") as output:
+                shutil.copyfileobj(response, output)
+            with zipfile.ZipFile(archive_path) as model_zip:
+                staging_root = os.path.realpath(staging)
+                for info in model_zip.infolist():
+                    target = os.path.realpath(os.path.join(staging, info.filename))
+                    if os.path.commonpath([staging_root, target]) != staging_root:
+                        raise RuntimeError("Unsafe path in Vosk model archive.")
+                model_zip.extractall(staging)
+            extracted = os.path.join(staging, "vosk-model-en-us-0.22-lgraph")
+            if not valid_model(extracted):
+                raise RuntimeError("Downloaded Vosk archive did not contain a valid model.")
+            if os.path.exists(preferred):
+                shutil.rmtree(preferred)
+            os.replace(extracted, preferred)
+            log("Intermediate Vosk model installed and validated.")
+        except Exception as exc:
+            log("Intermediate Vosk model could not be installed: " + repr(exc))
+        finally:
+            try:
+                os.remove(archive_path)
+            except FileNotFoundError:
+                pass
+            shutil.rmtree(staging, ignore_errors=True)
+    if not valid_model(preferred) and not valid_model(fallback):
+        raise RuntimeError("No valid local Vosk model remains; previous application files will be restored.")
+    if not valid_model(preferred):
+        log("Using the existing small Vosk model as the local fallback.")
+    log("Verified update files and local Vosk model state.")
     subprocess.Popen(["cmd.exe", "/c", os.path.join(root, "run_windows.bat")],
                      cwd=root, creationflags=0x00000010 | 0x00000200)
     log("LAZY restart launched.")
