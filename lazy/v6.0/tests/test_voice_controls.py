@@ -72,7 +72,7 @@ def test_homepage_voice_controls_cover_all_primary_buttons():
     with TestClient(app.app) as client:
         body = client.get("/").text
     for phrase in ("start recording", "stop recording", "cancel recording", "run task",
-                   "stop task", "refresh screen preview", "expand diagnostics",
-                   "copy diagnostics", "check for updates", "install update and restart",
+                   "stop task", "refresh screen preview", "expand task diagnostics",
+                   "copy task diagnostics", "check for updates", "install update and restart",
                    "paste clipboard", "voice replies"):
         assert phrase in body
