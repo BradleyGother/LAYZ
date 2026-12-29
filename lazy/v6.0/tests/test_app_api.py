@@ -514,10 +514,8 @@ def test_every_ui_service_call_has_a_registered_local_api_route():
     with TestClient(app.app) as client:
         html = client.get("/").text
     called = set(re.findall(r"""(?:api|post)\(['"](/api/[^'"]+)['"]""", html))
-    registered = {
-        route.path
-        for route in app.app.routes
-        if getattr(route, "path", "").startswith("/api/")
-    }
+    # OpenAPI includes routes added through APIRouter, even when the
+    # application also wraps or injects route groups.
+    registered = set(app.app.openapi().get("paths", {}))
     assert called, "No API calls were discovered in the UI"
     assert called <= registered, f"UI calls missing backend routes: {sorted(called - registered)}"
