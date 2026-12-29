@@ -8,12 +8,14 @@ on:
         required: true
         type: choice
         options:
+          - "6.0.9"
           - "6.0.8"
           - "5.4.1"
         default: "6.0.8"
   push:
     branches:
       - "release/lazy-6.0.8"
+      - "release/lazy-6.0.9"
     tags:
       - "v*"
 
@@ -35,11 +37,72 @@ jobs:
             $version = "${{ inputs.version }}"
           } elseif ($env:GITHUB_REF -match '^refs/tags/v(.+)$') {
             $version = $Matches[1]
+          } elseif ($env:GITHUB_REF -match '^refs/heads/release/lazy-(.+)
+              $source = "lazy/v6.0"
+              $releaseName = "LAZY 6.0.8 for Windows (Public Preview)"
+              $releaseNotes = "Public preview of LAZY 6.0.8. Real-PC acceptance testing is still required before production use. See the included README for prerequisites, limitations and safety guidance."
+            }
+            "5.4.1" {
+              $source = "lazy/v5.4"
+              $releaseName = "LAZY 5.4.1 for Windows (Legacy)"
+              $releaseNotes = "Legacy LAZY 5.4.1 Windows release. Retained as a rollback option."
+            }
+            default {
+              throw "Unsupported LAZY release version: $version"
+            }
+          }
+
+          $package = "LAZY-$version-Windows"
+          New-Item -ItemType Directory -Force $package | Out-Null
+          Copy-Item "$source/*" $package -Recurse -Force
+          Remove-Item "$package/tests" -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item "$package/.env" -Force -ErrorAction SilentlyContinue
+          Remove-Item "$package/.venv" -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item "$package/models" -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item "$package/.lazy_update" -Recurse -Force -ErrorAction SilentlyContinue
+          Compress-Archive -Path $package -DestinationPath "$package.zip" -Force
+
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "release_name=$releaseName" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "release_notes=$releaseNotes" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "LAZY_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Verify package contents
+        shell: pwsh
+        run: |
+          $archive = "LAZY-$env:LAZY_VERSION-Windows.zip"
+          $destination = Join-Path $env:RUNNER_TEMP "lazy-package-check"
+          Expand-Archive -LiteralPath $archive -DestinationPath $destination -Force
+          $required = @("README.md", "app.py", "requirements.txt", "install_windows.bat", "run_windows.bat")
+          foreach ($file in $required) {
+            if (-not (Get-ChildItem -Path $destination -Filter $file -Recurse -File)) {
+              throw "Package is missing required file: $file"
+            }
+          }
+          Write-Host "Windows ZIP extracted and required files verified."
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.prepare.outputs.version }}
+          name: ${{ steps.prepare.outputs.release_name }}
+          target_commitish: main
+          generate_release_notes: true
+          body: ${{ steps.prepare.outputs.release_notes }}
+          files: LAZY-${{ steps.prepare.outputs.version }}-Windows.zip
+          fail_on_unmatched_files: true
+) {
+            $version = $Matches[1]
           } else {
             $version = "6.0.8"
           }
 
           switch ($version) {
+            "6.0.9" {
+              $source = "lazy/v6.0"
+              $releaseName = "LAZY 6.0.9 for Windows (Public Preview)"
+              $releaseNotes = "Public preview of LAZY 6.0.9. Improves local/offline Vosk dictation and adds a one-click updater path for installing the preferred intermediate US English model while retaining the small fallback. Real-PC acceptance testing is still required."
+            }
             "6.0.8" {
               $source = "lazy/v6.0"
               $releaseName = "LAZY 6.0.8 for Windows (Public Preview)"

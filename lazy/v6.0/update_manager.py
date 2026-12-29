@@ -22,6 +22,7 @@ ALLOWED_FILES = {
     "desktop_agent.py",
     "voice_engine.py",
     "run_lazy.py",
+    "download_voice_model.py",
 }
 TIMEOUT = 30
 
@@ -146,7 +147,7 @@ if handle:
 elif ctypes.get_last_error() != 87:
     log("Could not verify that LAZY stopped; update not applied.")
     raise SystemExit(2)
-allowed = {"app.py", "update_manager.py", "agent_runtime.py", "desktop_agent.py", "voice_engine.py", "run_lazy.py"}
+allowed = {"app.py", "update_manager.py", "agent_runtime.py", "desktop_agent.py", "voice_engine.py", "run_lazy.py", "download_voice_model.py"}
 backup = os.path.join(log_dir, "backup")
 os.makedirs(backup, exist_ok=True)
 created = []
@@ -165,7 +166,19 @@ try:
         temporary = target + ".lazy-new"
         shutil.copy2(os.path.join(stage, name), temporary)
         os.replace(temporary, target)
-    log("Verified update files installed.")
+    if "download_voice_model.py" in names:
+        python_exe = os.path.join(root, ".venv", "Scripts", "python.exe")
+        if not os.path.isfile(python_exe):
+            raise RuntimeError("The existing LAZY virtual environment was not found; model installation was not started.")
+        log("Installing or verifying local Vosk models from the official Vosk host; speech recognition remains offline.")
+        result = subprocess.run([python_exe, os.path.join(root, "download_voice_model.py")], cwd=root, capture_output=True, text=True, timeout=900)
+        if result.stdout:
+            log(result.stdout.strip())
+        if result.stderr:
+            log(result.stderr.strip())
+        if result.returncode != 0:
+            raise RuntimeError("Local Vosk model installation failed; previous application files will be restored.")
+    log("Verified update files and local Vosk model installation.")
     subprocess.Popen(["cmd.exe", "/c", os.path.join(root, "run_windows.bat")],
                      cwd=root, creationflags=0x00000010 | 0x00000200)
     log("LAZY restart launched.")

@@ -68,3 +68,11 @@ def test_check_for_updates_does_not_repeat_installed_version(monkeypatch):
     assert result["current_version"] == "6.0.1"
     assert result["latest_version"] == "6.0.1"
     assert result["update_available"] is False
+
+
+def test_update_manifest_can_stage_offline_model_installer(tmp_path, monkeypatch):
+    payload = b"print('install local Vosk model')\\n"
+    monkeypatch.setattr(update_manager, "_read_url", lambda url: payload)
+    data = {"files": [{"name": "download_voice_model.py", "git_blob_sha": git_blob_sha(payload)}]}
+    stage = update_manager._download_and_stage(tmp_path, data)
+    assert (stage / "download_voice_model.py").read_bytes() == payload
