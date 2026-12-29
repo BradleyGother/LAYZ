@@ -8,6 +8,7 @@ on:
         required: true
         type: choice
         options:
+          - "6.0.17"
           - "6.0.16"
           - "6.0.15"
           - "6.0.14"
@@ -23,6 +24,7 @@ on:
     branches:
       - "release/lazy-6.0.8"
       - "release/lazy-6.0.9"
+      - "release/lazy-6.0.17"
       - "release/lazy-6.0.16"
       - "release/lazy-6.0.15"
       - "release/lazy-6.0.14"
@@ -58,6 +60,11 @@ jobs:
           }
 
           switch ($version) {
+            "6.0.17" {
+              $source = "lazy/v6.0"
+              $releaseName = "LAZY 6.0.17 for Windows (Public Preview)"
+              $releaseNotes = "Public preview of LAZY 6.0.17. Fixes a local voice feedback loop where short Vosk echo fragments could interrupt LAZY's own speech; discards trailing cleaned playback audio and resets Vosk after normal TTS; preserves genuine user barge-in; and shows explicit Listening, Processing and Speaking states instead of leaving the response timer at zero. Speech recognition, echo cancellation and noise filtering remain local/offline. Temporary audio buffers remain bounded. No Vosk, Ollama, Qwen or other existing supporting software is upgraded; pinned audio dependencies are unchanged. Real-PC microphone/speaker acceptance testing is still required."
+            }
             "6.0.16" {
               $source = "lazy/v6.0"
               $releaseName = "LAZY 6.0.16 for Windows (Public Preview)"
@@ -147,7 +154,7 @@ jobs:
         with:
           tag_name: v${{ steps.prepare.outputs.version }}
           name: ${{ steps.prepare.outputs.release_name }}
-          target_commitish: main
+          target_commitish: ${{ github.sha }}
           generate_release_notes: true
           body: ${{ steps.prepare.outputs.release_notes }}
           files: LAZY-${{ steps.prepare.outputs.version }}-Windows.zip
