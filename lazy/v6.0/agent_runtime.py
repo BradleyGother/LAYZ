@@ -38,10 +38,16 @@ def extract_simple_type_request(task: str, application: str) -> str | None:
     return value
 
 def extract_simple_open_request(task: str) -> tuple[str, str | None] | None:
-    """Recognize a narrowly scoped, explicit request to open an approved app."""
+    """Recognize clear open-app requests with optional explicit text entry."""
     match = re.fullmatch(
-        r"\s*(?:please\s+)?open\s+(notepad|calculator|file explorer|paint)"
-        r"(?:\s+and\s+type\s+(.+))?\s*[.!]?\s*",
+        r"\\s*(?:please\\s+)?open(?:\\s+up)?\\s+(?:the\\s+)?"
+        r"(notepad|calculator|file explorer|paint)"
+        r"(?:\\s+(?:application|app))?"
+        r"(?:\\s+(?:on|in)\\s+my\\s+(?:pc|computer|desktop))?"
+        r"(?:\\s*,?\\s*(?:and\\s+)?"
+        r"(?:type|paste|enter|write)\\s+"
+        r"(?:(?:the\\s+)?following\\s+text\\s*:?\\s*)?(.+?))?"
+        r"\\s*",
         task,
         flags=re.IGNORECASE | re.DOTALL,
     )
@@ -51,12 +57,13 @@ def extract_simple_open_request(task: str) -> tuple[str, str | None] | None:
     value = match.group(2)
     if value is not None:
         value = value.strip()
+        # Remove only a matching pair of outer quotes. Inner punctuation,
+        # including apostrophes, remains part of the exact requested text.
         if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
             value = value[1:-1]
         if not value or len(value) > 500 or not value.isascii():
             return None
     return application, value
-
 def scale_action(action: dict[str, Any], dimensions: dict[str, int]) -> dict[str, Any]:
     """Map all screenshot-based pointer coordinates to native screen pixels."""
     if not isinstance(action, dict):
