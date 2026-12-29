@@ -1,10 +1,12 @@
-# LAZY 6.0.20 — Public Preview
+# LAZY 6.0.21 — Public Preview
 
 > Public testing preview. This is not yet a production release. LAZY 5.4.1 remains available separately as the legacy rollback version.
 
-LAZY 6.0.20 is a local-first Windows assistant with two deliberately separate modes: conversational chat and an explicitly started desktop task runner.
+LAZY 6.0.21 is a local-first Windows assistant with two deliberately separate modes: conversational chat and an explicitly started desktop task runner.
 
 ## Current preview features
+
+- **6.0.21 voice refinements:** aligns the three voice switches in a left-hand column with their descriptions beside them, places Voice commands above the Voice state / response timer, and removes only Vosk duplicate words whose timing spans substantially overlap. Genuine repeated words with separate timestamps are preserved; if word timing metadata is unavailable, the original transcript is left unchanged.
 
 - **Conversation:** type, dictate, or enable the optional always-on microphone to talk naturally with the local Ollama chat model (default `qwen2.5:3b`).
 - Conversation history is held in the browser for the current page session and sent to the local chat endpoint as context.
