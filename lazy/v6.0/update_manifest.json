@@ -1,10 +1,10 @@
 {
-  "version": "6.0.2",
-  "notes": "Speeds up simple open-and-type desktop tasks by typing the explicitly requested text directly after the application launch readiness pause, skipping an extra screenshot and vision-model round trip. Text entry keystroke interval reduced. Existing action validation and duplicate-text safeguards remain in place.",
+  "version": "6.0.3",
+  "notes": "Explicit open-app requests launch directly without relying on vision-model selection. The updater now downloads verified files from the maintained main branch. Existing action validation and duplicate-text safeguards remain in place.",
   "files": [
     {
       "name": "app.py",
-      "git_blob_sha": "fbfb60ae420dce8c7410e292b2f30bc06d6b49fa"
+      "git_blob_sha": "fffe5ba6dc9d77959e7b4718b2261b6b0cd91f5b"
     },
     {
       "name": "update_manager.py",
