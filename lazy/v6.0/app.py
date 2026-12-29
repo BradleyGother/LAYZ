@@ -29,6 +29,7 @@ class ContinuousVoiceListener:
         self.resume_ack_event = threading.Event()
         self.resume_ack_event.set()
         self.pause_lock = threading.Lock()
+        self.capture_lock = threading.Lock()
         self.worker = None
         self.events_buffer = collections.deque(maxlen=80)
         self.sequence = 0
@@ -60,7 +61,8 @@ class ContinuousVoiceListener:
     def pause(self, timeout=2.0):
         """Mute capture and wait until the Vosk worker has discarded queued audio."""
         with self.pause_lock:
-            self.pause_event.set()
+            with self.capture_lock:
+                self.pause_event.set()
             worker = self.worker
             if not worker or not worker.is_alive():
                 return True
@@ -79,7 +81,8 @@ class ContinuousVoiceListener:
                 return True
             if settle_seconds > 0:
                 time.sleep(settle_seconds)
-            self.pause_event.clear()
+            with self.capture_lock:
+                self.pause_event.clear()
             return self.resume_ack_event.wait(timeout)
 
     def stop(self):
@@ -121,24 +124,26 @@ class ContinuousVoiceListener:
 
     def _queue_audio_chunk(self, audio_queue, indata):
         """Queue microphone frames only while user speech capture is enabled."""
-        if self.pause_event.is_set() or self.stop_event.is_set():
-            return False
-        chunk = bytes(indata)
-        # Recheck after copying: pause may have been requested while the callback ran.
-        if self.pause_event.is_set() or self.stop_event.is_set():
-            return False
-        try:
-            audio_queue.put_nowait(chunk)
-        except queue.Full:
-            try:
-                audio_queue.get_nowait()
-            except queue.Empty:
-                pass
+        # Serialize callback writes with pause/resume so acknowledgement means no
+        # microphone frame can slip into the queue after the mute has taken effect.
+        with self.capture_lock:
+            if self.pause_event.is_set() or self.stop_event.is_set():
+                return False
+            chunk = bytes(indata)
+            if self.pause_event.is_set() or self.stop_event.is_set():
+                return False
             try:
                 audio_queue.put_nowait(chunk)
             except queue.Full:
-                return False
-        return True
+                try:
+                    audio_queue.get_nowait()
+                except queue.Empty:
+                    pass
+                try:
+                    audio_queue.put_nowait(chunk)
+                except queue.Full:
+                    return False
+            return True
 
     @staticmethod
     def _discard_queued_audio(audio_queue):
@@ -168,11 +173,12 @@ class ContinuousVoiceListener:
                     if self.pause_event.is_set():
                         # Flush anything captured before the pause, then reset Vosk
                         # before acknowledging that LAZY's own speaker output is safe.
-                        self._discard_queued_audio(audio_queue)
-                        recognizer = KaldiRecognizer(self.model, SAMPLE_RATE)
-                        speech_active = False
-                        self.resume_ack_event.clear()
-                        self.pause_ack_event.set()
+                        with self.capture_lock:
+                            self._discard_queued_audio(audio_queue)
+                            recognizer = KaldiRecognizer(self.model, SAMPLE_RATE)
+                            speech_active = False
+                            self.resume_ack_event.clear()
+                            self.pause_ack_event.set()
                         with self.lock:
                             self.state = "paused"
                             self.message = "Microphone muted while LAZY speaks; playback is not transcribed."
@@ -181,11 +187,12 @@ class ContinuousVoiceListener:
                         if self.stop_event.is_set():
                             break
                         # Do not feed playback tail or stale samples into the next phrase.
-                        self._discard_queued_audio(audio_queue)
-                        recognizer = KaldiRecognizer(self.model, SAMPLE_RATE)
-                        speech_active = False
-                        self.pause_ack_event.clear()
-                        self.resume_ack_event.set()
+                        with self.capture_lock:
+                            self._discard_queued_audio(audio_queue)
+                            recognizer = KaldiRecognizer(self.model, SAMPLE_RATE)
+                            speech_active = False
+                            self.pause_ack_event.clear()
+                            self.resume_ack_event.set()
                         with self.lock:
                             self.state = "listening"
                             self.message = "Listening locally. Microphone audio is not saved."
