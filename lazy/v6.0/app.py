@@ -232,7 +232,7 @@ def voice_listener = install_voice_controls(app, voice):
   const t=raw.toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
   if(!t||t===lastCommand)return;lastCommand=t;status.textContent='Heard: '+raw;
   if(/^(start|begin) (the )?(microphone|recording|dictation)$/.test(t)){await post('/api/voice/start');status.textContent='Recording started.';return}
-  if(/^(stop|finish|end) (the )?(recording|dictation)$/.test(t)){if(typeof finishDictation==='function')await finishDictation();return}
+  if(/^(stop|finish|end) (the )?(recording|dictation|speaking)$/.test(t)){if(typeof finishDictation==='function')await finishDictation();return}
   if(/^(cancel|discard) (the )?(recording|dictation)$/.test(t)){if(typeof cancelDictation==='function')await cancelDictation();return}
   if(/^(run|start|execute) (the )?(desktop )?task$/.test(t)){if(typeof start==='function')await start();return}
   if(/^(stop|cancel) (the )?(desktop )?task$/.test(t)){if(typeof stop==='function')await stop();return}
@@ -244,6 +244,9 @@ def voice_listener = install_voice_controls(app, voice):
   if(/^(install|apply) (the )?(available )?update( and restart)?$/.test(t)){const b=document.getElementById('installUpdate');if(b&&!b.disabled&&confirm('Install the verified update and restart LAZY now?'))await installUpdate();else status.textContent='No available update, or installation cancelled.';return}
   if(/^(turn|switch) (the )?always on microphone on$/.test(t)){toggle.checked=true;await enable(true);return}
   if(/^(turn|switch) (the )?always on microphone off$/.test(t)||t==='stop listening'){toggle.checked=false;await enable(false);return}
+  if(/^(yes|yes run it|yes run desktop task|go ahead|do it)$/.test(t)&&pendingDesktopTask){await confirmDesktopTask(true);return}
+  if(/^(no|no thanks|no just chat|cancel task)$/.test(t)&&pendingDesktopTask){await confirmDesktopTask(false);return}
+  if(/^(add (this|that|last) (message )?to task)$/.test(t)){const last=chatHistory.filter(m=>m.role==='user').at(-1);if(last){document.getElementById('task').value=last.content;document.getElementById('status').textContent='Last message added to the task box. Review it before starting.'}return}
   if(/^(send|submit) (that|message)$/.test(t)){if(typeof sendChat==='function')await sendChat();return}
   if(/^(paste|paste clipboard|paste it)$/.test(t)){await post('/api/voice/paste');status.textContent='Pasted clipboard contents into the active window.';return}
   if(/^(turn|switch) (voice replies|spoken replies) on$/.test(t)){if(!voiceReplies&&typeof toggleSpeech==='function')toggleSpeech();return}
