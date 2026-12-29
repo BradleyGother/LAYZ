@@ -111,3 +111,40 @@ def test_agent_scales_every_pointer_action_before_execution(monkeypatch, planned
     monkeypatch.setattr(controller,"_plan",lambda screenshot: next(plans))
     controller._run()
     assert executed == [expected]
+
+def test_planner_accepts_direct_action_object(monkeypatch):
+    class DirectResponse(FakeResponse):
+        def json(self):
+            return {"message":{"content":json.dumps({"type":"launch","application":"notepad"})}}
+    class DirectClient(FakeClient):
+        def post(self,*a,**k): return DirectResponse()
+    monkeypatch.setattr(agent_runtime.httpx,"Client",DirectClient)
+    controller=agent_runtime.AgentController("http://127.0.0.1:11434","qwen2.5vl:3b")
+    result=controller._plan("image")
+    assert result["action"]=={"type":"launch","application":"notepad"}
+    assert isinstance(result["reason"],str)
+
+def test_planner_keeps_nested_action_envelope(monkeypatch):
+    class ExtraResponse(FakeResponse):
+        def json(self):
+            return {"message":{"content":json.dumps({
+                "action":{"type":"finish"},"reason":"Done.","confidence":0.9
+            })}}
+    class ExtraClient(FakeClient):
+        def post(self,*a,**k): return ExtraResponse()
+    monkeypatch.setattr(agent_runtime.httpx,"Client",ExtraClient)
+    controller=agent_runtime.AgentController("http://127.0.0.1:11434","qwen2.5vl:3b")
+    result=controller._plan("image")
+    assert result["action"]=={"type":"finish"}
+    assert result["reason"]=="Done."
+
+def test_planner_rejects_response_without_action(monkeypatch):
+    class MissingResponse(FakeResponse):
+        def json(self):
+            return {"message":{"content":json.dumps({"reason":"No action"})}}
+    class MissingClient(FakeClient):
+        def post(self,*a,**k): return MissingResponse()
+    monkeypatch.setattr(agent_runtime.httpx,"Client",MissingClient)
+    controller=agent_runtime.AgentController("http://127.0.0.1:11434","qwen2.5vl:3b")
+    with pytest.raises(ValueError, match="no action object or action type"):
+        controller._plan("image")
