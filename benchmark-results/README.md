@@ -97,3 +97,8 @@ The uploader:
 - leaves the local result untouched and does not merge the pull request automatically.
 
 No GitHub token is embedded in the BAT or Python files. GitHub CLI handles authentication using its own secure sign-in.
+
+
+## Contributor and machine labels
+
+The uploader records the authenticated public GitHub login and asks for a friendly machine label (for example, “Home desktop” or “Office PC”). If left blank, it uses a readable CPU/GPU description. It does not collect Windows computer names, serial numbers or device IDs. The dashboard compares submissions with matching text models and repetition protocols, and shows each contributor and machine label alongside the hardware and verification status.
