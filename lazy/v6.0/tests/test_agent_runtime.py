@@ -232,3 +232,46 @@ def test_extract_simple_open_request_is_narrow_and_validated():
     assert agent_runtime.extract_simple_open_request("Please open Notepad and type Hello.") == ("notepad", "Hello.")
     assert agent_runtime.extract_simple_open_request("Open Terminal") is None
     assert agent_runtime.extract_simple_open_request("Open Notepad and type café") is None
+
+
+@pytest.mark.parametrize("task,expected", [
+    (
+        'Open up the Notepad application on my pc, and paste the following text: "Brew how are you? Was it a test?\'"',
+        ("notepad", "Brew how are you? Was it a test?'"),
+    ),
+    ("Please open Notepad and type Hello once.", ("notepad", "Hello once.")),
+    ('Open the Notepad app, paste "Keep the apostrophe\'s punctuation!"', ("notepad", "Keep the apostrophe's punctuation!")),
+    ("Open up Calculator on my computer.", ("calculator", None)),
+    ("Open File Explorer", ("file explorer", None)),
+])
+def test_extract_simple_open_request_supports_natural_language_and_exact_quoted_text(task, expected):
+    assert agent_runtime.extract_simple_open_request(task) == expected
+
+
+def test_agent_directly_handles_natural_language_notepad_paste_once(monkeypatch):
+    executed = []
+    monkeypatch.setattr(
+        agent_runtime,
+        "execute_action",
+        lambda action: executed.append(action) or {
+            "status": "launched" if action["type"] == "launch" else "typed",
+            "characters": len(action.get("text", "")),
+        },
+    )
+    controller = agent_runtime.AgentController("http://127.0.0.1:11434", "qwen2.5vl:3b")
+    monkeypatch.setattr(
+        controller,
+        "_plan",
+        lambda screenshot: (_ for _ in ()).throw(
+            AssertionError("Recognized explicit requests must bypass vision planning.")
+        ),
+    )
+    monkeypatch.setattr(controller._stop, "wait", lambda timeout: False)
+    controller._task = 'Open up the Notepad application on my pc, and paste the following text: "Brew how are you? Was it a test?\'"'
+    controller._run()
+    assert executed == [
+        {"type": "launch", "application": "notepad"},
+        {"type": "type", "text": "Brew how are you? Was it a test?'"},
+    ]
+    assert controller.status()["state"] == "completed"
+    assert controller.status()["steps"] == 2
