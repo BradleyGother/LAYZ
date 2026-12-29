@@ -180,13 +180,29 @@ def voice_listener = install_voice_controls(app, voice):
     app.include_router(router)
 
     original_speak = voice.speak
+    original_start = voice.start
+    original_stop = voice.stop
     def speak_without_microphone_loopback(text):
         listener.pause()
         try:
             return original_speak(text)
         finally:
             listener.resume()
+    def pause_continuous_for_dictation():
+        listener.pause()
+        try:
+            return original_start()
+        except Exception:
+            listener.resume()
+            raise
+    def resume_continuous_after_dictation(*args, **kwargs):
+        try:
+            return original_stop(*args, **kwargs)
+        finally:
+            listener.resume()
     voice.speak = speak_without_microphone_loopback
+    voice.start = pause_continuous_for_dictation
+    voice.stop = resume_continuous_after_dictation
 
     @app.middleware("http")
     async def inject_voice_controls(request: Request, call_next):
