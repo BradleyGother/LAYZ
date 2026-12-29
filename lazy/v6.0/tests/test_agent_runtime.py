@@ -430,3 +430,23 @@ def test_agent_rejects_vision_attempt_to_type_entire_task(monkeypatch):
     assert executed == []
     assert controller.status()["state"] == "error"
     assert controller.status()["last_action"]["result"]["status"] == "task_text_rejected"
+
+
+def test_extract_simple_open_request_supports_steam():
+    assert agent_runtime.extract_simple_open_request("open Steam") == ("steam", None)
+    assert agent_runtime.extract_simple_open_request("Please open up the Steam application.") == ("steam", None)
+
+
+def test_agent_directly_launches_steam_without_vision_planning(monkeypatch):
+    executed = []
+    monkeypatch.setattr(agent_runtime, "execute_action",
+                        lambda action: executed.append(action) or {"status": "search_launched", "application": "Steam"})
+    controller = agent_runtime.AgentController("http://127.0.0.1:11434", "qwen2.5vl:3b")
+    monkeypatch.setattr(controller, "_plan", lambda screenshot: (_ for _ in ()).throw(
+        AssertionError("Explicit Steam launch must not depend on vision planning.")
+    ))
+    controller._task = "the can you open up steam"
+    controller._run()
+    assert executed == [{"type": "launch", "application": "steam"}]
+    assert controller.status()["state"] == "completed"
+    assert controller.status()["steps"] == 1
