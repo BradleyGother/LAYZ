@@ -1,6 +1,6 @@
 {
-  "version": "6.0.17",
-  "notes": "LAZY 6.0.17 improves always-on local voice reliability: LAZY's own playback echo is filtered before it can trigger false barge-in, trailing playback audio is discarded and Vosk is reset after normal speech output, and the voice UI clearly distinguishes Listening, Processing and Speaking. Genuine user interruption remains supported. Processing and models remain local/offline; bounded temporary audio buffers and pinned supporting-software versions are unchanged.",
+  "version": "6.0.18",
+  "notes": "LAZY 6.0.18 makes the desktop chat interface compact: six most recent messages remain visible, bot and user bubbles use tighter spacing and smaller text, and the desktop layout uses the available viewport height to keep conversation, input, voice controls and desktop tools together. The model's separate local conversation context remains unchanged. Mobile and narrow screens retain normal scrolling. All processing remains local/offline; pinned supporting software and models are unchanged.",
   "pip_packages": [
     "echoff==0.3.0",
     "livekit==1.1.18",
@@ -11,7 +11,7 @@
   "files": [
     {
       "name": "app.py",
-      "git_blob_sha": "1ee80f00198b763f461fb8407d8f20638eef9d09"
+      "git_blob_sha": "d7fe63d0d001153dd04e54a043e0b09e6d039b0f"
     },
     {
       "name": "update_manager.py",

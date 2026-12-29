@@ -9,9 +9,9 @@
       "category": "Core development",
       "percent": 65,
       "status": "active",
-      "status_label": "LAZY 6.0.17 preview candidate; Windows package validation pending",
-      "summary": "LAZY 6.0.17 candidate contains the PR #60 voice-loop fix: short echo-like Vosk fragments no longer interrupt LAZY's own speech, trailing playback audio is discarded and Vosk is reset after normal TTS, and the UI shows explicit Listening, Processing and Speaking states. The fix is merged to main; its merged Windows CI passed compilation and 177 unit/API tests. This branch prepares the 6.0.17 app version, updater manifest, installer label and preview packaging. The Windows ZIP and GitHub Release are not yet published. Local/offline processing, bounded temporary audio queues, pinned Vosk and other supporting software remain unchanged. Real-PC microphone/speaker acceptance is still pending.",
-      "branch": "release/lazy-6.0.17 · based on main after PR #60",
+      "status_label": "LAZY 6.0.18 compact single-screen UI candidate; Windows validation pending",
+      "summary": "LAZY 6.0.18 candidate makes the desktop interface more compact: only the six most recent messages remain visible, message bubbles and controls use smaller spacing, and the desktop layout uses the available viewport height for the conversation, input, voice controls and desktop task panel. The local model conversation context is kept separately and is not truncated by the six-message display limit. Narrow/mobile screens retain normal scrolling. Local/offline processing and pinned supporting software/models remain unchanged. Windows package and real-PC visual acceptance are pending.",
+      "branch": "release/lazy-6.0.18 · based on main after PR #62",
       "link": "https://github.com/BradleyGother/LAYZ/tree/main/lazy/v6.0",
       "milestones": [
         {
@@ -57,7 +57,7 @@
           "evidence": "LAZY 6.0.16 Windows ZIP was built, contents verified and published as GitHub Release v6.0.16. This is a public preview, not production acceptance; LAZY 5.4.1 remains unchanged as the legacy rollback."
         }
       ],
-      "next": "Validate the 6.0.17 Windows ZIP and GitHub Release, then install it separately and test repeated echo fragments, genuine barge-in, the three-second silence handoff and Listening/Processing/Speaking states on the target Windows PC.",
+      "next": "Run Windows CI, build and verify the 6.0.18 preview ZIP, then test the compact layout at common Windows desktop resolutions and confirm the six-message display limit without losing model conversation context.",
       "updated": "2026-12-29"
     },
     {
