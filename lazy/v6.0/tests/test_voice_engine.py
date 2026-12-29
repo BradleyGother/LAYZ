@@ -365,10 +365,15 @@ def test_real_local_aec_hush_and_resampler_packages_load_and_process_cpu_audio()
     assert config.block_samples == 960
 
     resampler = soxr.ResampleStream(48_000, 16_000, 1, dtype="float32")
-    at_16k = resampler.resample_chunk(np.zeros(960, dtype=np.float32), last=False)
+    converted = [
+        resampler.resample_chunk(np.zeros(960, dtype=np.float32), last=False)
+        for _ in range(10)
+    ]
+    nonempty = [chunk for chunk in converted if chunk.size]
+    assert nonempty
+    at_16k = np.concatenate(nonempty)
     assert at_16k.dtype == np.float32
     assert at_16k.ndim == 1
-    assert at_16k.size > 0
 
     denoiser = Hush()
     try:
