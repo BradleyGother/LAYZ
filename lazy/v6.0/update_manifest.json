@@ -1,10 +1,10 @@
 {
-  "version": "6.0.5",
-  "notes": "Chrome is now an approved direct launch option. Natural-language requests to open a movie in Chrome and show pictures open a fixed Google Images search without relying on vision-model clicks.",
+  "version": "6.0.6",
+  "notes": "Voice and chat requests that clearly ask for desktop actions now prompt for confirmation. Saying yes or selecting Yes automatically fills the Desktop task field and starts the task; ordinary questions remain conversation-only.",
   "files": [
     {
       "name": "app.py",
-      "git_blob_sha": "67f1ab0cd2a77a4d34d25107090d7993e0234782"
+      "git_blob_sha": "d1be52fbca5cd3da31331ea692dc3637b289c775"
     },
     {
       "name": "update_manager.py",
