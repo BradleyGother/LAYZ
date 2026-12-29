@@ -8,6 +8,11 @@ class BenchmarkRunnerTests(unittest.TestCase):
     def test_percentile_95_uses_nearest_rank(self):
         self.assertEqual(runner.percentile_95([1.0, 2.0, 3.0, 4.0]), 4.0)
 
+    def test_vision_fixture_is_a_valid_png_payload(self):
+        import base64
+        image = base64.b64decode(runner.make_red_square_png())
+        self.assertEqual(image[:8], bytes.fromhex("89504e470d0a1a0a"))
+
     def test_mean_empty_is_none(self):
         self.assertIsNone(runner.mean_or_none([]))
 
