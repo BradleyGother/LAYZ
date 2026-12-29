@@ -8,7 +8,7 @@
     },
     {
       "name": "update_manager.py",
-      "git_blob_sha": "ea198638dc0e8e5a26314df818347cef5fc63807"
+      "git_blob_sha": "68ce57ad886fe487ffc28a3e7e60bbdfc92a7edb"
     },
     {
       "name": "agent_runtime.py",
@@ -25,10 +25,6 @@
     {
       "name": "run_lazy.py",
       "git_blob_sha": "ff9dbe0790d3c37a850cc9251dd3f8df6b7c58e5"
-    },
-    {
-      "name": "download_voice_model.py",
-      "git_blob_sha": "ea9a6bee20835c4ab97819152fac0fbaa051acf8"
     }
   ]
 }
