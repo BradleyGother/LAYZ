@@ -21,8 +21,11 @@ from desktop_agent import execute_action
 
 
 class ContinuousVoiceListener:
-    def __init__(self, voice=None, pipeline_factory=None):
+    def __init__(self, voice=None, pipeline_factory=None,
+                 aec_enabled=True, noise_suppression_enabled=True):
         self.lock = threading.Lock()
+        self.aec_enabled = bool(aec_enabled)
+        self.noise_suppression_enabled = bool(noise_suppression_enabled)
         self.stop_event = threading.Event()
         self.pause_event = threading.Event()
         self.worker = None
@@ -55,10 +58,52 @@ class ContinuousVoiceListener:
             # Keep the sequence cursor monotonic across stop/restart cycles so
             # the browser's existing polling cursor never skips later events.
             self.state = "starting"
-            self.message = "Starting local echo cancellation and Hush filtering."
+            modes = []
+            if self.aec_enabled:
+                modes.append("echo cancellation")
+            if self.noise_suppression_enabled:
+                modes.append("noise suppression")
+            mode_text = " + ".join(modes) if modes else "direct microphone (no filtering)"
+            self.message = "Starting local microphone with " + mode_text + "."
             self.worker = threading.Thread(target=self._run, args=(model_path,), daemon=True)
             self.worker.start()
-            return {"state": "starting", "message": "Starting local echo cancellation and Hush filtering."}
+            return {"state": "starting", "message": self.message}
+
+    def audio_settings(self):
+        return {
+            "aec_enabled": self.aec_enabled,
+            "noise_suppression_enabled": self.noise_suppression_enabled,
+            "state": self.state,
+        }
+
+    def configure_audio(self, aec_enabled, noise_suppression_enabled):
+        if not isinstance(aec_enabled, bool) or not isinstance(noise_suppression_enabled, bool):
+            raise ValueError("Audio processing settings must be true or false.")
+        changed = (
+            self.aec_enabled != aec_enabled
+            or self.noise_suppression_enabled != noise_suppression_enabled
+        )
+        if not changed:
+            return {**self.audio_settings(), "message": "Audio settings are unchanged."}
+        was_running = bool(self.worker and self.worker.is_alive())
+        if was_running:
+            stopped = self.stop()
+            if self.worker and self.worker.is_alive():
+                raise RuntimeError("The microphone is still shutting down. Please try again in a moment.")
+        self.aec_enabled = aec_enabled
+        self.noise_suppression_enabled = noise_suppression_enabled
+        if was_running:
+            result = self.start()
+            return {
+                **self.audio_settings(),
+                "message": "Audio settings applied. The microphone restarted; any unfinished phrase was discarded to prevent mixing audio modes.",
+                "restart": result.get("state") == "starting",
+            }
+        return {
+            **self.audio_settings(),
+            "message": "Audio settings saved. They will apply the next time always-on voice chat is enabled.",
+            "restart": False,
+        }
 
     def pause(self):
         self.pause_event.set()
@@ -149,7 +194,10 @@ class ContinuousVoiceListener:
             self.events_buffer.append({"sequence": self.sequence, "type": "phrase", "text": phrase})
 
     def _run(self, model_path):
-        pipeline = self.pipeline_factory()
+        pipeline = self.pipeline_factory(
+            aec_enabled=self.aec_enabled,
+            noise_suppression_enabled=self.noise_suppression_enabled,
+        )
         self.pipeline = pipeline
         try:
             from vosk import KaldiRecognizer, Model
@@ -160,7 +208,13 @@ class ContinuousVoiceListener:
             recognizer = KaldiRecognizer(self.model, SAMPLE_RATE)
             with self.lock:
                 self.state = "listening"
-                self.message = "Listening locally with echo cancellation and Hush noise filtering. Audio is never recorded."
+                active_modes = []
+                if self.aec_enabled:
+                    active_modes.append("echo cancellation")
+                if self.noise_suppression_enabled:
+                    active_modes.append("noise suppression")
+                mode_text = " + ".join(active_modes) if active_modes else "direct microphone"
+                self.message = "Listening locally using " + mode_text + ". Audio is never recorded."
             speech_active = False
             last_activity_publish = 0.0
             speech_during_tts = False
@@ -265,6 +319,27 @@ def install_voice_controls(app, voice):
         except RuntimeError as exc:
             raise HTTPException(503, str(exc)) from exc
 
+    @router.get("/api/voice/settings")
+    async def get_voice_settings(request: Request):
+        host = request.client.host if request.client else ""
+        if host not in {"127.0.0.1", "::1", "localhost", "testclient"}:
+            raise HTTPException(403, "LAZY voice control is local-PC only.")
+        return listener.audio_settings()
+
+    @router.post("/api/voice/settings")
+    async def set_voice_settings(request: Request, payload: dict):
+        host = request.client.host if request.client else ""
+        if host not in {"127.0.0.1", "::1", "localhost", "testclient"}:
+            raise HTTPException(403, "LAZY voice control is local-PC only.")
+        aec_enabled = payload.get("aec_enabled")
+        noise_enabled = payload.get("noise_suppression_enabled")
+        if not isinstance(aec_enabled, bool) or not isinstance(noise_enabled, bool):
+            raise HTTPException(422, "aec_enabled and noise_suppression_enabled must be true or false.")
+        try:
+            return listener.configure_audio(aec_enabled, noise_enabled)
+        except (RuntimeError, ValueError) as exc:
+            raise HTTPException(503, str(exc)) from exc
+
     @router.get("/api/voice/always-on/events")
     async def always_on_events(request: Request, after: int = 0):
         host = request.client.host if request.client else ""
@@ -326,9 +401,23 @@ def install_voice_controls(app, voice):
             return Response(body, status_code=response.status_code, headers=dict(response.headers),
                             media_type=response.media_type)
         ui = r"""
-<div id="alwaysVoicePanel" style="display:grid;grid-template-columns:minmax(220px,auto) minmax(180px,auto) minmax(180px,auto) minmax(260px,1fr);align-items:center;gap:8px 18px;margin-top:12px;padding:12px;border:1px solid #536b82;background:#111a26">
-<label style="display:flex;align-items:center;gap:10px"><input id="alwaysVoiceToggle" type="checkbox" style="width:auto"> Always-on voice chat (local/offline, interruptible)</label>
-<div id="alwaysVoiceStatus" class="muted" style="margin-top:6px">AEC + Hush noise filtering ready. No audio recordings are stored.</div>
+<div id="alwaysVoicePanel" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));align-items:center;gap:10px 18px;margin-top:12px;padding:12px;border:1px solid #536b82;background:#111a26">
+<style>
+#alwaysVoicePanel .lazy-switch{display:flex;align-items:center;gap:10px;min-height:34px;cursor:pointer;user-select:none}
+#alwaysVoicePanel .lazy-switch input{position:absolute;opacity:0;width:1px;height:1px}
+#alwaysVoicePanel .lazy-track{position:relative;display:inline-block;width:48px;height:26px;flex:0 0 48px;border-radius:16px;background:#b42332;border:1px solid #d15b67;transition:background .18s ease}
+#alwaysVoicePanel .lazy-track:after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#319cff;box-shadow:0 1px 4px #0008;transition:transform .18s ease}
+#alwaysVoicePanel .lazy-switch input:checked+.lazy-track{background:#16834a;border-color:#35b879}
+#alwaysVoicePanel .lazy-switch input:checked+.lazy-track:after{transform:translateX(22px)}
+#alwaysVoicePanel .lazy-switch input:focus-visible+.lazy-track{outline:2px solid #8bc8ff;outline-offset:3px}
+#alwaysVoicePanel .lazy-switch input:disabled+.lazy-track{opacity:.55;cursor:wait}
+#alwaysVoicePanel .lazy-switch strong{font-size:13px}
+#alwaysVoicePanel .lazy-switch small{display:block;color:#aab8c8;font-size:11px}
+</style>
+<label class="lazy-switch"><input id="alwaysVoiceToggle" type="checkbox" role="switch"><span class="lazy-track" aria-hidden="true"></span><span><strong>Always-on voice chat</strong><small>Open microphone · local/offline</small></span></label>
+<label class="lazy-switch"><input id="echoCancellationToggle" type="checkbox" role="switch" checked><span class="lazy-track" aria-hidden="true"></span><span><strong>Echo cancellation</strong><small>Remove LAZY's speaker audio</small></span></label>
+<label class="lazy-switch"><input id="noiseSuppressionToggle" type="checkbox" role="switch" checked><span class="lazy-track" aria-hidden="true"></span><span><strong>Noise suppression</strong><small>Reduce background noise</small></span></label>
+<div id="alwaysVoiceStatus" class="muted" style="margin-top:6px">Local voice ready. No audio recordings are stored.</div>
 <div class="muted" style="margin-top:6px">Short in-memory buffers only: up to 0.5 seconds for AEC capture and 120 ms of cleaned audio. No audio cache files are written.</div>
 <div class="muted" style="margin-top:6px">Talk over LAZY to interrupt him. He pauses and waits until you finish.</div>
 <div class="muted" style="margin-top:6px">Voice state / response timer: <span id="alwaysVoiceCountdown" aria-live="polite" style="font-weight:600;font-variant-numeric:tabular-nums">Listening — speak when ready</span></div>
@@ -336,7 +425,7 @@ def install_voice_controls(app, voice):
 </div>
 <script>
 (()=>{
- const toggle=document.getElementById('alwaysVoiceToggle'), status=document.getElementById('alwaysVoiceStatus'), countdown=document.getElementById('alwaysVoiceCountdown');
+ const toggle=document.getElementById('alwaysVoiceToggle'), echoToggle=document.getElementById('echoCancellationToggle'), noiseToggle=document.getElementById('noiseSuppressionToggle'), status=document.getElementById('alwaysVoiceStatus'), countdown=document.getElementById('alwaysVoiceCountdown');
  if(!toggle||!status)return;
  const SPEECH_END_SILENCE_MS=3000;
  let sequence=0, pollTimer=null, speechTimer=null, speechDeadline=0, pendingSpeech=[], lastCommand='', lastCommandAt=0;
@@ -348,6 +437,10 @@ def install_voice_controls(app, voice):
  function noteSpeechActivity(){armSpeechTimer()}
  async function enable(on){try{const d=await post('/api/voice/always-on',{enabled:on});status.textContent=d.message||'Microphone state changed.';if(on)poll();else{if(pollTimer)clearTimeout(pollTimer);if(speechTimer)clearInterval(speechTimer);pollTimer=null;speechTimer=null;speechDeadline=0;pendingSpeech=[];countdown.textContent=''}}catch(e){toggle.checked=false;status.textContent=e.message}}
  toggle.addEventListener('change',()=>enable(toggle.checked));
+ async function saveAudioSettings(){try{echoToggle.disabled=true;noiseToggle.disabled=true;const d=await post('/api/voice/settings',{aec_enabled:echoToggle.checked,noise_suppression_enabled:noiseToggle.checked});status.textContent=d.message||'Audio settings saved.';if(d.restart&&toggle.checked){if(pollTimer)clearTimeout(pollTimer);pollTimer=null;pendingSpeech=[];if(speechTimer)clearInterval(speechTimer);speechTimer=null;speechDeadline=0;countdown.textContent='Restarting microphone…';sequence=0;poll()}}catch(e){status.textContent=e.message;await loadAudioSettings()}finally{echoToggle.disabled=false;noiseToggle.disabled=false}}
+ async function loadAudioSettings(){try{const r=await fetch('/api/voice/settings');const d=await r.json();if(!r.ok)throw Error(d.detail||'Could not load voice settings');echoToggle.checked=!!d.aec_enabled;noiseToggle.checked=!!d.noise_suppression_enabled;toggle.checked=d.state==='listening'||d.state==='starting'}catch(e){status.textContent=e.message}}
+ echoToggle.addEventListener('change',saveAudioSettings);noiseToggle.addEventListener('change',saveAudioSettings);
+ loadAudioSettings();
  async function command(raw){
   const t=raw.toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
   if(!t||(t===lastCommand&&Date.now()-lastCommandAt<1200))return;lastCommand=t;lastCommandAt=Date.now();status.textContent='Heard: '+raw;
