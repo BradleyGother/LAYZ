@@ -168,6 +168,8 @@ def test_chat_returns_confirmable_desktop_task_candidate(monkeypatch):
         ]})
     assert response.status_code == 200
     assert response.json()["desktop_task"] == "Open Notepad and type Hello."
+    assert isinstance(response.json()["approval_token"], str)
+    assert len(response.json()["approval_token"]) >= 32
     assert response.json()["reply"].startswith("Would you like")
 
 
@@ -197,6 +199,7 @@ def test_chat_falls_back_to_conversation_when_model_does_not_return_json(monkeyp
     assert response.status_code == 200
     assert response.json()["reply"] == "Here is the answer to your question."
     assert response.json()["desktop_task"] is None
+    assert response.json()["approval_token"] is None
 
 
 def test_homepage_includes_voice_task_confirmation_handoff():
@@ -206,7 +209,11 @@ def test_homepage_includes_voice_task_confirmation_handoff():
     assert "Yes, run desktop task" in response.text
     assert "No, just chat" in response.text
     assert "pendingDesktopTask&&isYes(message)" in response.text
-    assert "await start()" in response.text
+    assert "pendingDesktopTask&&isNo(message)" in response.text
+    assert "await startApprovedTask(task,token)" in response.text
+    assert "api('/api/agent/approval/cancel',{approval_token:token})" in response.text
+    assert "api('/api/agent/start',{task,approval_token:token})" in response.text
+    assert "await sendChat(task)" in response.text
 
 
 def test_homepage_requires_confirmation_before_trimming_old_chat_context():
@@ -231,3 +238,124 @@ def test_homepage_uses_full_width_desktop_layout_and_places_always_on_mic_above_
     assert "Always-on voice chat (local/offline, interruptible)" in html
     assert "#alwaysVoicePanel{grid-template-columns:1fr!important}" in html
 
+
+
+def test_agent_start_rejects_missing_approval_token(monkeypatch):
+    calls = []
+    class FakeAgent:
+        def start(self, task):
+            calls.append(task)
+            return {"state": "running"}
+    monkeypatch.setattr(app, "agent", FakeAgent())
+    with TestClient(app.app) as client:
+        response = client.post("/api/agent/start", json={"task": "Open Notepad"})
+    assert response.status_code == 403
+    assert calls == []
+
+
+def test_agent_start_consumes_exact_approval_once(monkeypatch):
+    calls = []
+    class FakeAgent:
+        def start(self, task):
+            calls.append(task)
+            return {"state": "running"}
+    monkeypatch.setattr(app, "agent", FakeAgent())
+    token = app.issue_agent_approval("Open Notepad")
+    with TestClient(app.app) as client:
+        first = client.post("/api/agent/start", json={
+            "task": "Open Notepad", "approval_token": token
+        })
+        second = client.post("/api/agent/start", json={
+            "task": "Open Notepad", "approval_token": token
+        })
+    assert first.status_code == 200
+    assert second.status_code == 403
+    assert calls == ["Open Notepad"]
+
+
+def test_agent_start_rejects_task_mismatch_and_consumes_token(monkeypatch):
+    calls = []
+    class FakeAgent:
+        def start(self, task):
+            calls.append(task)
+            return {"state": "running"}
+    monkeypatch.setattr(app, "agent", FakeAgent())
+    token = app.issue_agent_approval("Open Notepad")
+    with TestClient(app.app) as client:
+        mismatch = client.post("/api/agent/start", json={
+            "task": "Open Paint", "approval_token": token
+        })
+        replay = client.post("/api/agent/start", json={
+            "task": "Open Notepad", "approval_token": token
+        })
+    assert mismatch.status_code == 403
+    assert replay.status_code == 403
+    assert calls == []
+
+
+def test_agent_start_rejects_expired_approval(monkeypatch):
+    calls = []
+    class FakeAgent:
+        def start(self, task):
+            calls.append(task)
+            return {"state": "running"}
+    monkeypatch.setattr(app, "agent", FakeAgent())
+    monkeypatch.setattr(app, "AGENT_APPROVAL_TTL_SECONDS", -1)
+    token = app.issue_agent_approval("Open Notepad")
+    with TestClient(app.app) as client:
+        response = client.post("/api/agent/start", json={
+            "task": "Open Notepad", "approval_token": token
+        })
+    assert response.status_code == 403
+    assert calls == []
+
+
+def test_declining_task_revokes_approval(monkeypatch):
+    calls = []
+    class FakeAgent:
+        def start(self, task):
+            calls.append(task)
+            return {"state": "running"}
+    monkeypatch.setattr(app, "agent", FakeAgent())
+    token = app.issue_agent_approval("Open Notepad")
+    with TestClient(app.app) as client:
+        cancelled = client.post("/api/agent/approval/cancel", json={
+            "approval_token": token
+        })
+        attempted = client.post("/api/agent/start", json={
+            "task": "Open Notepad", "approval_token": token
+        })
+    assert cancelled.status_code == 200
+    assert cancelled.json() == {"status": "cancelled"}
+    assert attempted.status_code == 403
+    assert calls == []
+
+
+def test_new_chat_invalidates_previous_approval(monkeypatch):
+    import json
+    class FakeResponse:
+        def raise_for_status(self): pass
+        def json(self):
+            return {"message": {"content": json.dumps({
+                "reply": "Would you like me to run that as a desktop task?",
+                "desktop_task": "Open Notepad",
+            })}}
+    class FakeClient:
+        async def __aenter__(self): return self
+        async def __aexit__(self, *args): return False
+        async def post(self, url, json=None): return FakeResponse()
+    monkeypatch.setattr(app.httpx, "AsyncClient", lambda **kwargs: FakeClient())
+    with TestClient(app.app) as client:
+        first = client.post("/api/chat", json={"messages": [
+            {"role": "user", "content": "Open Notepad"}
+        ]})
+        old_token = first.json()["approval_token"]
+        second = client.post("/api/chat", json={"messages": [
+            {"role": "user", "content": "Open Paint"}
+        ]})
+        stale = client.post("/api/agent/start", json={
+            "task": "Open Notepad", "approval_token": old_token
+        })
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert stale.status_code == 403
