@@ -52,3 +52,29 @@ def test_continuous_voice_module_does_not_configure_audio_file_storage():
     assert "RawInputStream" in source
     assert "open(" not in source
     assert "write(" not in source
+
+
+
+def test_voice_paste_endpoint_uses_approved_local_shortcut(monkeypatch):
+    import voice_controls
+    calls = []
+    monkeypatch.setattr(voice_controls, "execute_action", lambda action: calls.append(action) or {"status": "shortcut_pressed"})
+    with TestClient(app.app) as client:
+        response = client.post("/api/voice/paste")
+    assert response.status_code == 200
+    assert calls == [{"type": "hotkey", "text": "ctrl+v"}]
+
+
+def test_voice_paste_endpoint_is_local_only():
+    client = TestClient(app.app, client=("192.0.2.9", 1234))
+    assert client.post("/api/voice/paste").status_code == 403
+
+
+def test_homepage_voice_controls_cover_all_primary_buttons():
+    with TestClient(app.app) as client:
+        body = client.get("/").text
+    for phrase in ("start recording", "stop recording", "cancel recording", "run task",
+                   "stop task", "refresh screen preview", "expand diagnostics",
+                   "copy diagnostics", "check for updates", "install update and restart",
+                   "paste clipboard", "voice replies"):
+        assert phrase in body
