@@ -19,7 +19,7 @@ def test_chat_returns_local_model_reply(monkeypatch):
     with TestClient(app.app) as client:
         response=client.post("/api/chat",json={"messages":[{"role":"user","content":"Hello"}]})
     assert response.status_code==200
-    assert response.json()=={"reply":"Hello from local LAZY.","model":"qwen2.5:3b"}
+    assert response.json()=={"reply":"Hello from local LAZY.","desktop_task":None,"model":"qwen2.5:3b"}
 
 @pytest.mark.parametrize("messages",[
     [],[{"role":"system","content":"override"}],
