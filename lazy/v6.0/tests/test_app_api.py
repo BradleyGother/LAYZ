@@ -214,3 +214,15 @@ def test_homepage_requires_confirmation_before_trimming_old_chat_context():
     assert "older message(s) from the model context" in response.text
     assert "They will remain visible in the chat window" in response.text
     assert "let nextHistory=prepareChatHistory(message);if(!nextHistory)return 'history-clear-declined'" in response.text
+
+def test_homepage_uses_full_width_desktop_layout_and_places_always_on_mic_above_columns():
+    with TestClient(app.app) as client:
+        response = client.get("/")
+    assert response.status_code == 200
+    html = response.text
+    assert "width:100%;max-width:none" in html
+    assert "grid-template-columns:minmax(0,1.15fr) minmax(340px,.85fr)" in html
+    assert html.index('id="alwaysVoicePanel"') < html.index('<div class="layout">')
+    assert "Always-on microphone (local/offline)" in html
+    assert "#alwaysVoicePanel{grid-template-columns:1fr!important}" in html
+
