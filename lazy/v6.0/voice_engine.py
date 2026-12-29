@@ -254,6 +254,10 @@ class VoiceEngine:
             with self._speech_lock:
                 if engine is not None and self._speech_engine is engine:
                     self._speech_engine = None
-                self._speech_active = False
-                self._speech_text = ""
-                self._speech_word_start = 0
+                    self._speech_active = False
+                    self._speech_text = ""
+                    self._speech_word_start = 0
+                elif engine is None:
+                    self._speech_active = False
+                    self._speech_text = ""
+                    self._speech_word_start = 0
