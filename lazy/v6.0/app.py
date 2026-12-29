@@ -8,6 +8,7 @@ from agent_runtime import AgentController
 from desktop_agent import capture_screen, screen_size
 from voice_engine import VoiceEngine
 from update_manager import check_for_updates, stage_update_and_restart
+from voice_controls import install_voice_controls
 
 OLLAMA_URL=os.getenv("OLLAMA_URL","http://127.0.0.1:11434").rstrip("/")
 VISION_MODEL=os.getenv("VISION_MODEL","qwen2.5vl:3b")
@@ -19,6 +20,7 @@ CHAT_SYSTEM_PROMPT=("You are LAZY, a helpful local conversational assistant. Ret
 app=FastAPI(title="LAZY 6.0 Autonomous Assistant",version="6.0.10")
 agent=AgentController(OLLAMA_URL,VISION_MODEL)
 voice=VoiceEngine(on_stop=agent.stop)
+install_voice_controls(app)
 
 def require_local(request: Request):
     host=request.client.host if request.client else ""
