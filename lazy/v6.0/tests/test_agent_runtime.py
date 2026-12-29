@@ -148,3 +148,24 @@ def test_planner_rejects_response_without_action(monkeypatch):
     controller=agent_runtime.AgentController("http://127.0.0.1:11434","qwen2.5vl:3b")
     with pytest.raises(ValueError, match="no action object or action type"):
         controller._plan("image")
+
+def test_agent_suppresses_repeated_launch_of_same_application(monkeypatch):
+    monkeypatch.setattr(agent_runtime, "capture_screen", lambda: "fake-image")
+    executed = []
+    monkeypatch.setattr(agent_runtime, "execute_action",
+                        lambda action: executed.append(action) or {"status": "launched"})
+    controller = agent_runtime.AgentController("http://127.0.0.1:11434", "qwen2.5vl:3b")
+    plans = iter([
+        {"action": {"type": "launch", "application": "notepad"}, "reason": "Open Notepad."},
+        {"action": {"type": "launch", "application": "notepad"}, "reason": "Try opening Notepad again."},
+        {"action": {"type": "type", "text": "Hello from LAZY."}, "reason": "Enter the requested text."},
+        {"action": {"type": "finish"}, "reason": "Text entered."},
+    ])
+    monkeypatch.setattr(controller, "_plan", lambda screenshot: next(plans))
+    controller._run()
+    assert executed == [
+        {"type": "launch", "application": "notepad"},
+        {"type": "type", "text": "Hello from LAZY."},
+    ]
+    assert controller.status()["state"] == "completed"
+    assert controller.status()["steps"] == 3
