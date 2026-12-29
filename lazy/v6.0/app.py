@@ -9,7 +9,6 @@ from desktop_agent import capture_screen, screen_size
 from voice_engine import VoiceEngine
 from update_manager import check_for_updates, stage_update_and_restart
 """Local always-on Vosk listener and website voice-control injection."""
-from __future__ import annotations
 import collections
 import json
 import queue
