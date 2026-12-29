@@ -1,19 +1,21 @@
-# LAZY 6.0.10 — Public Preview
+# LAZY 6.0.11 — Public Preview
 
 > Public testing preview. This is not yet a production release. LAZY 5.4.1 remains available separately as the legacy rollback version.
 
-LAZY 6.0.10 is a local-first Windows assistant with two deliberately separate modes: conversational chat and an explicitly started desktop task runner.
+LAZY 6.0.11 is a local-first Windows assistant with two deliberately separate modes: conversational chat and an explicitly started desktop task runner.
 
 ## Current preview features
 
-- **Conversation:** type or dictate naturally and receive a response from the local Ollama chat model (default `qwen2.5:3b`).
+- **Conversation:** type, dictate, or enable the optional always-on microphone to talk naturally with the local Ollama chat model (default `qwen2.5:3b`).
 - Conversation history is held in the browser for the current page session and sent to the local chat endpoint as context.
 - Voice dictation is submitted as a chat message. Finishing dictation does not start a desktop task.
+- Optional always-on listening uses the installed local Vosk model, keeps only recognised text events, and discards temporary microphone buffers; it does not save audio recordings.
+- Voice commands operate recording, task start/stop, screen preview, diagnostics expand/copy/paste, update checks/installation, message sending, and voice-reply controls. Update installation still asks for confirmation.
 - **Task handoff:** each user chat message has an "Add this message to task" action. It copies the selected text into the separate task box for review.
 - Desktop control runs only after the user explicitly presses **Start task**. The STOP button and Escape request a stop.
 - Spoken chat replies and task feedback use the Windows speech engine, with a Voice replies toggle.
 - Local screen capture and Qwen vision planning through Ollama (default `qwen2.5vl:3b`).
-- Mouse clicks, typing, a limited keyboard/shortcut set, scrolling, short waits and a small approved application launch list.
+- Mouse clicks, typing, a limited keyboard/shortcut set, scrolling, short waits, Windows Start-menu application discovery and direct existing EXE launching.
 - Observe → plan one action → act → capture again, up to 18 actions per task.
 - API binds only to 127.0.0.1.
 - PyAutoGUI emergency fail-safe remains enabled (move the mouse to the upper-left corner to abort a PyAutoGUI action).
@@ -31,17 +33,17 @@ Vosk model downloads use the official Vosk host during installation only. Once i
 
 LAZY 6.0 uses port 8766, separate from LAZY 5.4.1's port 8765. Set `CHAT_MODEL` or `VISION_MODEL` environment variables to override the respective Ollama model names. Set `VOSK_MODEL_PATH` only if you deliberately want to select a different local Vosk model directory.
 
-For normal application updates, use **Check for updates** in the LAZY webpage. For 6.0.10, Chrome web-search tasks type only the requested search terms into Chrome's address bar; they do not type a Google URL. The 6.0.9 update already installed or verified the preferred Vosk intermediate US English model. This is a one-time model download during the update; all speech recognition remains local/offline afterward. The existing small Vosk model is retained as a fallback. The updater preserves `.venv`, Ollama and Qwen models, `.env` and log files, and keeps backups of replaced application files under `.lazy_update`. It does not install or upgrade Python packages, Ollama, Qwen models, or other supporting software.
+For normal application updates, use **Check for updates** in the LAZY webpage. For 6.0.11, Chrome web-search tasks type only the requested search terms into Chrome's address bar; they do not type a Google URL. The 6.0.9 update already installed or verified the preferred Vosk intermediate US English model. This is a one-time model download during the update; all speech recognition remains local/offline afterward. The existing small Vosk model is retained as a fallback. The 6.0.11 update adds local always-on voice controls without changing Python packages, Ollama, Qwen models or other supporting software. The updater preserves `.venv`, Ollama and Qwen models, `.env` and log files, and keeps backups of replaced application files under `.lazy_update`. It does not install or upgrade Python packages, Ollama, Qwen models, or other supporting software.
 
 ## Important limitations — read before use
 
 - This is an early public preview, not a finished general-purpose PC operator.
 - Conversation history is currently kept in browser memory only; refreshing the page starts a new conversation.
 - The local chat model is separate from ChatGPT and does not connect to any ChatGPT account or conversations.
-- Notepad, Calculator, File Explorer and Paint have direct launch entries. A small exact-name allowlist of common applications (Chrome, Edge, Firefox, VS Code, Word, Excel and PowerPoint) can be searched through the Windows Start menu. Arbitrary search terms and unlisted applications are rejected.
+- Installed applications can be searched by name through the Windows Start menu, and an existing `.exe` can be launched by full path. Arbitrary shell commands and scripts are not executed.
 - Desktop actions are limited and validated. LAZY does not execute arbitrary shell commands or scripts.
-- The model is instructed not to perform consequential actions such as deleting, sending, purchasing or installing. The keyboard allowlist also excludes Delete, paste and save shortcuts. Form submission, file saving, deletion, installation and other consequential actions must remain manual until an explicit confirmation workflow is implemented.
-- Voice recognition is push-to-talk, not an always-on wake-word listener. Audio is processed locally.
+- The model is instructed not to perform consequential actions such as deleting, sending, purchasing or installing. The keyboard allowlist excludes Delete and save shortcuts. Clipboard paste is available only as an explicit local Ctrl+V voice command. Form submission, file saving, deletion, installation and other consequential actions must remain manual until an explicit confirmation workflow is implemented.
+- Voice recognition supports push-to-talk and optional always-on listening. Always-on mode has no wake word; it continuously transcribes locally while enabled. Audio buffers are temporary in-memory data only and are not written to disk.
 - Screen capture is used during an active task and can be refreshed manually. It is not a hidden background recorder.
 - Stop is checked between model planning and desktop actions. If local model inference is in progress, the UI may take time to report the stopped state; no new action is issued after the pending inference returns.
 - **Real Windows desktop acceptance testing is still outstanding.** GitHub-hosted CI cannot prove the actual microphone, speakers, Ollama installation, GPU backend, display scaling or desktop behaviour on an individual PC. Test desktop actions with supervision before relying on them.

@@ -1,30 +1,14 @@
 {
-  "version": "6.0.10",
-  "notes": "LAZY 6.0.10 fixes Chrome web searches so the desktop agent types only the requested search terms (for example, cats) instead of typing a Google search URL. Retains the local/offline Vosk improvements from 6.0.9. No Python packages, Ollama, Qwen models, or supporting software are upgraded.",
+  "version": "6.0.11",
+  "notes": "LAZY 6.0.11 adds optional always-on local/offline conversational listening and voice controls for the website, including recording, task execution, screen preview, diagnostics copy/paste, voice replies, and update actions. Microphone audio is held only in temporary memory for local Vosk transcription and is not saved. The update changes only existing updater-allowlisted application files; no Python packages, Ollama, Qwen models, or supporting software are upgraded.",
   "files": [
     {
       "name": "app.py",
-      "git_blob_sha": "eda77088d2fcb27e76eb6c349a436a208898e783"
-    },
-    {
-      "name": "update_manager.py",
-      "git_blob_sha": "68ce57ad886fe487ffc28a3e7e60bbdfc92a7edb"
-    },
-    {
-      "name": "agent_runtime.py",
-      "git_blob_sha": "e4af2768335264fac9a7c8968cda435a5d640596"
+      "git_blob_sha": "e82cea040aa562f6c52ff51918e18d43cfd6a80c"
     },
     {
       "name": "desktop_agent.py",
-      "git_blob_sha": "4bb0fdd976945c9139452201b2ccc24c15f7ff69"
-    },
-    {
-      "name": "voice_engine.py",
-      "git_blob_sha": "3454bd62ec5a10db357197c3f1665a94518f8824"
-    },
-    {
-      "name": "run_lazy.py",
-      "git_blob_sha": "ff9dbe0790d3c37a850cc9251dd3f8df6b7c58e5"
+      "git_blob_sha": "bdf909ea9e380c3636e53a77b3d5e704e964b0d2"
     }
   ]
 }

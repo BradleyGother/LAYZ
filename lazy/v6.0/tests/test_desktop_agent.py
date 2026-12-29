@@ -42,9 +42,12 @@ def test_press_rejects_delete_key():
     with pytest.raises(ValueError):
         desktop_agent.execute_action({"type":"press","key":"delete"})
 
-def test_hotkey_rejects_paste_shortcut():
-    with pytest.raises(ValueError):
-        desktop_agent.execute_action({"type":"hotkey","text":"ctrl+v"})
+def test_hotkey_allows_explicit_paste_shortcut(monkeypatch):
+    calls=[]
+    monkeypatch.setattr(desktop_agent.pyautogui,"hotkey",lambda *keys:calls.append(keys))
+    result=desktop_agent.execute_action({"type":"hotkey","text":"ctrl+v"})
+    assert result=={"status":"shortcut_pressed","shortcut":"ctrl+v"}
+    assert calls==[("ctrl","v")]
 
 def test_direct_chrome_launch_uses_approved_start_menu_route(monkeypatch):
     calls=[]

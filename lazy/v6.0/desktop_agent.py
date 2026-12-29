@@ -22,6 +22,57 @@ def capture_screen(max_width: int = 1440) -> str:
     image.save(out, format="JPEG", quality=75, optimize=True)
     return base64.b64encode(out.getvalue()).decode("ascii")
 
+def copy_text_to_clipboard(text: str) -> dict[str, Any]:
+    """Copy user-requested text to the local Windows clipboard without a dependency."""
+    if not isinstance(text, str) or len(text) > 100000:
+        raise ValueError("Clipboard text must be a string of at most 100,000 characters.")
+    if __import__("os").name != "nt":
+        raise RuntimeError("Native clipboard access is available only on Windows.")
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    user32.OpenClipboard.argtypes = [wintypes.HWND]
+    user32.OpenClipboard.restype = wintypes.BOOL
+    user32.EmptyClipboard.restype = wintypes.BOOL
+    user32.SetClipboardData.argtypes = [wintypes.UINT, wintypes.HANDLE]
+    user32.SetClipboardData.restype = wintypes.HANDLE
+    user32.CloseClipboard.restype = wintypes.BOOL
+    kernel32.GlobalAlloc.argtypes = [wintypes.UINT, ctypes.c_size_t]
+    kernel32.GlobalAlloc.restype = wintypes.HGLOBAL
+    kernel32.GlobalLock.argtypes = [wintypes.HGLOBAL]
+    kernel32.GlobalLock.restype = ctypes.c_void_p
+    kernel32.GlobalUnlock.argtypes = [wintypes.HGLOBAL]
+    kernel32.GlobalUnlock.restype = wintypes.BOOL
+    kernel32.GlobalFree.argtypes = [wintypes.HGLOBAL]
+    kernel32.GlobalFree.restype = wintypes.HGLOBAL
+
+    payload = (text + chr(0)).encode("utf-16-le")
+    if not user32.OpenClipboard(None):
+        raise OSError("Could not open the Windows clipboard.")
+    handle = None
+    try:
+        if not user32.EmptyClipboard():
+            raise OSError("Could not clear the Windows clipboard.")
+        handle = kernel32.GlobalAlloc(0x0002, len(payload))
+        if not handle:
+            raise MemoryError("Could not allocate clipboard memory.")
+        pointer = kernel32.GlobalLock(handle)
+        if not pointer:
+            raise OSError("Could not lock clipboard memory.")
+        ctypes.memmove(pointer, payload, len(payload))
+        kernel32.GlobalUnlock(handle)
+        if not user32.SetClipboardData(13, handle):
+            raise OSError("Could not publish text to the Windows clipboard.")
+        handle = None  # Windows owns the allocation after SetClipboardData succeeds.
+    finally:
+        if handle:
+            kernel32.GlobalFree(handle)
+        user32.CloseClipboard()
+    return {"status": "copied", "characters": len(text)}
+
+
 def execute_action(action: dict[str, Any]) -> dict[str, Any]:
     """Execute one validated local desktop action; launches never use a shell."""
     if not isinstance(action, dict) or set(action) - {"type", "application", "x", "y", "x1", "y1", "x2", "y2", "button", "text", "key", "amount", "seconds"}:
@@ -124,7 +175,7 @@ def execute_action(action: dict[str, Any]) -> dict[str, Any]:
         return {"status": "key_pressed", "key": key.lower()}
     if kind == "hotkey":
         keys = action.get("text")
-        allowed = {"ctrl+c", "ctrl+a", "ctrl+f", "ctrl+l", "alt+tab", "win+e"}
+        allowed = {"ctrl+c", "ctrl+v", "ctrl+a", "ctrl+f", "ctrl+l", "alt+tab", "win+e"}
         if not isinstance(keys, str) or keys.lower() not in allowed:
             raise ValueError("Shortcut is not on the approved shortcut list.")
         pyautogui.hotkey(*keys.lower().split("+"))
