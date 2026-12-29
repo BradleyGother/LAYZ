@@ -72,6 +72,8 @@ def execute_action(action: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(name, str) or not name.strip() or len(name) > 120:
             raise ValueError("Application search must contain 1–120 characters.")
         name = " ".join(name.split())
+        known_names = {"steam": "Steam", "notepad": "Notepad", "calculator": "Calculator", "file explorer": "File Explorer"}
+        name = known_names.get(name.casefold(), name)
         if any(ord(char) < 32 for char in name):
             raise ValueError("Application search contains control characters.")
         pyautogui.press("win")
