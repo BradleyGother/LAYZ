@@ -40,14 +40,14 @@ def extract_simple_type_request(task: str, application: str) -> str | None:
 def extract_simple_open_request(task: str) -> tuple[str, str | None] | None:
     """Recognize clear open-app requests with optional explicit text entry."""
     match = re.fullmatch(
-        r"\\s*(?:please\\s+)?open(?:\\s+up)?\\s+(?:the\\s+)?"
+        r"\s*(?:please\s+)?open(?:\s+up)?\s+(?:the\s+)?"
         r"(notepad|calculator|file explorer|paint)"
-        r"(?:\\s+(?:application|app))?"
-        r"(?:\\s+(?:on|in)\\s+my\\s+(?:pc|computer|desktop))?"
-        r"(?:\\s*,?\\s*(?:and\\s+)?"
-        r"(?:type|paste|enter|write)\\s+"
-        r"(?:(?:the\\s+)?following\\s+text\\s*:?\\s*)?(.+?))?"
-        r"\\s*",
+        r"(?:\s+(?:application|app))?"
+        r"(?:\s+(?:on|in)\s+my\s+(?:pc|computer|desktop))?"
+        r"(?:\s*,?\s*(?:and\s+)?"
+        r"(?:type|paste|enter|write)\s+"
+        r"(?:(?:the\s+)?following\s+text\s*:?\s*)?(.+))?"
+        r"\s*[.!?]?",
         task,
         flags=re.IGNORECASE | re.DOTALL,
     )
