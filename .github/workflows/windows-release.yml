@@ -8,6 +8,7 @@ on:
         required: true
         type: choice
         options:
+          - "6.0.17"
           - "6.0.16"
           - "6.0.15"
           - "6.0.14"
@@ -23,6 +24,7 @@ on:
     branches:
       - "release/lazy-6.0.8"
       - "release/lazy-6.0.9"
+      - "release/lazy-6.0.17"
       - "release/lazy-6.0.16"
       - "release/lazy-6.0.15"
       - "release/lazy-6.0.14"
@@ -58,6 +60,11 @@ jobs:
           }
 
           switch ($version) {
+            "6.0.17" {
+              $source = "lazy/v6.0"
+              $releaseName = "LAZY 6.0.17 for Windows (Public Preview)"
+              $releaseNotes = "Public preview of LAZY 6.0.17. Fixes a local voice-chat feedback loop where short fragments of LAZY playback, such as repeated 'the', could be mistaken for user speech and interrupt replies. Adds a credible-speech gate for barge-in, discards trailing playback echo after TTS, and shows clear Listening, Processing and Speaking timer states. Speech recognition and audio processing remain local/offline; temporary audio buffers remain bounded and are cleared. No Vosk model, supporting software or dependency versions are upgraded. Real-PC microphone/speaker acceptance testing is still required."
+            }
             "6.0.16" {
               $source = "lazy/v6.0"
               $releaseName = "LAZY 6.0.16 for Windows (Public Preview)"
