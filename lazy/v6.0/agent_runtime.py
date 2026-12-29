@@ -9,7 +9,7 @@ from desktop_agent import capture_screen, execute_action, screen_size
 SYSTEM_PROMPT = """You are LAZY, a cautious Windows desktop operator. You receive a user's task and a fresh screenshot.
 Return exactly one JSON object and no markdown, with keys action and reason.
 Allowed actions:
-{"type":"launch","application":"notepad|calculator|file explorer|paint|google chrome"} or {"type":"launch_search","application":"Google Chrome|Microsoft Edge|Mozilla Firefox|Visual Studio Code|Word|Excel|PowerPoint"}
+{"type":"launch","application":"notepad|calculator|file explorer|paint|google chrome|steam"} or {"type":"launch_search","application":"Google Chrome|Microsoft Edge|Mozilla Firefox|Visual Studio Code|Word|Excel|PowerPoint"}
 {"type":"click","x":integer,"y":integer,"button":"left|right|middle"}\n{"type":"move","x":integer,"y":integer}\n{"type":"drag","x1":integer,"y1":integer,"x2":integer,"y2":integer}
 {"type":"type","text":"up to 500 ASCII characters"}
 {"type":"press","key":"enter|tab|esc|space|backspace|up|down|left|right|home|end"}
@@ -96,7 +96,7 @@ def extract_simple_open_request(task: str) -> tuple[str, str | None] | None:
     """Recognize clear open-app requests with optional explicit text entry."""
     match = re.fullmatch(
         r"\s*(?:please\s+)?open(?:\s+up)?\s+(?:the\s+)?"
-        r"(notepad|calculator|file explorer|paint)"
+        r"(notepad|calculator|file explorer|paint|steam)"
         r"(?:\s+(?:application|app))?"
         r"(?:\s+(?:on|in)\s+my\s+(?:pc|computer|desktop))?"
         r"(?:\s*,?\s*(?:and\s+)?"
