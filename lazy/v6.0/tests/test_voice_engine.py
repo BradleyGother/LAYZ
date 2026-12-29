@@ -130,16 +130,20 @@ def test_always_on_listener_publishes_speech_activity_events():
     assert "text" not in event
 
 
-def test_tts_can_be_interrupted_and_retains_only_unspoken_text(monkeypatch):
+def test_tts_can_be_interrupted_and_retains_only_unspoken_text_on_owner_thread(monkeypatch):
     import sys
     import threading
+    import time
     import types
 
     class FakeSpeechEngine:
         def __init__(self):
             self.callbacks = {}
             self.started = threading.Event()
-            self.stopped = threading.Event()
+            self.busy = False
+            self.owner_thread = None
+            self.stop_thread = None
+            self.loop_thread = None
 
         def setProperty(self, *_args):
             pass
@@ -147,16 +151,31 @@ def test_tts_can_be_interrupted_and_retains_only_unspoken_text(monkeypatch):
         def connect(self, name, callback):
             self.callbacks[name] = callback
 
-        def say(self, _text):
-            pass
+        def startLoop(self, useDriverLoop=True):
+            assert useDriverLoop is False
+            self.loop_thread = threading.get_ident()
 
-        def runAndWait(self):
-            self.callbacks["started-word"]("utterance", 6, 5)
-            self.started.set()
-            self.stopped.wait(2.0)
+        def say(self, _text):
+            self.owner_thread = threading.get_ident()
+            self.busy = True
+
+        def isBusy(self):
+            return self.busy
+
+        def iterate(self):
+            assert threading.get_ident() == self.owner_thread
+            if not self.started.is_set():
+                self.callbacks["started-word"](name="world", location=6, length=5)
+                self.started.set()
+            time.sleep(0.005)
 
         def stop(self):
-            self.stopped.set()
+            # The COM-backed SAPI5 engine must only be stopped by its owner.
+            self.stop_thread = threading.get_ident()
+            self.busy = False
+
+        def endLoop(self):
+            assert threading.get_ident() == self.owner_thread
 
     fake = FakeSpeechEngine()
     monkeypatch.setitem(sys.modules, "pyttsx3", types.SimpleNamespace(init=lambda: fake))
@@ -170,10 +189,12 @@ def test_tts_can_be_interrupted_and_retains_only_unspoken_text(monkeypatch):
     worker.join(timeout=2.0)
 
     assert not worker.is_alive()
+    assert fake.owner_thread == worker.ident
+    assert fake.stop_thread == worker.ident
+    assert fake.stop_thread != threading.get_ident()
     assert engine.is_speaking() is False
     assert engine.take_interrupted_remainder() == "world from LAZY"
     assert engine.take_interrupted_remainder() is None
-
 
 def test_stopping_voice_without_continue_discards_remainder():
     engine = voice_engine.VoiceEngine()
