@@ -326,7 +326,7 @@ def test_agent_directly_runs_explicit_chrome_search_instead_of_single_vision_cli
 def test_extract_simple_open_request_is_narrow_and_validated():
     assert agent_runtime.extract_simple_open_request("Open Notepad") == ("notepad", None)
     assert agent_runtime.extract_simple_open_request("Please open Notepad and type Hello.") == ("notepad", "Hello.")
-    assert agent_runtime.extract_simple_open_request("Open Terminal") is None
+    assert agent_runtime.extract_simple_open_request("Open Terminal") == ("Terminal", None)
     assert agent_runtime.extract_simple_open_request("Open Notepad and type café") is None
 
 
@@ -451,3 +451,8 @@ def test_agent_directly_launches_steam_without_vision_planning(monkeypatch):
     assert executed == [{"type": "launch", "application": "steam"}]
     assert controller.status()["state"] == "completed"
     assert controller.status()["steps"] == 1
+
+def test_extract_simple_open_request_accepts_generic_apps_and_exe_paths():
+    assert agent_runtime.extract_simple_open_request("Open Steam") == ("Steam", None)
+    assert agent_runtime.extract_simple_open_request("Can you open up Windows Settings?") == ("Windows Settings", None)
+    assert agent_runtime.extract_simple_open_request('Open "C:\\Tools\\My App\\MyApp.exe"') == (r"C:\\Tools\\My App\\MyApp.exe", None)
