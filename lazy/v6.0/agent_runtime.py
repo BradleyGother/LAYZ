@@ -22,18 +22,18 @@ For launch_search, only search for ordinary user applications; never search for 
 def extract_chrome_image_request(task: str) -> str | None:
     """Return a fixed Google Images URL for an explicit Chrome image-search task."""
     match = re.fullmatch(
-        r"\\s*(?:please\\s+)?open(?:\\s+up)?\\s+(?P<subject>.+?)"
-        r"\\s+in\\s+(?:google\\s+)?chrome\\b(?P<tail>.*)\\s*",
+        r"\s*(?:please\s+)?open(?:\s+up)?\s+(?P<subject>.+?)"
+        r"\s+in\s+(?:google\s+)?chrome\b(?P<tail>.*)\s*",
         task,
         flags=re.IGNORECASE | re.DOTALL,
     )
-    if not match or not re.search(r"\\b(?:picture|pictures|image|images|photo|photos)\\b", match.group("tail"), re.IGNORECASE):
+    if not match or not re.search(r"\b(?:picture|pictures|image|images|photo|photos)\b", match.group("tail"), re.IGNORECASE):
         return None
-    subject = match.group("subject").strip(" \\t.,!?;:")
+    subject = match.group("subject").strip(" \t.,!?;:")
     if not subject or len(subject) > 120 or any(ord(char) < 32 for char in subject):
         return None
     query = subject
-    if not re.search(r"\\bmovie\\b", query, re.IGNORECASE):
+    if not re.search(r"\bmovie\b", query, re.IGNORECASE):
         query += " movie"
     return "https://www.google.com/search?tbm=isch&q=" + quote_plus(query)
 
