@@ -32,7 +32,7 @@
 <section class="section" id="history"><div class="section-head"><div><h2>Version and performance history</h2><p>Every benchmark run is retained. Percentage change compares a run only with a previous record matching the same hardware, driver, OS, Python, Ollama, model and run protocol.</p></div></div><div class="notice">The initial uploaded inference reports did not record a LAZY application version. They are shown as hardware/model baselines, not attributed to LAZY 6.0.8 or 6.0.9. Confirmed version-to-version comparisons will appear when end-to-end application tests record the LAZY version.</div><div class="panel table-wrap"><table class="table"><thead><tr><th>Date</th><th>LAZY version</th><th>Device / backend</th><th>Model</th><th>Text tok/s</th><th>Text sec</th><th>Vision sec</th><th>Text speed change</th></tr></thead><tbody id="history-rows"><tr><td colspan="8" class="loading">Loading history…</td></tr></tbody></table></div></section>
 <section class="section" id="machine-comparison"><div class="section-head"><div><h2>Community machine comparison</h2><p>Compare computers running the same text model and repetition protocol.</p></div></div><div class="panel table-wrap"><table class="table"><thead><tr><th>Contributor / machine</th><th>CPU</th><th>GPU(s)</th><th>Model</th><th>Runs</th><th>Text tok/s</th><th>vs matching median</th><th>Verification</th></tr></thead><tbody id="machine-rows"><tr><td colspan="8">Loading…</td></tr></tbody></table></div><p class="muted" style="font-size:12px">Percentage is relative to the median of records with the same model and run/warm-up counts. Hardware and software details remain visible for context.</p></section>
 <section class="section" id="application-history"><div class="section-head"><div><h2>LAZY application performance</h2><p>End-to-end local API timings, tied to the LAZY version reported by the running app. Comparisons are grouped by matching CPU, GPU and model configuration.</p></div></div><div class="panel table-wrap"><table class="table"><thead><tr><th>Date</th><th>LAZY version</th><th>Hardware / models</th><th>Health ms</th><th>Desktop status ms</th><th>Chat round trip s</th><th>Text tok/s</th><th>Vision s</th><th>Chat change</th></tr></thead><tbody id="app-history-rows"><tr><td colspan="9" class="loading">Waiting for application benchmark records…</td></tr></tbody></table></div><p class="muted" style="font-size:12px">The runner does not automatically launch apps or type into the desktop. Chrome/Notepad task time and typing accuracy remain supervised manual tests. Health latency is not cold startup time.</p></section>
-<section class="section"><div class="section-head"><div><h2>Tested hardware</h2><p>Device-level details from the currently loaded records.</p></div></div><div id="hardware-cards" class="cards"></div></section>
+<section class="section" id="tested-hardware"><div class="section-head"><div><h2>Tested computers</h2><p>One summary per physical machine, with each tested graphics device listed underneath.</p></div></div><div id="hardware-cards" class="cards"></div></section>
 <section class="section" id="contribute"><div class="section-head"><div><h2>Add your hardware</h2><p>Help build a useful picture of real-world LAZY performance.</p></div></div><div class="panel"><p>Run the benchmark utility on your own computer, then submit a sanitised JSON result through GitHub. Include your CPU, RAM, GPU, driver, operating system, Python and Ollama versions, model tags, backend and repeated measurements.</p><div class="notice">Never publish Windows usernames, computer names, serial numbers, device UUIDs, PNP identifiers, personal file paths, IP addresses, tokens or raw logs containing private information. New submissions remain pending until reviewed.</div><p><a class="smalllink" href="https://github.com/BradleyGother/LAYZ/blob/main/benchmark-results/CONTRIBUTING.md">Read the contribution and privacy guide ↗</a>　<a class="smalllink" href="https://github.com/BradleyGother/LAYZ/tree/main/benchmark-results/tools">Get benchmark tools ↗</a></p></div></section>
 </main>
 <footer class="footer"><div class="wrap">LAZY Community Benchmarks · Open-source, community-contributed performance data. Results are measurements from individual systems, not guarantees of performance on other hardware. <span id="updated"></span></div></footer>
@@ -151,7 +151,53 @@ function render(){
  }
  if(!appRecords.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=9;td.className="empty";td.textContent="No end-to-end LAZY application benchmark records yet. Run the local benchmark utility to add the first version-tagged record.";tr.append(td);appRows.append(tr)}
  const cards=el("hardware-cards");cards.replaceChildren();
- for(const x of items){const r=x.record,d=x.device,card=document.createElement("article");card.className="gpu-card";card.innerHTML='<h3>'+esc(d.device)+'</h3><p>'+esc(d.backend)+' · '+esc(r.software?.os||"OS not recorded")+'</p><div class="metric"><span>CPU</span><b>'+esc(r.hardware?.cpu?.model||"Unknown")+'</b></div><div class="metric"><span>RAM</span><b>'+esc(r.hardware?.ram_gib??"—")+' GiB</b></div><div class="metric"><span>Ollama</span><b>'+esc(r.software?.ollama_version||"—")+'</b></div><div class="metric"><span>Text speed</span><b>'+esc(d.text?.average_generation_tokens_per_second??"—")+' tok/s</b></div><div class="metric"><span>GPU allocation</span><b>'+esc(d.gpu_allocation||"Not recorded")+'</b></div><div class="metric"><span>Verification</span><b>'+esc(r.verification?.status||"unknown")+'</b></div>';cards.append(card)}
+ const machines=new Map();
+ for(const r of records){
+  const h=r.hardware||{},gpus=(h.gpus||[]).map(g=>g.name).filter(Boolean).sort();
+  const key=JSON.stringify([h.cpu?.model||"",h.ram_gib??null,r.software?.os||"",gpus]);
+  if(!machines.has(key))machines.set(key,{records:[],cpu:h.cpu?.model||"Unknown CPU",ram:h.ram_gib,os:r.software?.os||"OS not recorded",gpus:new Map(),login:r.submission?.github_login||"",label:r.submission?.machine_label||""});
+  const machine=machines.get(key);machine.records.push(r);
+  if(r.submission?.github_login)machine.login=r.submission.github_login;
+  if(r.submission?.machine_label)machine.label=r.submission.machine_label;
+  for(const d of r.device_results||[]){
+   const device=d.device||"Unknown device",backend=d.backend||"Backend not recorded",gpuKey=device+"|"+backend;
+   if(!machine.gpus.has(gpuKey))machine.gpus.set(gpuKey,{device,backend,text:[],vision:[]});
+   const entry=machine.gpus.get(gpuKey);
+   if(Number.isFinite(d.text?.average_generation_tokens_per_second))entry.text.push(d.text.average_generation_tokens_per_second);
+   if(Number.isFinite(d.vision?.average_wall_seconds))entry.vision.push(d.vision.average_wall_seconds);
+  }
+ }
+ for(const machine of machines.values()){
+  const card=document.createElement("article");card.className="gpu-card";
+  const heading=document.createElement("h3");heading.textContent=machine.label||machine.cpu;
+  const subtitle=document.createElement("p");subtitle.textContent=(machine.login?"@"+machine.login+" · ":"")+machine.os+" · "+machine.records.length+" benchmark record(s)";
+  const cpu=document.createElement("div");cpu.className="metric";cpu.innerHTML="<span>Processor</span><b>"+esc(machine.cpu)+"</b>";
+  const ram=document.createElement("div");ram.className="metric";ram.innerHTML="<span>Memory</span><b>"+esc(machine.ram??"—")+" GiB</b>";
+  const gpuTitle=document.createElement("div");gpuTitle.className="metric";gpuTitle.innerHTML="<span>Graphics device results</span><b>"+machine.gpus.size+"</b>";
+  card.append(heading,subtitle,cpu,ram,gpuTitle);
+  const tableWrap=document.createElement("div");tableWrap.className="table-wrap";
+  const table=document.createElement("table");table.className="table";table.style.minWidth="0";
+  table.innerHTML="<thead><tr><th>GPU / backend</th><th>Text speed</th><th>Vision latency</th><th>Samples</th></tr></thead>";
+  const body=document.createElement("tbody");
+  for(const gpu of machine.gpus.values()){
+   const mean=values=>values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
+   const text=mean(gpu.text),vision=mean(gpu.vision),tr=document.createElement("tr");
+   for(const value of [gpu.device+" / "+gpu.backend,text===null?"—":text.toFixed(2)+" tok/s",vision===null?"—":vision.toFixed(3)+" s",Math.max(gpu.text.length,gpu.vision.length)]){
+    const td=document.createElement("td");td.textContent=String(value);tr.append(td);
+   }
+   body.append(tr);
+  }
+  if(!machine.gpus.size){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=4;td.textContent="No per-device results recorded.";tr.append(td);body.append(tr)}
+  table.append(body);tableWrap.append(table);card.append(tableWrap);
+  const details=document.createElement("details");details.style.marginTop="10px";
+  const summary=document.createElement("summary");summary.textContent="Software and test details";summary.style.cursor="pointer";summary.style.color="var(--accent)";
+  details.append(summary);
+  const latest=machine.records[machine.records.length-1];
+  const info=document.createElement("p");info.textContent="Ollama "+(latest.software?.ollama_version||"not recorded")+" · Models "+(latest.models||[]).map(m=>m.tag).join(", ")+" · Verification "+(latest.verification?.status||"unknown");
+  details.append(info);card.append(details);cards.append(card);
+ }
+ if(!machines.size){const empty=document.createElement("div");empty.className="empty";empty.textContent="No hardware records are available.";cards.append(empty)}
+
 }
 
 async function loadProjectStatus(){
