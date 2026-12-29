@@ -1,6 +1,7 @@
 """Validated, local Windows desktop primitives for LAZY 6.0."""
 from __future__ import annotations
 import base64, io, subprocess, time
+from pathlib import Path
 from typing import Any
 import pyautogui
 from PIL import Image
@@ -8,22 +9,6 @@ from PIL import Image
 pyautogui.FAILSAFE = True
 pyautogui.PAUSE = 0.12
 
-ALLOWED_APPS = {
-    "notepad": ["notepad.exe"],
-    "calculator": ["calc.exe"],
-    "file explorer": ["explorer.exe"],
-    "paint": ["mspaint.exe"],
-}
-ALLOWED_SEARCH_APPS = {
-    "google chrome": "Google Chrome",
-    "microsoft edge": "Microsoft Edge",
-    "mozilla firefox": "Mozilla Firefox",
-    "visual studio code": "Visual Studio Code",
-    "word": "Word",
-    "excel": "Excel",
-    "powerpoint": "PowerPoint",
-    "steam": "Steam",
-}
 
 def screen_size() -> dict[str, int]:
     w, h = pyautogui.size()
@@ -38,7 +23,7 @@ def capture_screen(max_width: int = 1440) -> str:
     return base64.b64encode(out.getvalue()).decode("ascii")
 
 def execute_action(action: dict[str, Any]) -> dict[str, Any]:
-    """Execute one strictly validated action. No shell, scripts, paths or arbitrary commands."""
+    """Execute one validated local desktop action; launches never use a shell."""
     if not isinstance(action, dict) or set(action) - {"type", "application", "x", "y", "x1", "y1", "x2", "y2", "button", "text", "key", "amount", "seconds"}:
         raise ValueError("Action contains unsupported fields.")
     kind = action.get("type")
@@ -58,30 +43,33 @@ def execute_action(action: dict[str, Any]) -> dict[str, Any]:
     if kind not in fields_by_action or set(action) - fields_by_action[kind]:
         raise ValueError("Action contains fields that are not valid for its action type.")
     if kind == "launch":
-        name = str(action.get("application", "")).strip().lower()
-        if name in ALLOWED_SEARCH_APPS:
-            # Search approved desktop applications through the Start menu rather
-            # than invoking a shell or accepting arbitrary executable paths.
-            return execute_action({"type": "launch_search", "application": ALLOWED_SEARCH_APPS[name]})
-        command = ALLOWED_APPS.get(name)
-        if not command:
-            raise ValueError("Application is not on the approved launch list.")
-        subprocess.Popen(command, shell=False)
-        return {"status": "launched", "application": name}
+        application = action.get("application")
+        if not isinstance(application, str):
+            raise ValueError("Application must be a name or an executable path.")
+        application = application.strip().strip(chr(34))
+        if not application or len(application) > 260 or any(ord(char) < 32 for char in application):
+            raise ValueError("Application name or executable path is invalid.")
+        candidate = Path(application).expanduser()
+        if candidate.suffix.lower() == ".exe" or "\\" in application or "/" in application:
+            if candidate.suffix.lower() != ".exe" or not candidate.is_file():
+                raise FileNotFoundError(f"Executable does not exist: {application}")
+            executable = str(candidate.resolve())
+            subprocess.Popen([executable], shell=False, cwd=str(candidate.resolve().parent))
+            return {"status": "launched", "application": executable}
+        return execute_action({"type": "launch_search", "application": application})
     if kind == "launch_search":
-        name=action.get("application")
-        if not isinstance(name,str) or not name.strip() or len(name)>80:
-            raise ValueError("Application search must contain 1–80 characters.")
-        normalized=" ".join(name.lower().split())
-        approved=ALLOWED_SEARCH_APPS.get(normalized)
-        if not approved:
-            raise ValueError("Application is not on the approved Start-menu search list.")
+        name = action.get("application")
+        if not isinstance(name, str) or not name.strip() or len(name) > 120:
+            raise ValueError("Application search must contain 1–120 characters.")
+        name = " ".join(name.split())
+        if any(ord(char) < 32 for char in name):
+            raise ValueError("Application search contains control characters.")
         pyautogui.press("win")
         time.sleep(0.35)
-        pyautogui.write(approved,interval=0.04)
+        pyautogui.write(name, interval=0.04)
         time.sleep(0.8)
         pyautogui.press("enter")
-        return {"status":"search_launched","application":approved}
+        return {"status": "search_launched", "application": name}
     if kind == "move":
         x,y=action.get("x"),action.get("y")
         size=screen_size()
