@@ -169,3 +169,20 @@ def test_agent_suppresses_repeated_launch_of_same_application(monkeypatch):
     ]
     assert controller.status()["state"] == "completed"
     assert controller.status()["steps"] == 3
+
+def test_agent_types_identical_requested_text_only_once(monkeypatch):
+    monkeypatch.setattr(agent_runtime, "capture_screen", lambda: "fake-image")
+    executed = []
+    monkeypatch.setattr(agent_runtime, "execute_action",
+                        lambda action: executed.append(action) or {"status": "typed", "characters": len(action["text"])})
+    controller = agent_runtime.AgentController("http://127.0.0.1:11434", "qwen2.5vl:3b")
+    plans = iter([
+        {"action": {"type": "type", "text": "Open Notepad and type this once."}, "reason": "Enter the user request."},
+        {"action": {"type": "type", "text": "Open Notepad and type this once."}, "reason": "Repeat the request."},
+        {"action": {"type": "finish"}, "reason": "Done."},
+    ])
+    monkeypatch.setattr(controller, "_plan", lambda screenshot: next(plans))
+    controller._run()
+    assert executed == [{"type": "type", "text": "Open Notepad and type this once."}]
+    assert controller.status()["state"] == "completed"
+    assert controller.status()["last_action"]["result"]["status"] == "duplicate_text_suppressed"
