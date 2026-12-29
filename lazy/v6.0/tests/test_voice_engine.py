@@ -582,3 +582,39 @@ def test_local_audio_pipeline_supports_hush_without_echo_cancellation(monkeypatc
     assert pipeline.status()["input_mode"] == "direct_microphone"
     assert pipeline.read_pcm(timeout=0.1) is not None
     pipeline.close()
+
+def test_continuous_vosk_result_removes_only_overlapping_duplicate_words():
+    from app import ContinuousVoiceListener
+
+    result = {
+        "text": "the the thing",
+        "result": [
+            {"word": "the", "start": 0.10, "end": 0.32, "conf": 0.91},
+            {"word": "the", "start": 0.12, "end": 0.31, "conf": 0.42},
+            {"word": "thing", "start": 0.34, "end": 0.72, "conf": 0.95},
+        ],
+    }
+    assert ContinuousVoiceListener._clean_vosk_result(result) == "the thing"
+
+
+def test_continuous_vosk_result_preserves_genuine_repeated_words():
+    from app import ContinuousVoiceListener
+
+    result = {
+        "text": "the the thing",
+        "result": [
+            {"word": "the", "start": 0.10, "end": 0.28, "conf": 0.91},
+            {"word": "the", "start": 0.35, "end": 0.55, "conf": 0.88},
+            {"word": "thing", "start": 0.60, "end": 0.95, "conf": 0.95},
+        ],
+    }
+    assert ContinuousVoiceListener._clean_vosk_result(result) == "the the thing"
+
+
+def test_continuous_vosk_result_without_word_timings_is_unchanged():
+    from app import ContinuousVoiceListener
+
+    assert ContinuousVoiceListener._clean_vosk_result(
+        {"text": "the the thing"}
+    ) == "the the thing"
+

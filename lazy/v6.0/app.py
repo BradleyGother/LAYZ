@@ -143,10 +143,53 @@ class ContinuousVoiceListener:
                     "state": self.state, "message": self.message}
 
     @staticmethod
+    def _clean_vosk_result(result):
+        """Remove only adjacent duplicate words whose Vosk timings overlap.
+
+        Genuine spoken repetitions have separate time spans and are preserved.
+        When word timing metadata is absent, leave Vosk's text untouched.
+        """
+        text = str(result.get("text", "") or "").strip()
+        words = result.get("result")
+        if not isinstance(words, list) or not words:
+            return text
+        cleaned = []
+        for item in words:
+            if not isinstance(item, dict):
+                continue
+            word = str(item.get("word", "") or "").strip()
+            if not word:
+                continue
+            try:
+                start = float(item["start"])
+                end = float(item["end"])
+            except (KeyError, TypeError, ValueError):
+                cleaned.append((word, None, None))
+                continue
+            normalized = word.casefold().strip(".,!?;:")
+            if cleaned:
+                previous, previous_start, previous_end = cleaned[-1]
+                previous_normalized = previous.casefold().strip(".,!?;:")
+                if (normalized and normalized == previous_normalized
+                        and previous_start is not None and previous_end is not None):
+                    overlap = min(previous_end, end) - max(previous_start, start)
+                    shorter = max(0.001, min(previous_end - previous_start, end - start))
+                    if overlap / shorter >= 0.5:
+                        continue
+            cleaned.append((word, start, end))
+        if not cleaned:
+            return text
+        # Use timed words only when every word was represented with valid timings.
+        if any(start is None for _, start, _ in cleaned):
+            return text
+        return " ".join(word for word, _, _ in cleaned).strip() or text
+
+    @staticmethod
     def _process_audio_chunk(recognizer, chunk):
         """Return Vosk endpoint text or partial text from already-cleaned PCM16 audio."""
         if recognizer.AcceptWaveform(chunk):
-            return True, json.loads(recognizer.Result()).get("text", "").strip()
+            result = json.loads(recognizer.Result())
+            return True, ContinuousVoiceListener._clean_vosk_result(result)
         partial = json.loads(recognizer.PartialResult()).get("partial", "").strip()
         return False, partial
 
@@ -207,6 +250,7 @@ class ContinuousVoiceListener:
                 self.model = Model(str(model_path))
             pipeline.start()
             recognizer = KaldiRecognizer(self.model, SAMPLE_RATE)
+            recognizer.SetWords(True)
             with self.lock:
                 self.state = "listening"
                 active_modes = []
@@ -225,6 +269,7 @@ class ContinuousVoiceListener:
                 if self.pause_event.is_set():
                     pipeline.clear_pending_audio()
                     recognizer = KaldiRecognizer(self.model, SAMPLE_RATE)
+                    recognizer.SetWords(True)
                     speech_active = False
                     last_activity_publish = 0.0
                     self.stop_event.wait(0.05)
@@ -235,6 +280,7 @@ class ContinuousVoiceListener:
                     # reset Vosk so an echo fragment cannot become a chat message.
                     pipeline.clear_pending_audio()
                     recognizer = KaldiRecognizer(self.model, SAMPLE_RATE)
+                    recognizer.SetWords(True)
                     speech_active = False
                     last_activity_publish = 0.0
                     speech_during_tts = False
