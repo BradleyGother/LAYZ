@@ -281,6 +281,7 @@ def install_voice_controls(app, voice):
 <div id="alwaysVoicePanel" style="margin-top:12px;padding:12px;border:1px solid #536b82;background:#111a26">
 <label style="display:flex;align-items:center;gap:10px"><input id="alwaysVoiceToggle" type="checkbox" style="width:auto"> Always-on voice chat (local/offline, interruptible)</label>
 <div id="alwaysVoiceStatus" class="muted" style="margin-top:6px">AEC + Hush noise filtering ready. No audio recordings are stored.</div>
+<div class="muted" style="margin-top:6px">Short in-memory buffers only: up to 0.5 seconds for AEC capture and 120 ms of cleaned audio. No audio cache files are written.</div>
 <div class="muted" style="margin-top:6px">Talk over LAZY to interrupt him. He pauses and waits until you finish.</div>
 <div class="muted" style="margin-top:6px">Time until LAZY responds (resets when you speak): <span id="alwaysVoiceCountdown" aria-live="polite" style="font-weight:600;font-variant-numeric:tabular-nums"></span></div>
 <div class="muted" style="margin-top:6px">Voice commands: start recording, stop recording, cancel recording, run task, stop task, refresh screen preview, expand task diagnostics, copy task diagnostics, paste clipboard, check for updates, install update and restart, turn voice replies on or off.</div>
