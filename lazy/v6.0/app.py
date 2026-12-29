@@ -16,8 +16,7 @@ import threading
 import time
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
-from voice_engine import SAMPLE_RATE, resolve_model_path
-from voice_audio import LocalVoiceAudioPipeline
+from voice_engine import SAMPLE_RATE, resolve_model_path, LocalVoiceAudioPipeline
 from desktop_agent import execute_action
 
 
