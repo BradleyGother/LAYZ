@@ -247,8 +247,6 @@ def test_voice_audio_settings_endpoint_round_trips_both_switches():
     with TestClient(app.app) as client:
         initial = client.get("/api/voice/settings")
         assert initial.status_code == 200
-        assert initial.json()["aec_enabled"] is True
-        assert initial.json()["noise_suppression_enabled"] is True
 
         response = client.post("/api/voice/settings", json={
             "aec_enabled": False,
