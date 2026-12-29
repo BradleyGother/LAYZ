@@ -236,7 +236,9 @@ def test_homepage_uses_full_width_desktop_layout_and_places_always_on_mic_above_
     assert "width:100%;max-width:none" in html
     assert "grid-template-columns:minmax(0,1.15fr) minmax(340px,.85fr)" in html
     assert html.index('id="alwaysVoicePanel"') < html.index('<div class="layout">')
-    assert "Always-on voice chat (local/offline, interruptible)" in html
+    assert "<strong>Always-on voice chat</strong>" in html
+    assert 'id="echoCancellationToggle"' in html
+    assert 'id="noiseSuppressionToggle"' in html
     assert "#alwaysVoicePanel{grid-template-columns:1fr!important}" in html
 
 
