@@ -1,14 +1,10 @@
 {
   "version": "6.0.11",
-  "notes": "LAZY 6.0.11 adds optional always-on local/offline conversational listening and voice controls for the website, including recording, task execution, screen preview, diagnostics copy/paste, voice replies, and update actions. Microphone audio is held only in temporary memory for local Vosk transcription and is not saved. The update changes only existing updater-allowlisted application files; no Python packages, Ollama, Qwen models, or supporting software are upgraded.",
+  "notes": "LAZY 6.0.12 fixes long-running local chat sessions by asking before removing older messages from the model context when the API's 40-message or 12,000-character limit is reached. Older messages remain visible in the chat window. No supporting software, dependencies, Python packages, Ollama, or local models are upgraded.",
   "files": [
     {
       "name": "app.py",
-      "git_blob_sha": "e82cea040aa562f6c52ff51918e18d43cfd6a80c"
-    },
-    {
-      "name": "desktop_agent.py",
-      "git_blob_sha": "bdf909ea9e380c3636e53a77b3d5e704e964b0d2"
+      "git_blob_sha": "5de0adeeb025bf57eb834c907beb0d9caff84692"
     }
   ]
 }
