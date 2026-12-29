@@ -94,6 +94,7 @@ def test_updater_helper_compiles_and_protects_existing_packages():
     assert helper is not None
     compile(helper, "<lazy-update-helper>", "exec")
     assert "--dry-run" in helper
+    assert "--no-cache-dir" in helper
     assert "--only-binary=:all:" in helper
     assert '"-m", "pip", "check"' in helper
     assert "would replace existing supporting packages" in helper
