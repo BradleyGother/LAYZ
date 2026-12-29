@@ -1,0 +1,132 @@
+{
+  "record_type": "sanitized_diagnostic_archive",
+  "source_file": "lazy-benchmark-20261229-184450.json",
+  "created_utc": "2026-12-29T16:42:55.936065+00:00",
+  "benchmark": "LAZY local text and vision CPU/automatic-mode diagnostic",
+  "eligibility": "Not a dashboard registry record and not a LAZY application-version baseline. The source did not record the LAZY /health version or LAZY API latency metrics.",
+  "submission": {
+    "github_login": "BradleyGother",
+    "machine_label": "Home desktop · i5-12400 · RX 9060 XT"
+  },
+  "system": {
+    "os": "Windows 11 build 26300",
+    "python_version": "3.12.0",
+    "cpu": "12th Gen Intel Core i5-12400",
+    "physical_cores": 6,
+    "logical_processors": 12,
+    "motherboard": "ASRock H610M-HVS/M.2 R2.0",
+    "ram_gib": 23.8,
+    "gpus": [
+      {
+        "name": "AMD Radeon RX 9060 XT",
+        "driver_version": "32.0.32031.5009"
+      },
+      {
+        "name": "Intel UHD Graphics 730",
+        "driver_version": "31.0.101.5592"
+      }
+    ],
+    "ollama_version": "0.40.26"
+  },
+  "settings": {
+    "runs_per_model": 3,
+    "warmups_per_model": 1,
+    "text_model": "qwen2.5:3b",
+    "vision_model": "qwen2.5vl:3b"
+  },
+  "tests": {
+    "cpu": {
+      "text": {
+        "model": "qwen2.5:3b",
+        "average_wall_seconds": 9.11,
+        "median_wall_seconds": 9.086,
+        "average_generation_tokens_per_second": 13.63,
+        "runs": [
+          {
+            "wall_seconds": 9.086,
+            "generation_tokens_per_second": 13.67
+          },
+          {
+            "wall_seconds": 9.183,
+            "generation_tokens_per_second": 13.52
+          },
+          {
+            "wall_seconds": 9.062,
+            "generation_tokens_per_second": 13.71
+          }
+        ]
+      },
+      "vision": {
+        "model": "qwen2.5vl:3b",
+        "average_wall_seconds": 0.259,
+        "median_wall_seconds": 0.249,
+        "average_generation_tokens_per_second": 18,
+        "runs": [
+          {
+            "wall_seconds": 0.248,
+            "generation_tokens_per_second": 17.81
+          },
+          {
+            "wall_seconds": 0.249,
+            "generation_tokens_per_second": 18.48
+          },
+          {
+            "wall_seconds": 0.28,
+            "generation_tokens_per_second": 17.72
+          }
+        ]
+      }
+    },
+    "auto": {
+      "text": {
+        "model": "qwen2.5:3b",
+        "average_wall_seconds": 9.645,
+        "median_wall_seconds": 9.634,
+        "average_generation_tokens_per_second": 12.87,
+        "runs": [
+          {
+            "wall_seconds": 9.674,
+            "generation_tokens_per_second": 12.83
+          },
+          {
+            "wall_seconds": 9.634,
+            "generation_tokens_per_second": 12.88
+          },
+          {
+            "wall_seconds": 9.628,
+            "generation_tokens_per_second": 12.89
+          }
+        ]
+      },
+      "vision": {
+        "model": "qwen2.5vl:3b",
+        "average_wall_seconds": 0.21,
+        "median_wall_seconds": 0.21,
+        "average_generation_tokens_per_second": 21.35,
+        "runs": [
+          {
+            "wall_seconds": 0.211,
+            "generation_tokens_per_second": 21.32
+          },
+          {
+            "wall_seconds": 0.21,
+            "generation_tokens_per_second": 21.43
+          },
+          {
+            "wall_seconds": 0.21,
+            "generation_tokens_per_second": 21.31
+          }
+        ]
+      }
+    }
+  },
+  "interpretation": [
+    "Ollama process listings after both CPU and automatic-mode runs reported 100% CPU for both models.",
+    "Automatic mode did not select a GPU in this run; its results are effectively CPU-backed.",
+    "CPU text averaged 13.63 tokens/second; automatic text averaged 12.87 tokens/second.",
+    "CPU vision averaged 0.259 seconds; automatic vision averaged 0.210 seconds.",
+    "This diagnostic does not measure LAZY health latency, desktop status latency, chat round-trip latency, cold startup, or supervised desktop actions.",
+    "No LAZY application version is present in the source data."
+  ],
+  "privacy": "Sanitized copy: omits PNP device identifiers, device UUIDs, Windows usernames, local executable paths, environment dumps, raw Ollama process listings, raw model inventory, prompt token details, and full generated response text."
+}
