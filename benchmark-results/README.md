@@ -13,6 +13,14 @@ The first reviewed record is [the 29 December 2026 hardware baseline](baselines/
 
 Both passed device-selection checks and reported 100% GPU allocation. The vision test is a two-token red-square recognition smoke test; its timing should not be treated as a full vision workload score. AMD ROCm was not tested because that Ollama installation did not contain the ROCm backend folder.
 
+## Additional preserved history
+
+The registry now includes two CPU-only inference records (28 and 29 December) and a later isolated Vulkan GPU run from 29 December. They are separate immutable records under `baselines/`; adding a new test must create a new file with a unique record ID rather than editing an earlier measurement.
+
+The two CPU-only runs used the same reported hardware, model tags, and three-run protocol. The later run measured 13.45 tokens/s versus 10.49 tokens/s for text generation, and 0.200 s versus 0.261 s for the vision smoke test. These are inference benchmark changes, not confirmed LAZY application-version improvements.
+
+**Important:** the uploaded inference reports did not capture the LAZY application version. Their registry records therefore use `lazy_version: null`. Do not attribute the performance differences to LAZY 6.0.8, 6.0.9, or another software revision. Version-to-version application comparisons require separate end-to-end benchmark records that explicitly record the LAZY version.
+
 ## What makes results comparable
 
 Every record should identify:
