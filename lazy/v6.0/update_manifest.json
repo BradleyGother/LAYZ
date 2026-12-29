@@ -1,10 +1,10 @@
 {
   "version": "6.0.14",
-  "notes": "LAZY 6.0.14 waits for 3 seconds of silence after the last recognised speech before sending the combined utterance to chat. The timer resets when more speech is detected. Local/offline speech recognition and all existing voice controls are preserved; no supporting software or dependencies are upgraded.",
+  "notes": "LAZY 6.0.14 waits for 3 seconds of silence after the last recognised speech before sending the combined utterance to chat. The interface displays a visible 3, 2, 1, 0 countdown, which resets to 3 whenever more speech is detected. Local/offline speech recognition and all existing voice controls are preserved; no supporting software or dependencies are upgraded.",
   "files": [
     {
       "name": "app.py",
-      "git_blob_sha": "5a4949c311631d2ac33b1be429d11a2bec43e58c"
+      "git_blob_sha": "df04375ecbdafea790300513884138db537eab20"
     },
     {
       "name": "run_lazy.py",
