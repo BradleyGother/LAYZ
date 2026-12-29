@@ -5,7 +5,7 @@ def test_health():
     with TestClient(app.app) as client:
         response=client.get("/health")
     assert response.status_code==200
-    assert response.json()["version"]=="6.0.11"
+    assert response.json()["version"]=="6.0.12"
 
 def test_desktop_routes_are_local_only():
     client=TestClient(app.app,client=("192.0.2.9",1234))
@@ -83,7 +83,7 @@ def test_voice_speak_rejects_empty_text():
 def test_update_check_endpoint_returns_manifest_status(monkeypatch):
     monkeypatch.setattr(app, "check_for_updates", lambda version: {
         "current_version": version,
-        "latest_version": "6.0.11",
+        "latest_version": "6.0.12",
         "update_available": True,
         "notes": "Updater test",
     })
@@ -91,7 +91,7 @@ def test_update_check_endpoint_returns_manifest_status(monkeypatch):
         response = client.get("/api/update/check")
     assert response.status_code == 200
     assert response.json()["update_available"] is True
-    assert response.json()["latest_version"] == "6.0.11"
+    assert response.json()["latest_version"] == "6.0.12"
 
 def test_update_routes_are_local_only():
     client = TestClient(app.app, client=("192.0.2.9", 1234))
@@ -102,8 +102,8 @@ def test_homepage_displays_installed_version():
     with TestClient(app.app) as client:
         response = client.get("/")
     assert response.status_code == 200
-    assert "<title>LAZY 6.0.11</title>" in response.text
-    assert "<h1>LAZY 6.0.11 <small>Development</small></h1>" in response.text
+    assert "<title>LAZY 6.0.12</title>" in response.text
+    assert "<h1>LAZY 6.0.12 <small>Development</small></h1>" in response.text
 
 def test_homepage_shows_preview_info_placeholder_without_broken_image():
     with TestClient(app.app) as client:
@@ -185,3 +185,13 @@ def test_homepage_includes_voice_task_confirmation_handoff():
     assert "No, just chat" in response.text
     assert "pendingDesktopTask&&isYes(message)" in response.text
     assert "await start()" in response.text
+
+
+def test_homepage_trims_chat_history_to_local_api_limits():
+    with TestClient(app.app) as client:
+        response = client.get("/")
+    assert response.status_code == 200
+    assert "function trimChatHistory()" in response.text
+    assert "chatHistory.length>40" in response.text
+    assert "trimChatHistory();addMessage('user',message)" in response.text
+    assert "trimChatHistory();addMessage('assistant',d.reply" in response.text
