@@ -1,7 +1,7 @@
 name: LAZY 6.0 Windows tests
 on:
   push:
-    branches: [main, development/lazy-6.0-autonomous-assistant]
+    branches: [main, development/lazy-6.0-autonomous-assistant, "feat/local-hush-aec-barge-in-rebased"]
     paths: ["lazy/v6.0/**",".github/workflows/lazy-6-windows.yml",".github/workflows/windows-release.yml"]
   pull_request:
     paths: ["lazy/v6.0/**",".github/workflows/lazy-6-windows.yml",".github/workflows/windows-release.yml"]

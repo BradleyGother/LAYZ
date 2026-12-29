@@ -48,7 +48,9 @@ def test_homepage_injects_voice_controls_and_command_handlers():
 def test_continuous_voice_module_does_not_configure_audio_file_storage():
     import inspect
     source = inspect.getsource(app.ContinuousVoiceListener)
-    assert "RawInputStream" in source
+    assert "LocalVoiceAudioPipeline" in source
+    assert "pipeline.read_pcm" in source
+    assert "RawInputStream" not in source
     assert "open(" not in source
     assert "write(" not in source
 
@@ -98,3 +100,123 @@ def test_voice_copy_endpoint_rejects_invalid_text(monkeypatch):
     with TestClient(app.app) as client:
         response = client.post("/api/voice/copy", json={"text": 123})
     assert response.status_code == 503
+
+
+
+def test_first_user_partial_interrupts_local_tts_and_publishes_barge_in():
+    calls = []
+
+    class FakeVoice:
+        def is_speaking(self):
+            return True
+
+        def stop_speaking(self, preserve_remainder=True):
+            calls.append(preserve_remainder)
+            return True
+
+    listener = ContinuousVoiceListener(voice=FakeVoice())
+    assert listener._handle_partial_speech() is True
+    event = listener.events_buffer[-1]
+    assert event["type"] == "barge_in"
+    assert "text" not in event
+    assert calls == [True]
+
+
+def test_background_or_non_tts_speech_activity_does_not_stop_voice():
+    calls = []
+
+    class FakeVoice:
+        def is_speaking(self):
+            return False
+
+        def stop_speaking(self, **_kwargs):
+            calls.append("stop")
+
+    listener = ContinuousVoiceListener(voice=FakeVoice())
+    assert listener._handle_partial_speech() is False
+    assert listener.events_buffer[-1]["type"] == "speech_activity"
+    assert calls == []
+
+
+def test_always_on_voice_ui_supports_barge_in_continue_and_quiet_commands():
+    with TestClient(app.app) as client:
+        body = client.get("/").text
+    assert "interruptible" in body
+    assert "Talk over LAZY to interrupt him" in body
+    assert "up to 0.5 seconds for AEC capture and 120 ms of cleaned audio" in body
+    assert "No audio cache files are written" in body
+    assert "continue|carry on|go on|keep going" in body
+    assert "stop|stop talking|stop speaking|be quiet|stay quiet" in body
+    assert "You interrupted LAZY. Listening to you" in body
+
+
+def test_voice_continue_endpoint_uses_only_the_saved_text_remainder(monkeypatch):
+    class FakeVoice:
+        def __init__(self):
+            self.remainder = "the unspoken part of the answer"
+            self.spoken = []
+
+        def take_interrupted_remainder(self):
+            value = self.remainder
+            self.remainder = None
+            return value
+
+        def speak(self, text):
+            self.spoken.append(text)
+
+        def shutdown(self):
+            pass
+
+    fake = FakeVoice()
+    monkeypatch.setattr(app, "voice", fake)
+    with TestClient(app.app) as client:
+        response = client.post("/api/voice/continue")
+    assert response.status_code == 200
+    assert response.json() == {"status": "spoken"}
+    assert fake.spoken == ["the unspoken part of the answer"]
+
+
+def test_voice_continue_endpoint_reports_when_no_remainder_exists(monkeypatch):
+    class FakeVoice:
+        def take_interrupted_remainder(self):
+            return None
+
+        def shutdown(self):
+            pass
+
+    monkeypatch.setattr(app, "voice", FakeVoice())
+    with TestClient(app.app) as client:
+        response = client.post("/api/voice/continue")
+    assert response.status_code == 200
+    assert response.json() == {"status": "nothing_to_continue"}
+
+
+def test_voice_discard_interrupted_endpoint_clears_speech_and_remainder(monkeypatch):
+    calls = []
+
+    class FakeVoice:
+        def stop_speaking(self, preserve_remainder=False):
+            calls.append(("stop", preserve_remainder))
+
+        def discard_interrupted_remainder(self):
+            calls.append(("discard",))
+
+        def shutdown(self):
+            pass
+
+    monkeypatch.setattr(app, "voice", FakeVoice())
+    with TestClient(app.app) as client:
+        response = client.post("/api/voice/discard-interrupted")
+    assert response.status_code == 200
+    assert response.json() == {"status": "cleared"}
+    assert calls == [("stop", False), ("discard",)]
+
+
+
+def test_countdown_tracks_ongoing_speech_even_before_final_transcript():
+    with TestClient(app.app) as client:
+        body = client.get("/").text
+    assert "function noteSpeechActivity(){armSpeechTimer()}" in body
+    assert "if(!speechTimer)armSpeechTimer()" in body
+    source = __import__("inspect").getsource(ContinuousVoiceListener)
+    assert "now - last_activity_publish >= 0.35" in source
