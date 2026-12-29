@@ -271,6 +271,19 @@ LOCAL_AUDIO_PACKAGES = (
 )
 
 
+def _planned_package_replacements(plan, installed):
+    """Return planned changes to already-installed package versions."""
+    replacements = []
+    for item in plan.get("install", []):
+        metadata = item.get("metadata", {})
+        name = str(metadata.get("name", "")).casefold().replace("_", "-").replace(".", "-")
+        version = str(metadata.get("version", ""))
+        current = installed.get(name)
+        if current is not None and current != version:
+            replacements.append(name + " " + current + " -> " + version)
+    return replacements
+
+
 def ensure_local_audio_dependencies():
     """Install missing pinned audio packages without changing existing packages.
 
@@ -336,14 +349,7 @@ def ensure_local_audio_dependencies():
         except (OSError, json.JSONDecodeError) as exc:
             raise RuntimeError("Pip did not produce a valid dependency plan.") from exc
 
-        replacements = []
-        for item in plan.get("install", []):
-            metadata = item.get("metadata", {})
-            name = normalized(str(metadata.get("name", "")))
-            version = str(metadata.get("version", ""))
-            current = installed.get(name)
-            if current is not None and current != version:
-                replacements.append(name + " " + current + " -> " + version)
+        replacements = _planned_package_replacements(plan, installed)
         if replacements:
             raise RuntimeError(
                 "Local audio setup would change existing packages; nothing was installed: "
@@ -483,6 +489,13 @@ class LocalVoiceAudioPipeline:
         """Return one short 16 kHz Hush-cleaned PCM16 frame, or None on timeout."""
         if not self._running:
             raise RuntimeError("The local voice audio pipeline is not running.")
+        if self._capture is not None:
+            snapshot = self._capture.status()
+            if (not snapshot.running or snapshot.error
+                    or snapshot.reference_error or snapshot.microphone_error):
+                detail = snapshot.error or snapshot.reference_error or snapshot.microphone_error or "capture stopped"
+                self.stop()
+                raise RuntimeError("Local AEC capture failed: " + str(detail))
         deadline = time.monotonic() + max(0.0, timeout)
         while self._running:
             remaining = deadline - time.monotonic()
