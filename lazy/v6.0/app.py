@@ -17,11 +17,12 @@ import time
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
 from voice_engine import SAMPLE_RATE, resolve_model_path
+from voice_audio import LocalVoiceAudioPipeline
 from desktop_agent import execute_action
 
 
 class ContinuousVoiceListener:
-    def __init__(self):
+    def __init__(self, voice=None, pipeline_factory=None):
         self.lock = threading.Lock()
         self.stop_event = threading.Event()
         self.pause_event = threading.Event()
@@ -31,10 +32,16 @@ class ContinuousVoiceListener:
         self.state = "off"
         self.message = "Always-on microphone is off."
         self.model = None
+        self.voice = voice
+        self.pipeline_factory = pipeline_factory or LocalVoiceAudioPipeline
+        self.pipeline = None
 
     def status(self):
         with self.lock:
-            return {"state": self.state, "message": self.message, "sequence": self.sequence}
+            result = {"state": self.state, "message": self.message, "sequence": self.sequence}
+        if self.pipeline is not None:
+            result.update(self.pipeline.status())
+        return result
 
     def start(self):
         with self.lock:
@@ -45,125 +52,139 @@ class ContinuousVoiceListener:
                 raise RuntimeError("No valid local Vosk model was found.")
             self.stop_event.clear()
             self.pause_event.clear()
+            self.events_buffer.clear()
+            self.sequence = 0
             self.state = "starting"
-            self.message = "Starting local microphone."
+            self.message = "Starting local echo cancellation and Hush filtering."
             self.worker = threading.Thread(target=self._run, args=(model_path,), daemon=True)
             self.worker.start()
-            return {"state": "starting", "message": "Starting local microphone."}
+            return {"state": "starting", "message": "Starting local echo cancellation and Hush filtering."}
 
     def pause(self):
         self.pause_event.set()
+        pipeline = self.pipeline
+        if pipeline is not None:
+            pipeline.clear_pending_audio()
 
     def resume(self):
+        pipeline = self.pipeline
+        if pipeline is not None:
+            pipeline.clear_pending_audio()
         self.pause_event.clear()
 
     def stop(self):
         self.stop_event.set()
         worker = self.worker
         if worker and worker.is_alive() and worker is not threading.current_thread():
-            worker.join(timeout=3)
+            worker.join(timeout=8)
         with self.lock:
             if not worker or not worker.is_alive():
                 self.state = "off"
-                self.message = "Always-on microphone is off."
+                self.message = "Always-on microphone is off. Temporary audio buffers cleared."
+                self.events_buffer.clear()
             return {"state": self.state, "message": self.message}
 
     def events(self, after=0):
         with self.lock:
-            return {"events": [e for e in self.events_buffer if e["sequence"] > after],
-                    "sequence": self.sequence, "state": self.state, "message": self.message}
+            delivered = [e for e in self.events_buffer if e["sequence"] > after]
+            if delivered:
+                last_delivered = delivered[-1]["sequence"]
+                while self.events_buffer and self.events_buffer[0]["sequence"] <= last_delivered:
+                    self.events_buffer.popleft()
+            else:
+                while self.events_buffer and self.events_buffer[0]["sequence"] <= after:
+                    self.events_buffer.popleft()
+            return {"events": delivered, "sequence": self.sequence,
+                    "state": self.state, "message": self.message}
 
     @staticmethod
     def _process_audio_chunk(recognizer, chunk):
-        """Return endpoint text or partial text without force-finalising the recognizer."""
+        """Return Vosk endpoint text or partial text from already-cleaned PCM16 audio."""
         if recognizer.AcceptWaveform(chunk):
             return True, json.loads(recognizer.Result()).get("text", "").strip()
         partial = json.loads(recognizer.PartialResult()).get("partial", "").strip()
         return False, partial
 
-    def _publish_activity(self):
+    def _publish_activity(self, barge_in=False):
         with self.lock:
             self.sequence += 1
-            self.events_buffer.append({"sequence": self.sequence, "type": "speech_activity"})
+            self.events_buffer.append({
+                "sequence": self.sequence,
+                "type": "barge_in" if barge_in else "speech_activity",
+            })
 
     def _publish(self, phrase):
         phrase = phrase.strip()
         if not phrase:
             return
+        # Text-only handoff, capped independently of the audio pipeline.
+        phrase = phrase[:4000]
         with self.lock:
             self.sequence += 1
             self.events_buffer.append({"sequence": self.sequence, "type": "phrase", "text": phrase})
 
     def _run(self, model_path):
-        audio_queue = queue.Queue(maxsize=24)
-        def callback(indata, frames, timing, status):
-            chunk = bytes(indata)
-            try:
-                audio_queue.put_nowait(chunk)
-            except queue.Full:
-                try:
-                    audio_queue.get_nowait()
-                except queue.Empty:
-                    pass
-                try:
-                    audio_queue.put_nowait(chunk)
-                except queue.Full:
-                    pass
+        pipeline = self.pipeline_factory()
+        self.pipeline = pipeline
         try:
-            import sounddevice as sd
             from vosk import KaldiRecognizer, Model
+
             if self.model is None:
                 self.model = Model(str(model_path))
+            pipeline.start()
             recognizer = KaldiRecognizer(self.model, SAMPLE_RATE)
             with self.lock:
                 self.state = "listening"
-                self.message = "Listening locally. Microphone audio is not saved."
+                self.message = "Listening locally with echo cancellation and Hush noise filtering. Audio is never recorded."
             speech_active = False
-            with sd.RawInputStream(samplerate=SAMPLE_RATE, blocksize=4000, dtype="int16",
-                                   channels=1, callback=callback):
-                while not self.stop_event.is_set():
-                    if self.pause_event.is_set():
-                        while True:
-                            try:
-                                audio_queue.get_nowait()
-                            except queue.Empty:
-                                break
-                        recognizer = KaldiRecognizer(self.model, SAMPLE_RATE)
-                        speech_active = False
-                        time.sleep(0.1)
-                        continue
-                    try:
-                        chunk = audio_queue.get(timeout=0.2)
-                    except queue.Empty:
-                        continue
-                    accepted, text = self._process_audio_chunk(recognizer, chunk)
-                    del chunk
-                    if accepted:
-                        speech_active = False
-                        if text:
-                            self._publish(text)
-                    elif text and not speech_active:
-                        # Notify the browser as soon as Vosk detects speech, not only
-                        # after it later emits a final phrase. This resets the reply timer
-                        # immediately when the user starts speaking again.
-                        self._publish_activity()
-                        speech_active = True
-                    elif not text:
-                        speech_active = False
+            while not self.stop_event.is_set():
+                if self.pause_event.is_set():
+                    pipeline.clear_pending_audio()
+                    recognizer = KaldiRecognizer(self.model, SAMPLE_RATE)
+                    speech_active = False
+                    self.stop_event.wait(0.05)
+                    continue
+                pcm = pipeline.read_pcm(timeout=0.2)
+                if pcm is None:
+                    continue
+                accepted, text = self._process_audio_chunk(recognizer, pcm)
+                del pcm
+                if accepted:
+                    speech_active = False
+                    if text:
+                        self._publish(text)
+                    del text
+                elif text and not speech_active:
+                    interrupted = bool(self.voice and self.voice.is_speaking())
+                    if interrupted:
+                        # Keep only the unspoken text cursor; stop local TTS now.
+                        self.voice.stop_speaking(preserve_remainder=True)
+                    self._publish_activity(barge_in=interrupted)
+                    speech_active = True
+                    del text
+                elif not text:
+                    speech_active = False
             with self.lock:
                 self.state = "off"
-                self.message = "Always-on microphone is off."
+                self.message = "Always-on microphone is off. Temporary audio buffers cleared."
         except Exception as exc:
             with self.lock:
                 self.state = "error"
-                self.message = f"Local microphone error: {exc}"
+                self.message = f"Local echo cancellation / Hush / Vosk error: {exc}"
+        finally:
+            pipeline.close()
+            self.pipeline = None
+            # Never retain pending speech events or audio after listener shutdown.
+            if self.stop_event.is_set():
+                with self.lock:
+                    self.events_buffer.clear()
 
     def shutdown(self):
         self.stop()
 
 
 def install_voice_controls(app, voice):
-    listener = ContinuousVoiceListener()
+    listener = ContinuousVoiceListener(voice=voice)
     router = APIRouter()
 
     @router.post("/api/voice/always-on")
@@ -209,16 +230,12 @@ def install_voice_controls(app, voice):
 
     app.include_router(router)
 
-    original_speak = voice.speak
     original_start = voice.start
     original_stop = voice.stop
-    def speak_without_microphone_loopback(text):
-        listener.pause()
-        try:
-            return original_speak(text)
-        finally:
-            listener.resume()
     def pause_continuous_for_dictation():
+        # Push-to-talk remains available as a separate mode. Stop any current
+        # TTS first; always-on mode itself stays live during normal TTS playback.
+        voice.stop_speaking(preserve_remainder=True)
         listener.pause()
         try:
             return original_start()
@@ -230,7 +247,6 @@ def install_voice_controls(app, voice):
             return original_stop(*args, **kwargs)
         finally:
             listener.resume()
-    voice.speak = speak_without_microphone_loopback
     voice.start = pause_continuous_for_dictation
     voice.stop = resume_continuous_after_dictation
 
@@ -314,7 +330,7 @@ CHAT_SYSTEM_PROMPT=("You are LAZY, a helpful local conversational assistant. Ret
 "For the latest user message, set desktop_task to the exact latest user message when it clearly and explicitly asks you to perform an action on this Windows desktop, such as opening an application, navigating a browser, typing text, or interacting with the desktop. Preserve the wording and any quoted text exactly; do not invent extra actions. "
 "Set desktop_task to null for questions, explanations, recommendations, brainstorming, ordinary writing requests, or vague/ambiguous mentions that do not explicitly ask for a desktop action. "
 "When desktop_task is not null, reply naturally and ask: Would you like me to run that as a desktop task? Never claim the task has already been performed. A desktop task is only started after the user confirms. Conversation itself is never permission to control the desktop.")
-app=FastAPI(title="LAZY 6.0 Autonomous Assistant",version="6.0.15")
+app=FastAPI(title="LAZY 6.0 Autonomous Assistant",version="6.0.16")
 agent=AgentController(OLLAMA_URL,VISION_MODEL)
 voice=VoiceEngine(on_stop=agent.stop)
 install_voice_controls(app, voice)
@@ -405,6 +421,7 @@ async def chat(request: Request,payload: dict):
         total+=len(content)
         safe.append({"role":item["role"],"content":content})
     if total>12000: raise HTTPException(422,detail="Conversation context is too large; start a new conversation.")
+    voice.discard_interrupted_remainder()
     try:
         async with httpx.AsyncClient(timeout=90.0) as client:
             response=await client.post(OLLAMA_URL+"/api/chat",json={"model":CHAT_MODEL,"stream":False,"format":"json","messages":[{"role":"system","content":CHAT_SYSTEM_PROMPT},*safe]})
@@ -487,6 +504,27 @@ async def voice_speak(request: Request,payload: dict):
         return {"status":"spoken"}
     except RuntimeError as exc:
         raise HTTPException(503,detail=str(exc)) from exc
+
+@app.post("/api/voice/continue")
+async def voice_continue(request: Request):
+    require_local(request)
+    remainder = voice.take_interrupted_remainder()
+    if not remainder:
+        return {"status": "nothing_to_continue"}
+    try:
+        await asyncio.to_thread(voice.speak, remainder)
+        return {"status": "spoken"}
+    except RuntimeError as exc:
+        raise HTTPException(503, detail=str(exc)) from exc
+
+
+@app.post("/api/voice/discard-interrupted")
+async def voice_discard_interrupted(request: Request):
+    require_local(request)
+    voice.stop_speaking(preserve_remainder=False)
+    voice.discard_interrupted_remainder()
+    return {"status": "cleared"}
+
 
 @app.post("/api/voice/cancel")
 async def voice_cancel(request: Request):
