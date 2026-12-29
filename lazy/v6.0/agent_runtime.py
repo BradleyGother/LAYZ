@@ -56,6 +56,23 @@ def extract_chrome_image_request(task: str) -> str | None:
     return "https://www.google.com/search?tbm=isch&q=" + quote_plus(query)
 
 
+
+def extract_chrome_search_request(task: str) -> str | None:
+    """Return a fixed Google Search URL for a clear Chrome web-search request."""
+    match = re.fullmatch(
+        r"\\s*(?:please\\s+)?open(?:\\s+up)?\\s+(?:google\\s+)?chrome\\b.*?"
+        r"\\bsearch\\s+(?:for\\s+)?(?P<query>.+?)\\s*[.!?]?\\s*",
+        task,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    if not match:
+        return None
+    query = match.group("query").strip(" \\t.,!?;:")
+    if not query or len(query) > 120 or any(ord(char) < 32 for char in query):
+        return None
+    return "https://www.google.com/search?q=" + quote_plus(query)
+
+
 def extract_simple_type_request(task: str, application: str) -> str | None:
     """Return explicit text for a simple 'open app and type ...' task."""
     name = re.escape(application.strip())
@@ -212,6 +229,40 @@ class AgentController:
                         self._last_reason = "Opening a Google Images search in Chrome."
                 with self._lock:
                     self._last_reason = "Opened Google Images in Chrome for the requested search."
+                    self._state = "completed"
+                return
+
+            # Clear Chrome web-search requests use a fixed Google Search endpoint.
+            # This avoids a vision click being mistaken for completion of the whole search task.
+            search_url = extract_chrome_search_request(self._task)
+            if search_url is not None:
+                actions = [
+                    {"type": "launch_search", "application": "Google Chrome"},
+                    {"type": "hotkey", "text": "ctrl+l"},
+                    {"type": "type", "text": search_url},
+                    {"type": "press", "key": "enter"},
+                ]
+                for index, action in enumerate(actions):
+                    if self._stop.is_set():
+                        with self._lock:
+                            self._state = "stopped"
+                            self._steps = index
+                        return
+                    if index == 1 and self._stop.wait(1.2):
+                        with self._lock:
+                            self._state = "stopped"
+                            self._steps = index
+                        return
+                    result = execute_action(action)
+                    expected = ("search_launched", "shortcut_pressed", "typed", "key_pressed")[index]
+                    if result.get("status") != expected:
+                        raise RuntimeError(f"Chrome web search step failed: {result}")
+                    with self._lock:
+                        self._steps = index + 1
+                        self._last_action = {"planned": action, "result": result}
+                        self._last_reason = "Opening the requested Google Search in Chrome."
+                with self._lock:
+                    self._last_reason = "Submitted the requested search in Chrome. Check the browser for the results."
                     self._state = "completed"
                 return
 
