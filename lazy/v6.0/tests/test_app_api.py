@@ -118,6 +118,9 @@ def test_always_on_voice_waits_three_seconds_of_silence_before_sending_chat():
     assert "clearInterval(speechTimer)" in response.text
     assert "pendingSpeech.join(' ')" in response.text
     assert "queueSpeech(e.text)" in response.text
+    assert "noteSpeechActivity()" in response.text
+    assert "e.type==='speech_activity'" in response.text
+    assert "recognizer.PartialResult()" in response.text
 
 def test_homepage_shows_preview_info_placeholder_without_broken_image():
     with TestClient(app.app) as client:
