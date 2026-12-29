@@ -194,12 +194,13 @@ class ContinuousVoiceListener:
             self.events_buffer.append({"sequence": self.sequence, "type": "phrase", "text": phrase})
 
     def _run(self, model_path):
-        pipeline = self.pipeline_factory(
-            aec_enabled=self.aec_enabled,
-            noise_suppression_enabled=self.noise_suppression_enabled,
-        )
-        self.pipeline = pipeline
+        pipeline = None
         try:
+            pipeline = self.pipeline_factory(
+                aec_enabled=self.aec_enabled,
+                noise_suppression_enabled=self.noise_suppression_enabled,
+            )
+            self.pipeline = pipeline
             from vosk import KaldiRecognizer, Model
 
             if self.model is None:
@@ -289,9 +290,10 @@ class ContinuousVoiceListener:
         except Exception as exc:
             with self.lock:
                 self.state = "error"
-                self.message = f"Local echo cancellation / Hush / Vosk error: {exc}"
+                self.message = f"Local microphone audio / Vosk error: {exc}"
         finally:
-            pipeline.close()
+            if pipeline is not None:
+                pipeline.close()
             self.pipeline = None
             # Never retain pending speech events or audio after listener shutdown.
             if self.stop_event.is_set():
