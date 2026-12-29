@@ -52,7 +52,8 @@ class ContinuousVoiceListener:
             self.stop_event.clear()
             self.pause_event.clear()
             self.events_buffer.clear()
-            self.sequence = 0
+            # Keep the sequence cursor monotonic across stop/restart cycles so
+            # the browser's existing polling cursor never skips later events.
             self.state = "starting"
             self.message = "Starting local echo cancellation and Hush filtering."
             self.worker = threading.Thread(target=self._run, args=(model_path,), daemon=True)
