@@ -228,7 +228,7 @@ def test_agent_directly_launches_notepad_without_typing(monkeypatch):
 
 
 @pytest.mark.parametrize("task,expected_query", [
-    ("open up blade in chrome that the movie blade a picture of it at least", "blade"),
+    ("open up blade in chrome that the movie blade a picture of it at least", "blade movie"),
     ("Please open The Matrix in Google Chrome and show me an image", "The+Matrix+movie"),
     ("open up Blade Runner in chrome and find a photo", "Blade+Runner+movie"),
 ])
