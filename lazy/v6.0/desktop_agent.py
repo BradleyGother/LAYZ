@@ -1,6 +1,6 @@
 """Validated, local Windows desktop primitives for LAZY 6.0."""
 from __future__ import annotations
-import base64, io, subprocess, time
+import base64, io, shutil, subprocess, time
 from pathlib import Path
 from typing import Any
 import pyautogui
@@ -50,12 +50,22 @@ def execute_action(action: dict[str, Any]) -> dict[str, Any]:
         if not application or len(application) > 260 or any(ord(char) < 32 for char in application):
             raise ValueError("Application name or executable path is invalid.")
         candidate = Path(application).expanduser()
-        if candidate.suffix.lower() == ".exe" or "\\" in application or "/" in application:
+        has_path = "\\\\" in application or "/" in application
+        if has_path or candidate.is_file():
             if candidate.suffix.lower() != ".exe" or not candidate.is_file():
                 raise FileNotFoundError(f"Executable does not exist: {application}")
             executable = str(candidate.resolve())
             subprocess.Popen([executable], shell=False, cwd=str(candidate.resolve().parent))
             return {"status": "launched", "application": executable}
+        if candidate.suffix.lower() == ".exe":
+            # Resolve bare executable names through PATH first (e.g. notepad.exe,
+            # cmd.exe); if not found there, try the installed-app Start menu index.
+            executable = shutil.which(application)
+            if executable:
+                executable_path = Path(executable).resolve()
+                subprocess.Popen([str(executable_path)], shell=False, cwd=str(executable_path.parent))
+                return {"status": "launched", "application": str(executable_path)}
+            application = candidate.stem
         return execute_action({"type": "launch_search", "application": application})
     if kind == "launch_search":
         name = action.get("application")
