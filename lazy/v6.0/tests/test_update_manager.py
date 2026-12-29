@@ -95,7 +95,7 @@ def test_updater_helper_compiles_and_protects_existing_packages():
     compile(helper, "<lazy-update-helper>", "exec")
     assert "--dry-run" in helper
     assert "--only-binary=:all:" in helper
-    assert "pip check" in helper
+    assert '"-m", "pip", "check"' in helper
     assert "would replace existing supporting packages" in helper
 
 
@@ -119,4 +119,6 @@ def test_update_manifest_hashes_match_all_allowlisted_application_files():
     manifest = json.loads((root / "update_manifest.json").read_text(encoding="utf-8"))
     for item in manifest["files"]:
         payload = (root / item["name"]).read_bytes()
+        # Windows checkouts may normalize LF blobs to CRLF working-tree bytes.
+        payload = payload.replace(b"\r\n", b"\n")
         assert git_blob_sha(payload) == item["git_blob_sha"], item["name"]
