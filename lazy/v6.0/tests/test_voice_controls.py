@@ -98,3 +98,14 @@ def test_voice_copy_endpoint_rejects_invalid_text(monkeypatch):
     with TestClient(app.app) as client:
         response = client.post("/api/voice/copy", json={"text": 123})
     assert response.status_code == 503
+
+
+def test_always_on_voice_waits_three_seconds_of_silence_before_sending_chat():
+    with TestClient(app.app) as client:
+        body = client.get("/").text
+    assert "const VOICE_TURN_END_DELAY_MS=3000" in body
+    assert "function queueSpeech(raw)" in body
+    assert "clearTimeout(responseTimer)" in body
+    assert "pendingSpeech=pendingSpeech?pendingSpeech+' '+phrase:phrase" in body
+    assert "queueSpeech(e.text)" in body
+    assert "await command(e.text)" not in body
