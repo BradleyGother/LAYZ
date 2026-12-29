@@ -109,3 +109,14 @@ def test_manifest_audio_package_pins_are_exact_and_non_cloud():
         "voice-denoisers==0.3.0",
         "soxr==1.2.0",
     )
+
+
+
+def test_update_manifest_hashes_match_all_allowlisted_application_files():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    manifest = json.loads((root / "update_manifest.json").read_text(encoding="utf-8"))
+    for item in manifest["files"]:
+        payload = (root / item["name"]).read_bytes()
+        assert git_blob_sha(payload) == item["git_blob_sha"], item["name"]
