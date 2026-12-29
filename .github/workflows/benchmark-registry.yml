@@ -43,7 +43,7 @@ jobs:
                   for key,value in attrs:
                       if key=="id": self.ids.add(value)
           parser=Check(); parser.feed(page)
-          required={"load-status","chart","result-rows","metric","model","backend","verification"}
+          required={"load-status","chart","result-rows","metric","model","backend","verification","app-history-rows"}
           missing=required-parser.ids
           if missing: raise SystemExit("Missing required website elements: "+", ".join(sorted(missing)))
           scripts=re.findall(r"<script>(.*?)</script>",page,re.S)
