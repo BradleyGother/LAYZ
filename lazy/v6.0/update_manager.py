@@ -13,7 +13,7 @@ from typing import Any
 
 MANIFEST_URL = (
     "https://raw.githubusercontent.com/BradleyGother/LAYZ/"
-    "development/lazy-6.0-autonomous-assistant/lazy/v6.0/update_manifest.json"
+    "main/lazy/v6.0/update_manifest.json"
 )
 ALLOWED_FILES = {
     "app.py",
@@ -91,7 +91,7 @@ def _download_and_stage(root: Path, data: dict[str, Any]) -> Path:
             seen.add(name)
             url = (
                 "https://raw.githubusercontent.com/BradleyGother/LAYZ/"
-                "development/lazy-6.0-autonomous-assistant/lazy/v6.0/"
+                "main/lazy/v6.0/"
                 + name
             )
             payload = _read_url(url)
