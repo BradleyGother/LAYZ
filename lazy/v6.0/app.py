@@ -405,7 +405,7 @@ def install_voice_controls(app, voice):
         ui = r"""
 <div id="alwaysVoicePanel" style="display:grid;grid-template-columns:1fr;align-items:start;gap:8px 0;margin-top:12px;padding:12px;border:1px solid #536b82;background:#111a26">
 <style>
-#alwaysVoicePanel .lazy-switch{display:flex;align-items:center;gap:12px;width:100%;min-height:34px;cursor:pointer;user-select:none}
+#alwaysVoicePanel .lazy-switch{display:grid;grid-template-columns:180px minmax(0,1fr);align-items:center;column-gap:12px;width:100%;min-height:38px;cursor:pointer;user-select:none}@media(max-width:640px){#alwaysVoicePanel .lazy-switch{grid-template-columns:64px minmax(0,1fr)}}
 #alwaysVoicePanel .lazy-switch input{position:absolute;opacity:0;width:1px;height:1px}
 #alwaysVoicePanel .lazy-track{position:relative;display:inline-block;width:48px;height:26px;flex:0 0 48px;border-radius:16px;background:#b42332;border:1px solid #d15b67;transition:background .18s ease}
 #alwaysVoicePanel .lazy-track:after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#319cff;box-shadow:0 1px 4px #0008;transition:transform .18s ease}
@@ -422,8 +422,8 @@ def install_voice_controls(app, voice):
 <div id="alwaysVoiceStatus" class="muted" style="margin-top:6px">Local voice ready. No audio recordings are stored.</div>
 <div class="muted" style="margin-top:6px">Short in-memory buffers only: up to 0.5 seconds for AEC capture and 120 ms of cleaned audio. No audio cache files are written.</div>
 <div class="muted" style="margin-top:6px">Talk over LAZY to interrupt him. He pauses and waits until you finish.</div>
+<div class="muted" style="margin-top:6px">Voice commands: start recording, stop recording, cancel recording, run task, stop task, refresh screen preview, expand task diagnostics, copy task diagnostics, paste clipboard, check for updates, install update and restart, turn voice replies on or off.</div>
 <div class="muted" style="margin-top:6px">Voice state / response timer: <span id="alwaysVoiceCountdown" aria-live="polite" style="font-weight:600;font-variant-numeric:tabular-nums">Listening — speak when ready</span></div>
-<div class="muted" style="margin-top:0">Voice commands: start recording, stop recording, cancel recording, run task, stop task, refresh screen preview, expand task diagnostics, copy task diagnostics, paste clipboard, check for updates, install update and restart, turn voice replies on or off.</div>
 </div>
 <script>
 (()=>{

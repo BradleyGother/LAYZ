@@ -240,8 +240,10 @@ def test_homepage_uses_full_width_desktop_layout_and_places_always_on_mic_above_
     assert 'id="echoCancellationToggle"' in html
     assert 'id="noiseSuppressionToggle"' in html
     assert 'id="alwaysVoicePanel" style="display:grid;grid-template-columns:1fr;align-items:start;gap:8px 0' in html
-    assert "#alwaysVoicePanel .lazy-switch{display:flex;align-items:center;gap:12px;width:100%" in html
+    assert "#alwaysVoicePanel .lazy-switch{display:grid;grid-template-columns:180px minmax(0,1fr)" in html
+    assert "@media(max-width:640px)" in html
     assert "#alwaysVoicePanel{grid-template-columns:1fr!important}" in html
+    assert html.index("Voice commands:") < html.index("Voice state / response timer:")
 
 
 
