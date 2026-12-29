@@ -410,17 +410,21 @@ def ensure_local_audio_dependencies():
 
 
 class LocalVoiceAudioPipeline:
-    """WASAPI loopback AEC -> Hush speech denoising -> 16 kHz PCM for Vosk."""
+    """Local microphone pipeline with independently selectable AEC and Hush stages."""
 
     AEC_RATE = 48_000
     ASR_RATE = 16_000
-    OUTPUT_QUEUE_FRAMES = 6  # 120 ms maximum of cleaned float32 audio.
+    OUTPUT_QUEUE_FRAMES = 6  # 120 ms maximum of temporary float32 audio.
 
-    def __init__(self, *, output_queue_frames=OUTPUT_QUEUE_FRAMES):
+    def __init__(self, *, output_queue_frames=OUTPUT_QUEUE_FRAMES,
+                 aec_enabled=True, noise_suppression_enabled=True):
         if output_queue_frames < 1 or output_queue_frames > 12:
             raise ValueError("output_queue_frames must be between 1 and 12")
         self._frames = queue.Queue(maxsize=output_queue_frames)
+        self.aec_enabled = bool(aec_enabled)
+        self.noise_suppression_enabled = bool(noise_suppression_enabled)
         self._capture = None
+        self._input_stream = None
         self._keepalive = None
         self._denoiser = None
         self._resampler = None
@@ -433,16 +437,14 @@ class LocalVoiceAudioPipeline:
 
     @staticmethod
     def _write_silence(outdata, frames, timing, status):
-        # A silent render stream keeps Windows WASAPI loopback callbacks active
-        # when no application is currently playing audio. It produces no sound.
+        # Keep the Windows render endpoint clocked for WASAPI loopback; no sound is emitted.
         outdata.fill(0)
 
-    def _on_aec_frame(self, frame):
-        # Do not retain AecFrame: it also contains raw microphone and speaker
-        # samples. Copy only the cleaned microphone samples into a tiny queue.
-        cleaned = tuple(frame.microphone_clean)
+    def _queue_frame(self, samples):
+        # Copy only the mono microphone samples; never retain an input callback buffer.
+        clean = tuple(samples)
         try:
-            self._frames.put_nowait(cleaned)
+            self._frames.put_nowait(clean)
         except queue.Full:
             try:
                 self._frames.get_nowait()
@@ -451,10 +453,18 @@ class LocalVoiceAudioPipeline:
             with self._lock:
                 self.dropped_clean_frames += 1
             try:
-                self._frames.put_nowait(cleaned)
+                self._frames.put_nowait(clean)
             except queue.Full:
                 with self._lock:
                     self.dropped_clean_frames += 1
+
+    def _on_aec_frame(self, frame):
+        # Do not retain AecFrame: it also contains raw microphone and speaker samples.
+        self._queue_frame(frame.microphone_clean)
+
+    def _on_microphone_frame(self, indata, frames, timing, status):
+        # Direct baseline path when echo cancellation is disabled.
+        self._queue_frame(indata[:, 0])
 
     def start(self):
         if self._closed:
@@ -466,59 +476,55 @@ class LocalVoiceAudioPipeline:
             import numpy as np
             import sounddevice as sd
             import soxr
-            from denoise_rs import Hush
-            from echoff import AecCapture, AecConfig
 
             self._numpy = np
-            self._denoiser = Hush()
             self._resampler = soxr.ResampleStream(
                 self.AEC_RATE, self.ASR_RATE, 1, dtype="float32"
             )
+            if self.noise_suppression_enabled:
+                from denoise_rs import Hush
+                self._denoiser = Hush()
 
-            # The output is digital silence. Its only purpose is to keep the
-            # Windows render endpoint active so WASAPI loopback remains clocked.
-            output_info = sd.query_devices(kind="output")
-            output_channels = min(2, int(output_info.get("max_output_channels") or 0))
-            if output_channels < 1:
-                raise RuntimeError("No default Windows playback endpoint is available for loopback reference.")
-            self._keepalive = sd.OutputStream(
-                samplerate=self.AEC_RATE,
-                blocksize=960,
-                channels=output_channels,
-                dtype="float32",
-                callback=self._write_silence,
-            )
-            self._keepalive.start()
+            if self.aec_enabled:
+                from echoff import AecCapture, AecConfig
 
-            config = AecConfig(
-                sample_rate=self.AEC_RATE,
-                channels=1,
-                block_duration_s=0.020,
-                stream_delay_ms=50,
-                noise_suppression=False,
-                high_pass_filter=True,
-                automatic_gain_control=False,
-                queue_fatal_s=0.5,
-                startup_timeout_s=5.0,
-            )
-            self._capture = AecCapture(
-                config,
-                on_frame=self._on_aec_frame,
-                output_dir=None,
-                console_diagnostics=False,
-            )
-            self._capture.start()
+                # Digital silence keeps WASAPI loopback active without audible output.
+                output_info = sd.query_devices(kind="output")
+                output_channels = min(2, int(output_info.get("max_output_channels") or 0))
+                if output_channels < 1:
+                    raise RuntimeError("No default Windows playback endpoint is available for loopback reference.")
+                self._keepalive = sd.OutputStream(
+                    samplerate=self.AEC_RATE, blocksize=960, channels=output_channels,
+                    dtype="float32", callback=self._write_silence,
+                )
+                self._keepalive.start()
+                config = AecConfig(
+                    sample_rate=self.AEC_RATE, channels=1, block_duration_s=0.020,
+                    stream_delay_ms=50, noise_suppression=False, high_pass_filter=True,
+                    automatic_gain_control=False, queue_fatal_s=0.5, startup_timeout_s=5.0,
+                )
+                self._capture = AecCapture(
+                    config, on_frame=self._on_aec_frame, output_dir=None,
+                    console_diagnostics=False,
+                )
+                self._capture.start()
+            else:
+                # Genuine unfiltered microphone input: no loopback/AEC stage is created.
+                self._input_stream = sd.InputStream(
+                    samplerate=self.AEC_RATE, blocksize=960, channels=1,
+                    dtype="float32", callback=self._on_microphone_frame,
+                )
+                self._input_stream.start()
             self._running = True
         except Exception as exc:
             self.stop()
+            mode = "echo cancellation" if self.aec_enabled else "direct microphone"
             raise RuntimeError(
-                "Local echo cancellation and Hush could not start. "
-                "LAZY will not fall back to unfiltered microphone audio: "
-                + str(exc)
+                "The local " + mode + " audio pipeline could not start: " + str(exc)
             ) from exc
 
     def read_pcm(self, timeout=0.2):
-        """Return one short 16 kHz Hush-cleaned PCM16 frame, or None on timeout."""
+        """Return one short 16 kHz PCM16 frame, or None on timeout."""
         if not self._running:
             raise RuntimeError("The local voice audio pipeline is not running.")
         if self._capture is not None:
@@ -534,33 +540,36 @@ class LocalVoiceAudioPipeline:
             if remaining <= 0:
                 return None
             try:
-                cleaned_48k = self._frames.get(timeout=remaining)
+                microphone_frame = self._frames.get(timeout=remaining)
             except queue.Empty:
                 return None
             try:
-                incoming = self._numpy.asarray(cleaned_48k, dtype=self._numpy.float32)
+                incoming = self._numpy.asarray(microphone_frame, dtype=self._numpy.float32)
                 at_16k = self._resampler.resample_chunk(incoming, last=False)
-                del cleaned_48k, incoming
+                del microphone_frame, incoming
                 if at_16k.size == 0:
                     continue
-                enhanced = self._denoiser.push(at_16k)
-                del at_16k
-                if enhanced.size == 0:
+                if self._denoiser is not None:
+                    processed = self._denoiser.push(at_16k)
+                    del at_16k
+                else:
+                    processed = at_16k
+                if processed.size == 0:
                     continue
                 pcm = (
-                    self._numpy.clip(enhanced, -1.0, 1.0) * 32767.0
+                    self._numpy.clip(processed, -1.0, 1.0) * 32767.0
                 ).astype(self._numpy.int16).tobytes()
-                del enhanced
+                del processed
                 with self._lock:
                     self.processed_frames += 1
                 return pcm
             except Exception as exc:
                 self.stop()
-                raise RuntimeError("Local voice filtering failed: " + str(exc)) from exc
+                raise RuntimeError("Local voice audio processing failed: " + str(exc)) from exc
         return None
 
     def clear_pending_audio(self):
-        """Discard queued cleaned frames; raw microphone audio is never queued."""
+        """Discard queued microphone frames immediately."""
         while True:
             try:
                 self._frames.get_nowait()
@@ -571,11 +580,14 @@ class LocalVoiceAudioPipeline:
         with self._lock:
             return {
                 "running": self._running,
+                "aec_enabled": self.aec_enabled,
+                "noise_suppression_enabled": self.noise_suppression_enabled,
+                "input_mode": "aec" if self.aec_enabled else "direct_microphone",
                 "queued_clean_frames": self._frames.qsize(),
                 "max_clean_frames": self._frames.maxsize,
                 "queued_clean_audio_ms": self._frames.qsize() * 20,
                 "max_queued_clean_audio_ms": self._frames.maxsize * 20,
-                "aec_capture_queue_limit_ms": 500,
+                "aec_capture_queue_limit_ms": 500 if self.aec_enabled else 0,
                 "dropped_clean_frames": self.dropped_clean_frames,
                 "processed_frames": self.processed_frames,
                 "records_to_disk": False,
@@ -587,6 +599,16 @@ class LocalVoiceAudioPipeline:
         if capture is not None:
             try:
                 capture.stop()
+            except Exception:
+                pass
+        input_stream, self._input_stream = self._input_stream, None
+        if input_stream is not None:
+            try:
+                input_stream.stop()
+            except Exception:
+                pass
+            try:
+                input_stream.close()
             except Exception:
                 pass
         keepalive, self._keepalive = self._keepalive, None
@@ -602,7 +624,6 @@ class LocalVoiceAudioPipeline:
         denoiser, self._denoiser = self._denoiser, None
         if denoiser is not None:
             try:
-                # close() discards the denoiser's pending audio buffer.
                 denoiser.close()
             except Exception:
                 pass
