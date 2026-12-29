@@ -1,6 +1,6 @@
 {
-  "version": "6.0.20",
-  "notes": "Local Vosk recognition now requests word timestamps and removes only adjacent duplicate words whose recognized time spans overlap, preserving genuine repeated words with separate timings. No forced partial-phrase finalization, silence debounce, audio buffer sizes, local/offline behavior, model or dependency versions changed.",
+  "version": "6.0.21",
+  "notes": "LAZY 6.0.21 refines the always-on voice panel layout and status order, and prevents duplicate Vosk words caused by substantially overlapping word timestamps while preserving genuine repeated words with separate timings. If timing metadata is unavailable, the original transcript is unchanged. Local/offline processing, the existing Vosk model, three-second silence handoff, audio buffer sizes and pinned supporting-software versions remain unchanged.",
   "pip_packages": [
     "echoff==0.3.0",
     "livekit==1.1.18",
@@ -11,7 +11,7 @@
   "files": [
     {
       "name": "app.py",
-      "git_blob_sha": "3c85e5ac4808196d229c2f8ead7f1ad4bc5f5be3"
+      "git_blob_sha": "a21c0b009cb3b3b6d891e6a8c15fa6f43ed770e1"
     },
     {
       "name": "update_manager.py",
