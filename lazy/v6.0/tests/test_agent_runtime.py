@@ -323,3 +323,62 @@ def test_agent_directly_handles_natural_language_notepad_paste_once(monkeypatch)
     ]
     assert controller.status()["state"] == "completed"
     assert controller.status()["steps"] == 2
+
+
+@pytest.mark.parametrize("task,expected_query", [
+    ("open chrome and show me a picture of a rabbit", "rabbit"),
+    ("Please open Google Chrome and show me an image of a red fox.", "red+fox"),
+    ("open Chrome and find photos of baby elephants", "baby+elephants"),
+    ("open chrome and show me a picture of Blade the movie", "Blade+the+movie"),
+])
+def test_extract_chrome_image_request_supports_chrome_first_natural_language(task, expected_query):
+    url = agent_runtime.extract_chrome_image_request(task)
+    assert url == "https://www.google.com/search?tbm=isch&q=" + expected_query
+
+
+def test_agent_directly_opens_chrome_for_picture_request(monkeypatch):
+    executed = []
+    monkeypatch.setattr(
+        agent_runtime,
+        "execute_action",
+        lambda action: executed.append(action) or {
+            "status": {
+                "launch_search": "search_launched",
+                "hotkey": "shortcut_pressed",
+                "type": "typed",
+                "press": "key_pressed",
+            }[action["type"]]
+        },
+    )
+    controller = agent_runtime.AgentController("http://127.0.0.1:11434", "qwen2.5vl:3b")
+    monkeypatch.setattr(controller, "_plan", lambda screenshot: (_ for _ in ()).throw(
+        AssertionError("Recognized Chrome picture requests must bypass vision planning.")
+    ))
+    monkeypatch.setattr(controller._stop, "wait", lambda timeout: False)
+    controller._task = "open chrome and show me a picture of a rabbit"
+    controller._run()
+    assert executed == [
+        {"type": "launch_search", "application": "Google Chrome"},
+        {"type": "hotkey", "text": "ctrl+l"},
+        {"type": "type", "text": "https://www.google.com/search?tbm=isch&q=rabbit"},
+        {"type": "press", "key": "enter"},
+    ]
+    assert controller.status()["state"] == "completed"
+    assert controller.status()["steps"] == 4
+
+
+def test_agent_rejects_vision_attempt_to_type_entire_task(monkeypatch):
+    monkeypatch.setattr(agent_runtime, "capture_screen", lambda: "fake-image")
+    executed = []
+    monkeypatch.setattr(agent_runtime, "execute_action",
+                        lambda action: executed.append(action) or {"status": "typed"})
+    controller = agent_runtime.AgentController("http://127.0.0.1:11434", "qwen2.5vl:3b")
+    controller._task = "open chrome and show me a picture of a rabbit"
+    monkeypatch.setattr(controller, "_plan", lambda screenshot: {
+        "action": {"type": "type", "text": controller._task},
+        "reason": "Incorrectly type the entire prompt.",
+    })
+    controller._run()
+    assert executed == []
+    assert controller.status()["state"] == "error"
+    assert controller.status()["last_action"]["result"]["status"] == "task_text_rejected"
