@@ -403,9 +403,9 @@ def install_voice_controls(app, voice):
             return Response(body, status_code=response.status_code, headers=dict(response.headers),
                             media_type=response.media_type)
         ui = r"""
-<div id="alwaysVoicePanel" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));align-items:center;gap:10px 18px;margin-top:12px;padding:12px;border:1px solid #536b82;background:#111a26">
+<div id="alwaysVoicePanel" style="display:grid;grid-template-columns:1fr;align-items:start;gap:8px 0;margin-top:12px;padding:12px;border:1px solid #536b82;background:#111a26">
 <style>
-#alwaysVoicePanel .lazy-switch{display:flex;align-items:center;gap:10px;min-height:34px;cursor:pointer;user-select:none}
+#alwaysVoicePanel .lazy-switch{display:flex;align-items:center;gap:12px;width:100%;min-height:34px;cursor:pointer;user-select:none}
 #alwaysVoicePanel .lazy-switch input{position:absolute;opacity:0;width:1px;height:1px}
 #alwaysVoicePanel .lazy-track{position:relative;display:inline-block;width:48px;height:26px;flex:0 0 48px;border-radius:16px;background:#b42332;border:1px solid #d15b67;transition:background .18s ease}
 #alwaysVoicePanel .lazy-track:after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#319cff;box-shadow:0 1px 4px #0008;transition:transform .18s ease}

@@ -239,6 +239,8 @@ def test_homepage_uses_full_width_desktop_layout_and_places_always_on_mic_above_
     assert "<strong>Always-on voice chat</strong>" in html
     assert 'id="echoCancellationToggle"' in html
     assert 'id="noiseSuppressionToggle"' in html
+    assert 'id="alwaysVoicePanel" style="display:grid;grid-template-columns:1fr;align-items:start;gap:8px 0' in html
+    assert "#alwaysVoicePanel .lazy-switch{display:flex;align-items:center;gap:12px;width:100%" in html
     assert "#alwaysVoicePanel{grid-template-columns:1fr!important}" in html
 
 
