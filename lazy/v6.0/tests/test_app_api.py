@@ -248,6 +248,8 @@ def test_agent_start_rejects_missing_approval_token(monkeypatch):
         def start(self, task):
             calls.append(task)
             return {"state": "running"}
+        def stop(self):
+            return {"state": "idle"}
     monkeypatch.setattr(app, "agent", FakeAgent())
     with TestClient(app.app) as client:
         response = client.post("/api/agent/start", json={"task": "Open Notepad"})
@@ -261,6 +263,8 @@ def test_confirmation_must_be_explicitly_exchanged_for_one_time_start_token(monk
         def start(self, task):
             calls.append(task)
             return {"state": "running"}
+        def stop(self):
+            return {"state": "idle"}
     monkeypatch.setattr(app, "agent", FakeAgent())
     confirmation_id = app.issue_agent_confirmation("Open Notepad")
     with TestClient(app.app) as client:
@@ -286,6 +290,8 @@ def test_agent_start_rejects_task_mismatch_and_consumes_token(monkeypatch):
         def start(self, task):
             calls.append(task)
             return {"state": "running"}
+        def stop(self):
+            return {"state": "idle"}
     monkeypatch.setattr(app, "agent", FakeAgent())
     confirmation_id = app.issue_agent_confirmation("Open Notepad")
     with TestClient(app.app) as client:
@@ -309,6 +315,8 @@ def test_agent_start_rejects_expired_execution_token(monkeypatch):
         def start(self, task):
             calls.append(task)
             return {"state": "running"}
+        def stop(self):
+            return {"state": "idle"}
     monkeypatch.setattr(app, "agent", FakeAgent())
     confirmation_id = app.issue_agent_confirmation("Open Notepad")
     with TestClient(app.app) as client:
@@ -329,6 +337,8 @@ def test_declining_task_revokes_confirmation(monkeypatch):
         def start(self, task):
             calls.append(task)
             return {"state": "running"}
+        def stop(self):
+            return {"state": "idle"}
     monkeypatch.setattr(app, "agent", FakeAgent())
     confirmation_id = app.issue_agent_confirmation("Open Notepad")
     with TestClient(app.app) as client:
