@@ -7,11 +7,11 @@
       "id": "lazy-6",
       "name": "LAZY 6.0 — Autonomous Assistant",
       "category": "Core development",
-      "percent": 50,
+      "percent": 65,
       "status": "active",
-      "status_label": "UI update merged; supervised real-PC acceptance still pending",
-      "summary": "LAZY 6.0.15 development has received a verified desktop UI improvement: the page now uses the available desktop width, keeps the main panels side by side on PC, and places the always-on microphone controls above the panels. PR #56 is merged into main and its Windows CI checks passed. Core local/offline operation is preserved. Real-PC voice, audio and desktop acceptance is still pending; voice endpoint timing, buffering/cache limits and noise suppression remain active investigation items, not completed features.",
-      "branch": "main · PR #56 merged",
+      "status_label": "LAZY 6.0.16 public preview published; real-PC acceptance pending",
+      "summary": "LAZY 6.0.16 has been merged into main via PR #58 and published as a Windows public-preview ZIP. The release adds local/offline WASAPI echo cancellation, Hush foreground-speech/noise enhancement, bounded temporary audio queues with no audio recordings or persistent audio cache files, and interruptible Windows speech output with a three-second silence handoff. Windows CI passed twice; the successful full run completed dependency installation, Python compilation and 175 unit/API tests, including updater manifest integrity. Existing Vosk, Ollama and Qwen versions are not upgraded; the new audio packages are pinned and the updater refuses to replace installed packages. Real-PC microphone/speaker pairing, suppression quality, barge-in latency and desktop acceptance remain unverified and must be tested on the target Windows PC.",
+      "branch": "main · PR #58 merged · v6.0.16 preview published",
       "link": "https://github.com/BradleyGother/LAYZ/tree/main/lazy/v6.0",
       "milestones": [
         {
@@ -33,7 +33,7 @@
           "percent": 100,
           "weight": 15,
           "state": "complete",
-          "evidence": "Latest Windows GitHub Actions run passed dependency installation, Python compilation and the full unit/API suite, including high-DPI coordinate scaling, stop-during-planning, action allowlist and action-specific schema tests."
+          "evidence": "Windows CI passed twice on Python 3.12; the full suite reported 175 passed, including updater manifest hash integrity and the new voice-pipeline regression coverage."
         },
         {
           "name": "Real Windows PC and Ollama acceptance tests",
@@ -47,17 +47,17 @@
           "percent": 30,
           "weight": 15,
           "state": "active",
-          "evidence": "Explicit application allowlist, per-action argument schemas, blocked consequential shortcuts and stop checks remain covered by tests. PR #56 also adds a Windows-tested regression check for full-width desktop layout and always-on microphone placement. Real-PC voice/stop usability and any future confirmation workflow remain outstanding."
+          "evidence": "Explicit application allowlist, per-action argument schemas, blocked consequential shortcuts and stop checks remain covered by tests. The 6.0.16 voice pipeline adds bounded queues, cleanup on stop/pause and SAPI5 thread-affinity handling. Real-PC voice/stop usability and any future confirmation workflow remain outstanding."
         },
         {
-          "name": "Packaging and release readiness",
-          "percent": 0,
+          "name": "Public preview packaging",
+          "percent": 100,
           "weight": 15,
-          "state": "pending",
-          "evidence": "No production release; LAZY 5.4.1 remains unchanged."
+          "state": "complete",
+          "evidence": "LAZY 6.0.16 Windows ZIP was built, contents verified and published as GitHub Release v6.0.16. This is a public preview, not production acceptance; LAZY 5.4.1 remains unchanged as the legacy rollback."
         }
       ],
-      "next": "Run supervised acceptance tests on the target Windows PC, especially always-on voice stability, endpoint detection, buffering/cache cleanup and desktop actions. Evaluate local noise suppression options (including the CRISP-style approach) without introducing cloud processing; only mark them complete after implementation and testing.",
+      "next": "Install LAZY 6.0.16 into a separate folder and run supervised acceptance tests on the target Windows PC: confirm microphone and speaker endpoint startup, your voice interrupting LAZY while it speaks, the three-second silence countdown, carry-on/stop behaviour, suppression with background noise, and buffer cleanup when listening stops. Report any failure before relying on the new audio pipeline; no cloud processing is used.",
       "updated": "2026-12-29"
     },
     {
