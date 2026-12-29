@@ -14,8 +14,6 @@ ALLOWED_APPS = {
     "file explorer": ["explorer.exe"],
     "paint": ["mspaint.exe"],
 }
-# Exact, reviewed end-user application names only; arbitrary Start-menu queries
-# can resolve to administrative utilities through aliases.
 ALLOWED_SEARCH_APPS = {
     "google chrome": "Google Chrome",
     "microsoft edge": "Microsoft Edge",
@@ -110,7 +108,7 @@ def execute_action(action: dict[str, Any]) -> dict[str, Any]:
         value = action.get("text")
         if not isinstance(value, str) or not value or len(value) > 500 or not value.isascii():
             raise ValueError("Typed text must be 1–500 ASCII characters.")
-        pyautogui.write(value, interval=0.01)
+        pyautogui.write(value, interval=0.001)
         return {"status": "typed", "characters": len(value)}
     if kind == "press":
         key = action.get("key")
