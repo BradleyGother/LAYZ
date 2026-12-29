@@ -401,6 +401,10 @@ def test_chat_composer_send_button_and_enter_preserve_text_on_failure():
     assert "if(fromInput)input.value=message" in html
     assert "chatHistory=previousHistory" in html
     assert "if(fromInput)input.value='';if(voiceReplies)" in html
+    send_handler = html.split("async function sendChat(text)", 1)[1].split("document.getElementById('chatInput').addEventListener", 1)[0]
+    assert "speechTimer" not in send_handler
+    assert "pendingSpeech" not in send_handler
+    assert "countdown" not in send_handler
 
 
 
