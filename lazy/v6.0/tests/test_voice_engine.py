@@ -342,3 +342,41 @@ def test_local_audio_pipeline_drops_oldest_frame_when_queue_is_full():
     assert pipeline._frames.get_nowait() == (0.2,)
     assert pipeline._frames.get_nowait() == (0.3,)
     assert pipeline.dropped_clean_frames == 1
+
+
+def test_real_local_aec_hush_and_resampler_packages_load_and_process_cpu_audio():
+    import numpy as np
+    import pyaudiowpatch
+    import soxr
+    from denoise_rs import Hush
+    from echoff import AecCapture, AecConfig
+    from livekit.rtc.apm import AudioProcessingModule
+
+    assert pyaudiowpatch is not None
+    assert AecCapture is not None
+    assert AudioProcessingModule is not None
+
+    config = AecConfig(
+        sample_rate=48_000,
+        channels=1,
+        block_duration_s=0.020,
+        queue_fatal_s=0.5,
+    )
+    assert config.block_samples == 960
+
+    resampler = soxr.ResampleStream(48_000, 16_000, 1, dtype="float32")
+    at_16k = resampler.resample_chunk(np.zeros(960, dtype=np.float32), last=False)
+    assert at_16k.dtype == np.float32
+    assert at_16k.ndim == 1
+    assert at_16k.size > 0
+
+    denoiser = Hush()
+    try:
+        assert denoiser.sample_rate == 16_000
+        input_frame = np.zeros(denoiser.frame_length * 4, dtype=np.float32)
+        cleaned = denoiser.push(input_frame)
+        assert cleaned.dtype == np.float32
+        assert cleaned.ndim == 1
+    finally:
+        # Discard the model's short pending frame state; never write a recording.
+        denoiser.close()
