@@ -57,6 +57,13 @@ def validate(path: Path):
             fail(path, "text throughput must be non-negative")
         if result.get("vision", {}).get("average_wall_seconds", -1) < 0:
             fail(path, "vision wall time must be non-negative")
+    submission = data.get("submission")
+    if submission is not None:
+        if not isinstance(submission, dict) or not re.fullmatch(r"[A-Za-z0-9-]{1,39}", submission.get("github_login", "")):
+            fail(path, "submission.github_login must be a public GitHub login")
+        label = submission.get("machine_label", "")
+        if not isinstance(label, str) or not label.strip() or len(label) > 60:
+            fail(path, "submission.machine_label must contain 1–60 characters")
     application = data.get("application_metrics")
     if application is not None:
         if not isinstance(application, dict):
