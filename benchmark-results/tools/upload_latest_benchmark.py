@@ -77,12 +77,16 @@ def main() -> int:
             run(["git", "config", "user.name", login], cwd=clone)
             run(["git", "config", "user.email", f"{user_id}+{login}@users.noreply.github.com"], cwd=clone)
 
+            suggested = " · ".join([record.get("hardware", {}).get("cpu", {}).get("model", "Computer"), ", ".join(g.get("name", "") for g in record.get("hardware", {}).get("gpus", []) if g.get("name"))]).strip(" ·")[:60] or "My computer"
+            machine_label = " ".join((input(f"Machine label [{suggested}]: ").strip() or suggested).split())[:60]
+            record["submission"] = {"github_login": login, "machine_label": machine_label}
+
             destination_dir = clone / "benchmark-results" / "submissions"
             destination_dir.mkdir(parents=True, exist_ok=True)
             destination = destination_dir / f"{record_id}.json"
             if destination.exists():
                 raise RuntimeError("This benchmark record already exists in the repository; refusing to overwrite it.")
-            shutil.copy2(source, destination)
+            destination.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
 
             print("Checking benchmark structure and privacy rules...")
             run([sys.executable, str(clone / "benchmark-results" / "tools" / "validate_registry.py")], cwd=clone)
