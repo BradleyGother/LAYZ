@@ -1,6 +1,6 @@
 """LAZY 6.0 local API — conversational chat separated from desktop tasks."""
 from __future__ import annotations
-import os, asyncio, threading, json
+import os, asyncio, threading, json, secrets
 import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
@@ -373,7 +373,7 @@ def install_voice_controls(app, voice):
   if(/^(paste|paste clipboard|paste it|paste diagnostics)$/.test(t)){await post('/api/voice/paste');status.textContent='Pasted clipboard contents into the active window.';return}
   if(/^(turn|switch) (voice replies|spoken replies) on$/.test(t)){if(!voiceReplies&&typeof toggleSpeech==='function')toggleSpeech();return}
   if(/^(turn|switch) (voice replies|spoken replies) off$/.test(t)){if(voiceReplies&&typeof toggleSpeech==='function')toggleSpeech();return}
-  if(/^(clear|reset) (the )?(conversation|chat)$/.test(t)){if(confirm('Clear this conversation?')){document.getElementById('chatlog').innerHTML='';chatHistory=[];pendingDesktopTask=null}return}
+  if(/^(clear|reset) (the )?(conversation|chat)$/.test(t)){if(confirm('Clear this conversation?')){document.getElementById('chatlog').innerHTML='';chatHistory=[];pendingDesktopTask=null;pendingDesktopApprovalToken=null}return}
   // Unmatched speech is conversation only; it never directly executes a desktop task.
   if(typeof sendChat==='function')await sendChat(raw);
  }
@@ -495,31 +495,81 @@ body>.taskbuttons button{padding:6px 9px;font-size:12px}
 <section class="panel"><h2>Desktop task</h2><p class="muted">Only put instructions here when you want LAZY to operate the desktop.</p><textarea id="task" class="taskinput" rows="4" placeholder="A task you explicitly want LAZY to perform…"></textarea><div class="taskbuttons"><button onclick="start()">Start task</button><button onclick="stop()">STOP</button></div><div id="status" class="status">Desktop control is idle.</div><button onclick="refresh()">Refresh screen preview</button><div id="screenPlaceholder" class="screen-placeholder" role="status"><span class="info-icon" aria-hidden="true">i</span><span>Desktop preview appears when refreshed.</span></div><img id="screen" class="screen" alt="Desktop screen preview" hidden><details style="margin-top:12px"><summary>Task diagnostics</summary><pre id="log"></pre></details></section>
 </div><script>
 async function api(p,b){let r=await fetch(p,{method:b?'POST':'GET',headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});let d=await r.json();if(!r.ok)throw Error(d.detail||'Request failed');return d}
-let voiceReplies=true,chatHistory=[],lastTranscript='',pendingDesktopTask=null;
+let voiceReplies=true,chatHistory=[],lastTranscript='',pendingDesktopTask=null,pendingDesktopApprovalToken=null;
 let availableUpdate=false;
 async function checkUpdates(){const check=document.getElementById('checkUpdates'),install=document.getElementById('installUpdate'),status=document.getElementById('updateStatus');check.disabled=true;install.disabled=true;status.textContent='Checking GitHub for updates…';try{const d=await api('/api/update/check');availableUpdate=!!d.update_available;install.disabled=!availableUpdate;status.textContent=availableUpdate?('Update '+d.latest_version+' is available. '+(d.notes||'')):'LAZY is up to date ('+d.current_version+').'}catch(e){status.textContent='Update check failed: '+e.message}finally{check.disabled=false}}
 async function installUpdate(){if(!availableUpdate)return;const check=document.getElementById('checkUpdates'),install=document.getElementById('installUpdate'),status=document.getElementById('updateStatus');check.disabled=true;install.disabled=true;status.textContent='Downloading and verifying update… LAZY will restart automatically.';try{const d=await api('/api/update/install',{});status.textContent=d.message||'LAZY is restarting to install the update.'}catch(e){status.textContent='Update failed: '+e.message;check.disabled=false;install.disabled=false}}
 document.getElementById('checkUpdates').addEventListener('click',checkUpdates);
 document.getElementById('installUpdate').addEventListener('click',installUpdate);
-function addMessage(role,content,taskText=null){let box=document.createElement('div');box.className='message '+role;let who=document.createElement('div');who.className='who';who.textContent=role==='user'?'You':'LAZY';let body=document.createElement('div');body.textContent=content;box.append(who,body);if(role==='user'){let actions=document.createElement('div');actions.className='chat-actions';let b=document.createElement('button');b.textContent='Add this message to task';b.onclick=()=>{document.getElementById('task').value=content;document.getElementById('task').focus();document.getElementById('status').textContent='Message copied to task. Review it, then press Start task when ready.'};actions.append(b);box.append(actions)}if(role==='assistant'&&taskText){pendingDesktopTask=taskText;let actions=document.createElement('div');actions.className='chat-actions';let yes=document.createElement('button');yes.textContent='Yes, run desktop task';yes.onclick=()=>confirmDesktopTask(true);let no=document.createElement('button');no.textContent='No, just chat';no.onclick=()=>confirmDesktopTask(false);actions.append(yes,no);box.append(actions)}const log=document.getElementById('chatlog');log.append(box);while(log.querySelectorAll('.message').length>6){log.querySelector('.message')?.remove()}log.scrollTop=log.scrollHeight}
-async function confirmDesktopTask(approved){let task=pendingDesktopTask;pendingDesktopTask=null;if(!task)return;if(!approved){addMessage('assistant','Okay. I will leave the desktop alone.');return}document.getElementById('task').value=task;document.getElementById('status').textContent='Confirmed. Starting the desktop task…';await start()}
+function addMessage(role,content,taskText=null,approvalToken=null){let box=document.createElement('div');box.className='message '+role;let who=document.createElement('div');who.className='who';who.textContent=role==='user'?'You':'LAZY';let body=document.createElement('div');body.textContent=content;box.append(who,body);if(role==='user'){let actions=document.createElement('div');actions.className='chat-actions';let b=document.createElement('button');b.textContent='Add this message to task';b.onclick=()=>{document.getElementById('task').value=content;document.getElementById('task').focus();document.getElementById('status').textContent='Message copied to task. Review it, then press Start task when ready.'};actions.append(b);box.append(actions)}if(role==='assistant'&&taskText){pendingDesktopTask=taskText;pendingDesktopApprovalToken=approvalToken;let actions=document.createElement('div');actions.className='chat-actions';let yes=document.createElement('button');yes.textContent='Yes, run desktop task';yes.onclick=()=>confirmDesktopTask(true);let no=document.createElement('button');no.textContent='No, just chat';no.onclick=()=>confirmDesktopTask(false);actions.append(yes,no);box.append(actions)}const log=document.getElementById('chatlog');log.append(box);while(log.querySelectorAll('.message').length>6){log.querySelector('.message')?.remove()}log.scrollTop=log.scrollHeight}
+async function confirmDesktopTask(approved){let task=pendingDesktopTask,token=pendingDesktopApprovalToken;pendingDesktopTask=null;pendingDesktopApprovalToken=null;if(!task)return;if(!approved){if(token)try{await api('/api/agent/approval/cancel',{approval_token:token})}catch(e){}addMessage('assistant','Okay. I will leave the desktop alone.');return}if(!token){document.getElementById('status').textContent='This approval has expired. Please request the task again.';return}await startApprovedTask(task,token)}
 function isYes(text){return /^(yes|yeah|yep|sure|do it|run it|go ahead|please do|okay|ok)[.!\\s]*$/i.test(text.trim())}
 function isNo(text){return /^(no|no thanks|not now|cancel|leave it|just chat)[.!\\s]*$/i.test(text.trim())}
 function historyWithinLimits(messages){return messages.length<=40&&messages.reduce((total,item)=>total+item.content.length,0)<=12000}
 function prepareChatHistory(message){let next=[...chatHistory,{role:'user',content:message}];if(historyWithinLimits(next))return next;let trimmed=[...next],removed=0;while(!historyWithinLimits(trimmed)){trimmed.shift();removed++}if(!confirm('This conversation has reached LAZY’s local chat limit. To continue, LAZY needs to remove '+removed+' older message(s) from the model context. They will remain visible in the chat window, but the local model will no longer receive them. Do you want to continue?'))return null;return trimmed}
-async function sendChat(text){let input=document.getElementById('chatInput');if(text===undefined){if(speechTimer)clearInterval(speechTimer);speechTimer=null;speechDeadline=0;pendingSpeech=[];countdown.textContent=''}let message=(text??input.value).trim();if(!message)return;if(document.getElementById('alwaysVoiceToggle')?.checked)window.setAlwaysVoicePhase?.('Processing your message…');if(pendingDesktopTask&&isYes(message)){input.value='';addMessage('user',message);await confirmDesktopTask(true);return 'confirmed'}if(pendingDesktopTask&&isNo(message)){input.value='';addMessage('user',message);await confirmDesktopTask(false);return 'declined'}if(pendingDesktopTask)pendingDesktopTask=null;let nextHistory=prepareChatHistory(message);if(!nextHistory)return 'history-clear-declined';input.value='';chatHistory=nextHistory;addMessage('user',message);input.disabled=true;try{let d=await api('/api/chat',{messages:chatHistory});chatHistory.push({role:'assistant',content:d.reply});addMessage('assistant',d.reply,d.desktop_task||null);if(voiceReplies){if(document.getElementById('alwaysVoiceToggle')?.checked)window.setAlwaysVoicePhase?.('Speaking…');try{await api('/api/voice/speak',{text:d.reply.slice(0,5000)})}catch(e){document.getElementById('voice').textContent=e.message}}return d.desktop_task?'confirmation-pending':'sent'}catch(e){chatHistory.pop();addMessage('assistant','I could not reach the local chat model: '+e.message);return 'error'}finally{input.disabled=false;input.focus();if(document.getElementById('alwaysVoiceToggle')?.checked&&!speechTimer&&!pendingSpeech.length)window.setAlwaysVoicePhase?.('Listening — speak when ready')}}
+async function sendChat(text){let input=document.getElementById('chatInput');if(text===undefined){if(speechTimer)clearInterval(speechTimer);speechTimer=null;speechDeadline=0;pendingSpeech=[];countdown.textContent=''}let message=(text??input.value).trim();if(!message)return;if(document.getElementById('alwaysVoiceToggle')?.checked)window.setAlwaysVoicePhase?.('Processing your message…');if(pendingDesktopTask&&isYes(message)){input.value='';addMessage('user',message);await confirmDesktopTask(true);return 'confirmed'}if(pendingDesktopTask&&isNo(message)){input.value='';addMessage('user',message);await confirmDesktopTask(false);return 'declined'}if(pendingDesktopTask){pendingDesktopTask=null;pendingDesktopApprovalToken=null}let nextHistory=prepareChatHistory(message);if(!nextHistory)return 'history-clear-declined';input.value='';chatHistory=nextHistory;addMessage('user',message);input.disabled=true;try{let d=await api('/api/chat',{messages:chatHistory});chatHistory.push({role:'assistant',content:d.reply});addMessage('assistant',d.reply,d.desktop_task||null,d.approval_token||null);if(voiceReplies){if(document.getElementById('alwaysVoiceToggle')?.checked)window.setAlwaysVoicePhase?.('Speaking…');try{await api('/api/voice/speak',{text:d.reply.slice(0,5000)})}catch(e){document.getElementById('voice').textContent=e.message}}return d.desktop_task?'confirmation-pending':'sent'}catch(e){chatHistory.pop();addMessage('assistant','I could not reach the local chat model: '+e.message);return 'error'}finally{input.disabled=false;input.focus();if(document.getElementById('alwaysVoiceToggle')?.checked&&!speechTimer&&!pendingSpeech.length)window.setAlwaysVoicePhase?.('Listening — speak when ready')}}
 document.getElementById('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat()}});
 function toggleSpeech(){voiceReplies=!voiceReplies;document.getElementById('speech').textContent=voiceReplies?'Voice replies: on':'Voice replies: off'}
 async function listen(){try{await api('/api/voice/start',{});document.getElementById('voice').textContent='Listening locally. Speak naturally, then select Finish speaking.'}catch(e){document.getElementById('voice').textContent=e.message}}
 async function finishDictation(){try{let d=await api('/api/voice/stop',{});let transcript=(d.transcript||'').trim();if(d.agent){document.getElementById('voice').textContent='Stop command received.';document.getElementById('status').textContent='Stop requested.'}else if(transcript){document.getElementById('voice').textContent='Recognised. Sending to conversation…';let outcome=await sendChat(transcript);document.getElementById('voice').textContent=outcome==='confirmation-pending'?'Request sent. Say “yes” to run it as a desktop task, or choose No in the conversation.':outcome==='confirmed'?'Confirmation received. Desktop task started.':outcome==='declined'?'Okay, desktop task cancelled.':'Voice message sent to conversation.'}else{document.getElementById('voice').textContent=d.message||'No speech detected.'}}catch(e){document.getElementById('voice').textContent=e.message}}
 async function cancelDictation(){try{await api('/api/voice/cancel',{});document.getElementById('voice').textContent='Dictation cancelled.'}catch(e){document.getElementById('voice').textContent=e.message}}
-async function start(){try{let task=document.getElementById('task').value.trim();if(!task)throw Error('Add an instruction to the task box first.');let d=await api('/api/agent/start',{task});document.getElementById('status').textContent='Task started';poll()}catch(e){document.getElementById('status').textContent=e.message}}
+async function start(){let task=document.getElementById('task').value.trim();if(!task){document.getElementById('status').textContent='Add an instruction to the task box first.';return}if(pendingDesktopTask){document.getElementById('status').textContent='Please approve or decline the pending task in the conversation first.';return}await sendChat(task)}
+async function startApprovedTask(task,token){try{document.getElementById('task').value=task;document.getElementById('status').textContent='Confirmation received. Starting the desktop task…';await api('/api/agent/start',{task,approval_token:token});document.getElementById('status').textContent='Task started';poll()}catch(e){document.getElementById('status').textContent=e.message}}
 async function stop(){try{await api('/api/agent/stop',{});document.getElementById('status').textContent='Stop requested'}catch(e){document.getElementById('status').textContent=e.message}}
 async function refresh(){try{let d=await api('/api/desktop/screen');let screen=document.getElementById('screen');screen.src='data:image/jpeg;base64,'+d.image;screen.hidden=false;document.getElementById('screenPlaceholder').hidden=true}catch(e){document.getElementById('status').textContent=e.message}}
 async function poll(){try{let d=await api('/api/agent/status');document.getElementById('status').textContent=d.state+' — '+d.message;document.getElementById('log').textContent=JSON.stringify(d,null,2);if(d.state==='running'||d.state==='stopping'){await refresh();setTimeout(poll,900)}else await refresh()}catch(e){document.getElementById('status').textContent=e.message}}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
 </script></body></html>"""
     return html.replace("LAZY 6.0", f"LAZY {app.version}")
+
+AGENT_APPROVAL_TTL_SECONDS = 120
+_pending_agent_approvals = {}
+_agent_approval_lock = threading.Lock()
+
+
+def issue_agent_approval(task: str) -> str:
+    """Issue a short-lived, one-time approval token for one exact desktop task."""
+    token = secrets.token_urlsafe(32)
+    now = time.monotonic()
+    with _agent_approval_lock:
+        expired = [key for key, value in _pending_agent_approvals.items()
+                   if value["expires_at"] <= now]
+        for key in expired:
+            _pending_agent_approvals.pop(key, None)
+        while len(_pending_agent_approvals) >= 32:
+            _pending_agent_approvals.pop(next(iter(_pending_agent_approvals)))
+        _pending_agent_approvals[token] = {
+            "task": task,
+            "expires_at": now + AGENT_APPROVAL_TTL_SECONDS,
+        }
+    return token
+
+
+def consume_agent_approval(token: str, task: str) -> bool:
+    """Atomically consume an approval; tokens cannot be reused or transferred."""
+    if not isinstance(token, str) or not token or not isinstance(task, str):
+        return False
+    now = time.monotonic()
+    with _agent_approval_lock:
+        approval = _pending_agent_approvals.pop(token, None)
+    return bool(
+        approval
+        and now < approval["expires_at"]
+        and secrets.compare_digest(approval["task"], task)
+    )
+
+
+def revoke_agent_approval(token: str) -> None:
+    if not isinstance(token, str) or not token:
+        return
+    with _agent_approval_lock:
+        _pending_agent_approvals.pop(token, None)
+
+
+def clear_pending_agent_approvals() -> None:
+    with _agent_approval_lock:
+        _pending_agent_approvals.clear()
+
 
 @app.post("/api/chat")
 async def chat(request: Request,payload: dict):
@@ -537,6 +587,7 @@ async def chat(request: Request,payload: dict):
         total+=len(content)
         safe.append({"role":item["role"],"content":content})
     if total>12000: raise HTTPException(422,detail="Conversation context is too large; start a new conversation.")
+    clear_pending_agent_approvals()
     voice.discard_interrupted_remainder()
     try:
         async with httpx.AsyncClient(timeout=90.0) as client:
@@ -553,7 +604,9 @@ async def chat(request: Request,payload: dict):
         task=structured.get("desktop_task") if isinstance(structured,dict) else None
         if not isinstance(reply,str) or not reply.strip(): raise ValueError("The chat model returned an invalid reply.")
         if not isinstance(task,str) or not task.strip() or len(task)>2000: task=None
-        return {"reply":reply.strip(),"desktop_task":task.strip() if task else None,"model":CHAT_MODEL}
+        task = task.strip() if task else None
+        approval_token = issue_agent_approval(task) if task else None
+        return {"reply":reply.strip(),"desktop_task":task,"approval_token":approval_token,"model":CHAT_MODEL}
     except (httpx.HTTPError,ValueError) as exc:
         raise HTTPException(503,detail=f"Local chat model unavailable: {exc}") from exc
 
@@ -569,11 +622,21 @@ async def desktop_screen(request: Request):
     try:return {"image":capture_screen(),"format":"jpeg"}
     except Exception as exc:raise HTTPException(503,detail=f"Screen capture failed: {exc}") from exc
 
+@app.post("/api/agent/approval/cancel")
+async def agent_approval_cancel(request: Request,payload: dict):
+    require_local(request)
+    revoke_agent_approval(payload.get("approval_token"))
+    return {"status":"cancelled"}
+
 @app.post("/api/agent/start")
 async def agent_start(request: Request,payload: dict):
     require_local(request)
     task=payload.get("task")
-    if not isinstance(task,str):raise HTTPException(422,detail="Task must be text.")
+    if not isinstance(task,str) or not task.strip():
+        raise HTTPException(422,detail="Task must contain text.")
+    token=payload.get("approval_token")
+    if not consume_agent_approval(token,task):
+        raise HTTPException(403,detail="A fresh confirmation is required before this desktop task can start.")
     try:return agent.start(task)
     except ValueError as exc:raise HTTPException(422,detail=str(exc)) from exc
     except RuntimeError as exc:raise HTTPException(409,detail=str(exc)) from exc
