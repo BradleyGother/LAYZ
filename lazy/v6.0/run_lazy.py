@@ -34,8 +34,14 @@ def show_startup_version(version: str, stream=None) -> None:
         try:
             import ctypes
 
-            kernel32 = ctypes.windll.kernel32
-            handle = kernel32.GetStdHandle(-11)
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel32.GetStdHandle.argtypes = [ctypes.c_uint32]
+            kernel32.GetStdHandle.restype = ctypes.c_void_p
+            kernel32.GetConsoleMode.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32)]
+            kernel32.GetConsoleMode.restype = ctypes.c_int
+            kernel32.SetConsoleMode.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+            kernel32.SetConsoleMode.restype = ctypes.c_int
+            handle = kernel32.GetStdHandle(0xFFFFFFF5)
             mode = ctypes.c_uint()
             if handle and kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
                 if kernel32.SetConsoleMode(handle, mode.value | 0x0004):
