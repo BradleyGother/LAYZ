@@ -104,3 +104,12 @@ def test_homepage_displays_installed_version():
     assert response.status_code == 200
     assert "<title>LAZY 6.0.1</title>" in response.text
     assert "<h1>LAZY 6.0.1 <small>Development</small></h1>" in response.text
+
+def test_homepage_shows_preview_info_placeholder_without_broken_image():
+    with TestClient(app.app) as client:
+        response = client.get("/")
+    assert response.status_code == 200
+    assert 'id="screenPlaceholder"' in response.text
+    assert 'class="info-icon"' in response.text
+    assert "Desktop preview appears when refreshed." in response.text
+    assert 'id="screen" class="screen" alt="Desktop screen preview" hidden' in response.text
