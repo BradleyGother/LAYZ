@@ -275,6 +275,55 @@ def test_agent_directly_opens_movie_images_in_approved_chrome(monkeypatch):
     assert controller.status()["steps"] == 4
 
 
+
+@pytest.mark.parametrize("task,expected_query", [
+    ("open chrome and search for cats", "cats"),
+    ("Please open Google Chrome and search for baby cats.", "baby+cats"),
+])
+def test_extract_chrome_search_request_builds_fixed_google_url(task, expected_query):
+    assert agent_runtime.extract_chrome_search_request(task) == (
+        "https://www.google.com/search?q=" + expected_query
+    )
+
+
+def test_extract_chrome_search_request_rejects_other_or_unsafe_tasks():
+    assert agent_runtime.extract_chrome_search_request("Open Chrome") is None
+    assert agent_runtime.extract_chrome_search_request("Search for cats in Firefox") is None
+    assert agent_runtime.extract_chrome_search_request("Open Terminal and search for cats") is None
+
+
+def test_agent_directly_runs_explicit_chrome_search_instead_of_single_vision_click(monkeypatch):
+    executed = []
+    monkeypatch.setattr(
+        agent_runtime,
+        "execute_action",
+        lambda action: executed.append(action) or {
+            "status": {
+                "launch_search": "search_launched",
+                "hotkey": "shortcut_pressed",
+                "type": "typed",
+                "press": "key_pressed",
+            }[action["type"]]
+        },
+    )
+    controller = agent_runtime.AgentController("http://127.0.0.1:11434", "qwen2.5vl:3b")
+    monkeypatch.setattr(controller, "_plan", lambda screenshot: (_ for _ in ()).throw(
+        AssertionError("Explicit Chrome search must not rely on a single vision action.")
+    ))
+    monkeypatch.setattr(controller._stop, "wait", lambda timeout: False)
+    controller._task = "open chrome and search for cats"
+    controller._run()
+    assert executed == [
+        {"type": "launch_search", "application": "Google Chrome"},
+        {"type": "hotkey", "text": "ctrl+l"},
+        {"type": "type", "text": "https://www.google.com/search?q=cats"},
+        {"type": "press", "key": "enter"},
+    ]
+    assert controller.status()["state"] == "completed"
+    assert controller.status()["steps"] == 4
+    assert controller.status()["last_action"]["result"]["status"] == "key_pressed"
+
+
 def test_extract_simple_open_request_is_narrow_and_validated():
     assert agent_runtime.extract_simple_open_request("Open Notepad") == ("notepad", None)
     assert agent_runtime.extract_simple_open_request("Please open Notepad and type Hello.") == ("notepad", "Hello.")
