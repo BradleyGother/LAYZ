@@ -36,9 +36,9 @@ def make_red_square_png() -> str:
         body = kind + payload
         return struct.pack(">I", len(payload)) + body + struct.pack(">I", zlib.crc32(body) & 0xffffffff)
     width = height = 64
-    scanline = b"\\x00" + (b"\\xff\\x00\\x00" * width)
+    scanline = bytes([0]) + (bytes([255, 0, 0]) * width)
     raw = scanline * height
-    png = (b"\\x89PNG\\r\\n\\x1a\\n"
+    png = (bytes.fromhex("89504e470d0a1a0a")
            + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
            + chunk(b"IDAT", zlib.compress(raw))
            + chunk(b"IEND", b""))
