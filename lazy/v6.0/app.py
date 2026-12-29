@@ -113,8 +113,25 @@ class ContinuousVoiceListener:
                 "type": "barge_in" if barge_in else "speech_activity",
             })
 
+    @staticmethod
+    def _is_credible_barge_in(partial):
+        """Reject short AEC/TTS echo fragments before interrupting local speech."""
+        words = str(partial or "").lower().split()
+        if not words:
+            return False
+        normalized = " ".join(words)
+        interrupt_words = {"stop", "wait", "no", "hey", "lazy", "cancel", "pause"}
+        if normalized in interrupt_words:
+            return True
+        echo_fillers = {"a", "an", "the", "uh", "um", "er", "hmm", "mm", "ah", "oh"}
+        if all(word in echo_fillers for word in words):
+            return False
+        if len(words) >= 2:
+            return True
+        return len(words[0]) >= 5
+
     def _handle_partial_speech(self):
-        """Stop current TTS on the first cleaned partial from the user's microphone."""
+        """Interrupt current TTS after a credible user-speech partial is detected."""
         interrupted = bool(self.voice and self.voice.is_speaking())
         if interrupted:
             self.voice.stop_speaking(preserve_remainder=True)
@@ -146,6 +163,9 @@ class ContinuousVoiceListener:
                 self.message = "Listening locally with echo cancellation and Hush noise filtering. Audio is never recorded."
             speech_active = False
             last_activity_publish = 0.0
+            speech_during_tts = False
+            barge_in_triggered = False
+            was_tts_active = False
             while not self.stop_event.is_set():
                 if self.pause_event.is_set():
                     pipeline.clear_pending_audio()
@@ -154,6 +174,17 @@ class ContinuousVoiceListener:
                     last_activity_publish = 0.0
                     self.stop_event.wait(0.05)
                     continue
+                tts_active = bool(self.voice and self.voice.is_speaking())
+                if was_tts_active and not tts_active and not barge_in_triggered:
+                    # Discard the tiny queued tail of LAZY's own playback and
+                    # reset Vosk so an echo fragment cannot become a chat message.
+                    pipeline.clear_pending_audio()
+                    recognizer = KaldiRecognizer(self.model, SAMPLE_RATE)
+                    speech_active = False
+                    last_activity_publish = 0.0
+                    speech_during_tts = False
+                was_tts_active = tts_active
+
                 pcm = pipeline.read_pcm(timeout=0.2)
                 if pcm is None:
                     continue
@@ -162,14 +193,31 @@ class ContinuousVoiceListener:
                 if accepted:
                     speech_active = False
                     last_activity_publish = 0.0
-                    if text:
+                    if text and (not speech_during_tts or barge_in_triggered):
                         self._publish(text)
+                    # An endpoint heard during TTS without a credible barge-in
+                    # is playback echo, not a new user utterance.
+                    speech_during_tts = False
+                    barge_in_triggered = False
                     del text
                 elif text:
                     now = time.monotonic()
-                    if not speech_active:
-                        # First cleaned partial interrupts LAZY immediately.
-                        self._handle_partial_speech()
+                    if tts_active:
+                        speech_during_tts = True
+                        if (not barge_in_triggered
+                                and self._is_credible_barge_in(text)):
+                            self._handle_partial_speech()
+                            barge_in_triggered = True
+                            speech_active = True
+                            last_activity_publish = now
+                        elif barge_in_triggered and now - last_activity_publish >= 0.35:
+                            self._publish_activity()
+                            last_activity_publish = now
+                    elif speech_during_tts and not barge_in_triggered:
+                        # Do not surface a trailing partial from LAZY's own audio.
+                        pass
+                    elif not speech_active:
+                        self._publish_activity()
                         speech_active = True
                         last_activity_publish = now
                     elif now - last_activity_publish >= 0.35:
@@ -283,7 +331,7 @@ def install_voice_controls(app, voice):
 <div id="alwaysVoiceStatus" class="muted" style="margin-top:6px">AEC + Hush noise filtering ready. No audio recordings are stored.</div>
 <div class="muted" style="margin-top:6px">Short in-memory buffers only: up to 0.5 seconds for AEC capture and 120 ms of cleaned audio. No audio cache files are written.</div>
 <div class="muted" style="margin-top:6px">Talk over LAZY to interrupt him. He pauses and waits until you finish.</div>
-<div class="muted" style="margin-top:6px">Time until LAZY responds (resets when you speak): <span id="alwaysVoiceCountdown" aria-live="polite" style="font-weight:600;font-variant-numeric:tabular-nums"></span></div>
+<div class="muted" style="margin-top:6px">Voice state / response timer: <span id="alwaysVoiceCountdown" aria-live="polite" style="font-weight:600;font-variant-numeric:tabular-nums">Listening — speak when ready</span></div>
 <div class="muted" style="margin-top:0">Voice commands: start recording, stop recording, cancel recording, run task, stop task, refresh screen preview, expand task diagnostics, copy task diagnostics, paste clipboard, check for updates, install update and restart, turn voice replies on or off.</div>
 </div>
 <script>
@@ -292,8 +340,9 @@ def install_voice_controls(app, voice):
  if(!toggle||!status)return;
  const SPEECH_END_SILENCE_MS=3000;
  let sequence=0, pollTimer=null, speechTimer=null, speechDeadline=0, pendingSpeech=[], lastCommand='', lastCommandAt=0;
+ function setVoicePhase(phase){countdown.textContent=phase}
  async function post(url,data={}){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw Error(d.detail||'Request failed');return d}
- function armSpeechTimer(){if(speechTimer)clearInterval(speechTimer);speechDeadline=Date.now()+SPEECH_END_SILENCE_MS;countdown.textContent='Reply in 3…';speechTimer=setInterval(async()=>{const remaining=speechDeadline-Date.now();const seconds=Math.max(0,Math.ceil(remaining/1000));countdown.textContent=seconds>0?('Reply in '+seconds+'…'):'Reply in 0';if(remaining<=0){clearInterval(speechTimer);speechTimer=null;countdown.textContent='Reply in 0';const utterance=pendingSpeech.join(' ').trim();pendingSpeech=[];speechDeadline=0;if(utterance)await command(utterance)}},100)}
+ function armSpeechTimer(){if(speechTimer)clearInterval(speechTimer);speechDeadline=Date.now()+SPEECH_END_SILENCE_MS;countdown.textContent='Listening · reply in 3…';speechTimer=setInterval(async()=>{const remaining=speechDeadline-Date.now();const seconds=Math.max(0,Math.ceil(remaining/1000));countdown.textContent=seconds>0?('Listening · reply in '+seconds+'…'):'Processing your message…';if(remaining<=0){clearInterval(speechTimer);speechTimer=null;const utterance=pendingSpeech.join(' ').trim();pendingSpeech=[];speechDeadline=0;if(utterance){await command(utterance);if(!speechTimer&&countdown.textContent==='Processing your message…')setVoicePhase('Listening — speak when ready')}else setVoicePhase('Listening — speak when ready')}},100)}
  function queueSpeech(raw){if(!raw||!raw.trim())return;pendingSpeech.push(raw.trim());let size=pendingSpeech.reduce((n,x)=>n+x.length,0);while(size>4000&&pendingSpeech.length){size-=pendingSpeech.shift().length}if(pendingSpeech.length>32)pendingSpeech=pendingSpeech.slice(-32);if(!speechTimer)armSpeechTimer()}
  function noteSpeechActivity(){armSpeechTimer()}
  async function enable(on){try{const d=await post('/api/voice/always-on',{enabled:on});status.textContent=d.message||'Microphone state changed.';if(on)poll();else{if(pollTimer)clearTimeout(pollTimer);if(speechTimer)clearInterval(speechTimer);pollTimer=null;speechTimer=null;speechDeadline=0;pendingSpeech=[];countdown.textContent=''}}catch(e){toggle.checked=false;status.textContent=e.message}}
@@ -412,7 +461,7 @@ function isYes(text){return /^(yes|yeah|yep|sure|do it|run it|go ahead|please do
 function isNo(text){return /^(no|no thanks|not now|cancel|leave it|just chat)[.!\\s]*$/i.test(text.trim())}
 function historyWithinLimits(messages){return messages.length<=40&&messages.reduce((total,item)=>total+item.content.length,0)<=12000}
 function prepareChatHistory(message){let next=[...chatHistory,{role:'user',content:message}];if(historyWithinLimits(next))return next;let trimmed=[...next],removed=0;while(!historyWithinLimits(trimmed)){trimmed.shift();removed++}if(!confirm('This conversation has reached LAZY’s local chat limit. To continue, LAZY needs to remove '+removed+' older message(s) from the model context. They will remain visible in the chat window, but the local model will no longer receive them. Do you want to continue?'))return null;return trimmed}
-async function sendChat(text){let input=document.getElementById('chatInput');if(text===undefined){if(speechTimer)clearInterval(speechTimer);speechTimer=null;speechDeadline=0;pendingSpeech=[];countdown.textContent=''}let message=(text??input.value).trim();if(!message)return;if(pendingDesktopTask&&isYes(message)){input.value='';addMessage('user',message);await confirmDesktopTask(true);return 'confirmed'}if(pendingDesktopTask&&isNo(message)){input.value='';addMessage('user',message);await confirmDesktopTask(false);return 'declined'}if(pendingDesktopTask)pendingDesktopTask=null;let nextHistory=prepareChatHistory(message);if(!nextHistory)return 'history-clear-declined';input.value='';chatHistory=nextHistory;addMessage('user',message);input.disabled=true;try{let d=await api('/api/chat',{messages:chatHistory});chatHistory.push({role:'assistant',content:d.reply});addMessage('assistant',d.reply,d.desktop_task||null);if(voiceReplies){try{await api('/api/voice/speak',{text:d.reply.slice(0,5000)})}catch(e){document.getElementById('voice').textContent=e.message}}return d.desktop_task?'confirmation-pending':'sent'}catch(e){chatHistory.pop();addMessage('assistant','I could not reach the local chat model: '+e.message);return 'error'}finally{input.disabled=false;input.focus()}}
+async function sendChat(text){let input=document.getElementById('chatInput');if(text===undefined){if(speechTimer)clearInterval(speechTimer);speechTimer=null;speechDeadline=0;pendingSpeech=[];countdown.textContent=''}let message=(text??input.value).trim();if(!message)return;if(toggle.checked)setVoicePhase('Processing your message…');if(pendingDesktopTask&&isYes(message)){input.value='';addMessage('user',message);await confirmDesktopTask(true);return 'confirmed'}if(pendingDesktopTask&&isNo(message)){input.value='';addMessage('user',message);await confirmDesktopTask(false);return 'declined'}if(pendingDesktopTask)pendingDesktopTask=null;let nextHistory=prepareChatHistory(message);if(!nextHistory)return 'history-clear-declined';input.value='';chatHistory=nextHistory;addMessage('user',message);input.disabled=true;try{let d=await api('/api/chat',{messages:chatHistory});chatHistory.push({role:'assistant',content:d.reply});addMessage('assistant',d.reply,d.desktop_task||null);if(voiceReplies){if(toggle.checked)setVoicePhase('Speaking…');try{await api('/api/voice/speak',{text:d.reply.slice(0,5000)})}catch(e){document.getElementById('voice').textContent=e.message}}return d.desktop_task?'confirmation-pending':'sent'}catch(e){chatHistory.pop();addMessage('assistant','I could not reach the local chat model: '+e.message);return 'error'}finally{input.disabled=false;input.focus();if(toggle.checked&&!speechTimer&&!pendingSpeech.length)setVoicePhase('Listening — speak when ready')}}
 document.getElementById('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat()}});
 function toggleSpeech(){voiceReplies=!voiceReplies;document.getElementById('speech').textContent=voiceReplies?'Voice replies: on':'Voice replies: off'}
 async function listen(){try{await api('/api/voice/start',{});document.getElementById('voice').textContent='Listening locally. Speak naturally, then select Finish speaking.'}catch(e){document.getElementById('voice').textContent=e.message}}
