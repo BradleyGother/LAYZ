@@ -128,3 +128,196 @@ def test_always_on_listener_publishes_speech_activity_events():
     event = listener.events_buffer[-1]
     assert event["type"] == "speech_activity"
     assert "text" not in event
+
+
+def test_tts_can_be_interrupted_and_retains_only_unspoken_text(monkeypatch):
+    import sys
+    import threading
+    import types
+
+    class FakeSpeechEngine:
+        def __init__(self):
+            self.callbacks = {}
+            self.started = threading.Event()
+            self.stopped = threading.Event()
+
+        def setProperty(self, *_args):
+            pass
+
+        def connect(self, name, callback):
+            self.callbacks[name] = callback
+
+        def say(self, _text):
+            pass
+
+        def runAndWait(self):
+            self.callbacks["started-word"]("utterance", 6, 5)
+            self.started.set()
+            self.stopped.wait(2.0)
+
+        def stop(self):
+            self.stopped.set()
+
+    fake = FakeSpeechEngine()
+    monkeypatch.setitem(sys.modules, "pyttsx3", types.SimpleNamespace(init=lambda: fake))
+    engine = voice_engine.VoiceEngine()
+    worker = threading.Thread(target=engine.speak, args=("Hello world from LAZY",))
+    worker.start()
+
+    assert fake.started.wait(1.0)
+    assert engine.is_speaking() is True
+    assert engine.stop_speaking(preserve_remainder=True) is True
+    worker.join(timeout=2.0)
+
+    assert not worker.is_alive()
+    assert engine.is_speaking() is False
+    assert engine.take_interrupted_remainder() == "world from LAZY"
+    assert engine.take_interrupted_remainder() is None
+
+
+def test_stopping_voice_without_continue_discards_remainder():
+    engine = voice_engine.VoiceEngine()
+    engine._interrupted_remainder = "unspoken words"
+    assert engine.stop_speaking(preserve_remainder=False) is False
+    assert engine.take_interrupted_remainder() is None
+
+
+def test_dependency_plan_rejects_replacement_of_existing_audio_packages():
+    plan = {
+        "install": [
+            {"metadata": {"name": "sounddevice", "version": "0.5.7"}},
+            {"metadata": {"name": "voice-denoisers", "version": "0.3.0"}},
+        ]
+    }
+    installed = {"sounddevice": "0.5.6"}
+    assert voice_engine._planned_package_replacements(plan, installed) == [
+        "sounddevice 0.5.6 -> 0.5.7"
+    ]
+
+
+def test_local_audio_pipeline_uses_only_bounded_cleaned_frames(monkeypatch):
+    import sys
+    import types
+    import numpy as np
+
+    created = {}
+
+    class FakeOutputStream:
+        def __init__(self, **kwargs):
+            self.kwargs = kwargs
+            self.stopped = False
+            self.closed = False
+
+        def start(self):
+            self.kwargs["callback"](np.ones((16, self.kwargs["channels"]), dtype=np.float32),
+                                    16, None, None)
+
+        def stop(self):
+            self.stopped = True
+
+        def close(self):
+            self.closed = True
+
+    class FakeResampler:
+        def __init__(self, *_args, **_kwargs):
+            pass
+
+        def resample_chunk(self, samples, last=False):
+            return samples[::3].astype(np.float32)
+
+    class FakeHush:
+        def __init__(self):
+            self.closed = False
+
+        def push(self, samples):
+            return samples
+
+        def close(self):
+            self.closed = True
+
+    class FakeAecCapture:
+        def __init__(self, config, *, on_frame, output_dir, console_diagnostics):
+            created["config"] = config
+            created["output_dir"] = output_dir
+            created["console_diagnostics"] = console_diagnostics
+            created["callback"] = on_frame
+            self.running = False
+
+        def start(self):
+            self.running = True
+            # The callback receives raw/reference fields too, but the pipeline
+            # is expected to retain only microphone_clean.
+            self._frame = types.SimpleNamespace(
+                microphone_clean=tuple([0.25] * 960),
+                microphone_raw=tuple([0.75] * 960),
+                reference=tuple([0.5] * 960),
+            )
+            created["callback"](self._frame)
+
+        def status(self):
+            return types.SimpleNamespace(
+                running=self.running, error=None,
+                reference_error=None, microphone_error=None,
+            )
+
+        def stop(self):
+            self.running = False
+
+    fake_sd = types.SimpleNamespace(
+        OutputStream=FakeOutputStream,
+        query_devices=lambda **_kwargs: {"max_output_channels": 2},
+    )
+    fake_soxr = types.SimpleNamespace(ResampleStream=FakeResampler)
+    fake_denoise = types.SimpleNamespace(Hush=FakeHush)
+    fake_echoff = types.SimpleNamespace(
+        AecCapture=FakeAecCapture,
+        AecConfig=lambda **kwargs: types.SimpleNamespace(**kwargs),
+    )
+
+    monkeypatch.setattr(voice_engine, "ensure_local_audio_dependencies",
+                        lambda: {"status": "ready", "installed": 0})
+    monkeypatch.setitem(sys.modules, "sounddevice", fake_sd)
+    monkeypatch.setitem(sys.modules, "soxr", fake_soxr)
+    monkeypatch.setitem(sys.modules, "denoise_rs", fake_denoise)
+    monkeypatch.setitem(sys.modules, "echoff", fake_echoff)
+
+    pipeline = voice_engine.LocalVoiceAudioPipeline(output_queue_frames=2)
+    pipeline.start()
+    assert created["output_dir"] is None
+    assert created["console_diagnostics"] is False
+    assert created["config"].queue_fatal_s == 0.5
+    assert pipeline.status()["max_queued_clean_audio_ms"] == 40
+
+    # Queue contains only cleaned microphone values, not the whole AEC frame.
+    queued = pipeline._frames.get_nowait()
+    assert isinstance(queued, tuple)
+    assert len(queued) == 960
+    assert set(queued) == {0.25}
+
+    created["callback"](types.SimpleNamespace(
+        microphone_clean=tuple([0.5] * 960),
+        microphone_raw=tuple([0.9] * 960),
+        reference=tuple([0.8] * 960),
+    ))
+    pcm = pipeline.read_pcm(timeout=0.1)
+    assert pcm is not None
+    assert len(pcm) == 320 * 2
+    assert pipeline.status()["records_to_disk"] is False
+
+    pipeline.close()
+    assert pipeline.status()["running"] is False
+    assert pipeline.status()["queued_clean_frames"] == 0
+
+
+def test_local_audio_pipeline_drops_oldest_frame_when_queue_is_full():
+    from types import SimpleNamespace
+
+    pipeline = voice_engine.LocalVoiceAudioPipeline(output_queue_frames=2)
+    pipeline._on_aec_frame(SimpleNamespace(microphone_clean=[0.1]))
+    pipeline._on_aec_frame(SimpleNamespace(microphone_clean=[0.2]))
+    pipeline._on_aec_frame(SimpleNamespace(microphone_clean=[0.3]))
+
+    assert pipeline._frames.qsize() == 2
+    assert pipeline._frames.get_nowait() == (0.2,)
+    assert pipeline._frames.get_nowait() == (0.3,)
+    assert pipeline.dropped_clean_frames == 1
