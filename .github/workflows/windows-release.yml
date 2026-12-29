@@ -28,6 +28,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Select version and prepare Windows distribution
+        id: prepare
         shell: pwsh
         run: |
           if ("${{ github.event_name }}" -eq "workflow_dispatch") {
@@ -64,9 +65,10 @@ jobs:
           Remove-Item "$package/.lazy_update" -Recurse -Force -ErrorAction SilentlyContinue
           Compress-Archive -Path $package -DestinationPath "$package.zip" -Force
 
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "release_name=$releaseName" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "release_notes=$releaseNotes" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "LAZY_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append
-          "LAZY_RELEASE_NAME=$releaseName" | Out-File -FilePath $env:GITHUB_ENV -Append
-          "LAZY_RELEASE_NOTES=$releaseNotes" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Verify package contents
         shell: pwsh
@@ -85,10 +87,10 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ env.LAZY_VERSION }}
-          name: ${{ env.LAZY_RELEASE_NAME }}
+          tag_name: v${{ steps.prepare.outputs.version }}
+          name: ${{ steps.prepare.outputs.release_name }}
           target_commitish: main
           generate_release_notes: true
-          body: ${{ env.LAZY_RELEASE_NOTES }}
-          files: LAZY-${{ env.LAZY_VERSION }}-Windows.zip
+          body: ${{ steps.prepare.outputs.release_notes }}
+          files: LAZY-${{ steps.prepare.outputs.version }}-Windows.zip
           fail_on_unmatched_files: true
