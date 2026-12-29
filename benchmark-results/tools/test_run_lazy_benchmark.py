@@ -74,10 +74,16 @@ class BenchmarkRunnerTests(unittest.TestCase):
             result = runner.run_benchmark("http://127.0.0.1:8766", "http://127.0.0.1:11434", 1)
 
         self.assertEqual(result["software"]["lazy_version"], "6.0.8")
+        self.assertEqual(result["application_metrics"]["lazy_version_source"], "GET /health -> version")
         self.assertEqual(result["application_metrics"]["chat_round_trip_seconds"], 0.5)
         self.assertEqual(result["device_results"][0]["status"], "PASS")
         self.assertEqual(result["device_results"][0]["backend"], "Ollama GPU backend")
         self.assertEqual(result["protocol"]["runs_per_test"], 1)
+
+    def test_missing_lazy_version_fails_closed(self):
+        with patch.object(runner, "timed_request", return_value=(0.01, {"status": "ok"})):
+            with self.assertRaisesRegex(RuntimeError, "exact application version"):
+                runner.run_benchmark("http://127.0.0.1:8766", "http://127.0.0.1:11434", 1)
 
     def test_missing_models_fail_without_downloading(self):
         def timed(url, payload=None, timeout=90):
