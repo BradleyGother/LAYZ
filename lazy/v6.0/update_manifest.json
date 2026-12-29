@@ -1,6 +1,6 @@
 {
-  "version": "6.0.18",
-  "notes": "LAZY 6.0.18 makes the desktop chat interface compact: six most recent messages remain visible, bot and user bubbles use tighter spacing and smaller text, and the desktop layout uses the available viewport height to keep conversation, input, voice controls and desktop tools together. The model's separate local conversation context remains unchanged. Mobile and narrow screens retain normal scrolling. All processing remains local/offline; pinned supporting software and models are unchanged.",
+  "version": "6.0.19",
+  "notes": "LAZY 6.0.19 makes the desktop chat interface compact: six most recent messages remain visible, bot and user bubbles use tighter spacing and smaller text, and the desktop layout uses the available viewport height to keep conversation, input, voice controls and desktop tools together. The model's separate local conversation context remains unchanged. Mobile and narrow screens retain normal scrolling. All processing remains local/offline; pinned supporting software and models are unchanged.",
   "pip_packages": [
     "echoff==0.3.0",
     "livekit==1.1.18",
@@ -11,7 +11,7 @@
   "files": [
     {
       "name": "app.py",
-      "git_blob_sha": "d7fe63d0d001153dd04e54a043e0b09e6d039b0f"
+      "git_blob_sha": "dcc407e642f5a51be1041a2d6662d13001624202"
     },
     {
       "name": "update_manager.py",
