@@ -40,6 +40,16 @@ def test_hotkey_rejects_paste_shortcut():
     with pytest.raises(ValueError):
         desktop_agent.execute_action({"type":"hotkey","text":"ctrl+v"})
 
+def test_direct_chrome_launch_uses_approved_start_menu_route(monkeypatch):
+    calls=[]
+    monkeypatch.setattr(desktop_agent.pyautogui,"press",lambda key:calls.append(("press",key)))
+    monkeypatch.setattr(desktop_agent.pyautogui,"write",lambda text,interval:calls.append(("write",text)))
+    monkeypatch.setattr(desktop_agent.time,"sleep",lambda seconds:None)
+    result=desktop_agent.execute_action({"type":"launch","application":"Google Chrome"})
+    assert result=={"status":"search_launched","application":"Google Chrome"}
+    assert calls[0]==("press","win")
+    assert ("write","Google Chrome") in calls
+
 def test_launch_search_uses_start_menu_without_shell(monkeypatch):
     calls=[]
     monkeypatch.setattr(desktop_agent.pyautogui,"press",lambda key:calls.append(("press",key)))
