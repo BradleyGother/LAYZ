@@ -1,8 +1,8 @@
-# LAZY 6.0.16 — Public Preview
+# LAZY 6.0.17 — Public Preview
 
 > Public testing preview. This is not yet a production release. LAZY 5.4.1 remains available separately as the legacy rollback version.
 
-LAZY 6.0.16 is a local-first Windows assistant with two deliberately separate modes: conversational chat and an explicitly started desktop task runner.
+LAZY 6.0.17 is a local-first Windows assistant with two deliberately separate modes: conversational chat and an explicitly started desktop task runner.
 
 ## Current preview features
 
