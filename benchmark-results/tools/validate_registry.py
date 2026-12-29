@@ -57,6 +57,20 @@ def validate(path: Path):
             fail(path, "text throughput must be non-negative")
         if result.get("vision", {}).get("average_wall_seconds", -1) < 0:
             fail(path, "vision wall time must be non-negative")
+    application = data.get("application_metrics")
+    if application is not None:
+        if not isinstance(application, dict):
+            fail(path, "application_metrics must be an object")
+        for key in ("lazy_health_latency_seconds", "desktop_status_latency_seconds", "chat_round_trip_seconds"):
+            value = application.get(key)
+            if value is not None and (not isinstance(value, (int, float)) or value < 0):
+                fail(path, f"application_metrics.{key} must be a non-negative number")
+        if "desktop_available" in application and not isinstance(application["desktop_available"], bool):
+            fail(path, "application_metrics.desktop_available must be boolean")
+        for key in ("text_inference", "vision_inference"):
+            value = application.get(key)
+            if value is not None and not isinstance(value, dict):
+                fail(path, f"application_metrics.{key} must be an object")
     walk_privacy(data, path)
     return data["record_id"]
 
