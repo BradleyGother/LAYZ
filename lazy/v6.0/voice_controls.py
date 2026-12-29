@@ -8,12 +8,14 @@ import time
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
 from voice_engine import SAMPLE_RATE, resolve_model_path
+from desktop_agent import execute_action
 
 
 class ContinuousVoiceListener:
     def __init__(self):
         self.lock = threading.Lock()
         self.stop_event = threading.Event()
+        self.pause_event = threading.Event()
         self.worker = None
         self.events_buffer = collections.deque(maxlen=80)
         self.sequence = 0
@@ -38,6 +40,12 @@ class ContinuousVoiceListener:
             self.worker = threading.Thread(target=self._run, args=(model_path,), daemon=True)
             self.worker.start()
             return {"state": "starting", "message": "Starting local microphone."}
+
+    def pause(self):
+        self.pause_event.set()
+
+    def resume(self):
+        self.pause_event.clear()
 
     def stop(self):
         self.stop_event.set()
@@ -91,6 +99,15 @@ class ContinuousVoiceListener:
             with sd.RawInputStream(samplerate=SAMPLE_RATE, blocksize=4000, dtype="int16",
                                    channels=1, callback=callback):
                 while not self.stop_event.is_set():
+                    if self.pause_event.is_set():
+                        while True:
+                            try:
+                                audio_queue.get_nowait()
+                            except queue.Empty:
+                                break
+                        recognizer = KaldiRecognizer(self.model, SAMPLE_RATE)
+                        time.sleep(0.1)
+                        continue
                     try:
                         chunk = audio_queue.get(timeout=0.2)
                     except queue.Empty:
@@ -116,7 +133,7 @@ class ContinuousVoiceListener:
         self.stop()
 
 
-def install_voice_controls(app):
+def install_voice_controls(app, voice):
     listener = ContinuousVoiceListener()
     router = APIRouter()
 
