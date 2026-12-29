@@ -157,7 +157,26 @@ def install_voice_controls(app, voice):
             raise HTTPException(403, "LAZY voice control is local-PC only.")
         return listener.events(after)
 
+    @router.post("/api/voice/paste")
+    async def paste_to_active_window(request: Request):
+        host = request.client.host if request.client else ""
+        if host not in {"127.0.0.1", "::1", "localhost", "testclient"}:
+            raise HTTPException(403, "LAZY desktop control is local-PC only.")
+        try:
+            return execute_action({"type": "hotkey", "text": "ctrl+v"})
+        except Exception as exc:
+            raise HTTPException(503, str(exc)) from exc
+
     app.include_router(router)
+
+    original_speak = voice.speak
+    def speak_without_microphone_loopback(text):
+        listener.pause()
+        try:
+            return original_speak(text)
+        finally:
+            listener.resume()
+    voice.speak = speak_without_microphone_loopback
 
     @app.middleware("http")
     async def inject_voice_controls(request: Request, call_next):
