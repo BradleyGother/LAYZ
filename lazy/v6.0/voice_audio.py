@@ -80,10 +80,14 @@ class LocalVoiceAudioPipeline:
 
             # The output is digital silence. Its only purpose is to keep the
             # Windows render endpoint active so WASAPI loopback remains clocked.
+            output_info = sd.query_devices(kind="output")
+            output_channels = min(2, int(output_info.get("max_output_channels") or 0))
+            if output_channels < 1:
+                raise RuntimeError("No default Windows playback endpoint is available for loopback reference.")
             self._keepalive = sd.OutputStream(
                 samplerate=AEC_RATE,
                 blocksize=960,
-                channels=2,
+                channels=output_channels,
                 dtype="float32",
                 callback=self._write_silence,
             )
@@ -165,6 +169,9 @@ class LocalVoiceAudioPipeline:
                 "running": self._running,
                 "queued_clean_frames": self._frames.qsize(),
                 "max_clean_frames": self._frames.maxsize,
+                "queued_clean_audio_ms": self._frames.qsize() * 20,
+                "max_queued_clean_audio_ms": self._frames.maxsize * 20,
+                "aec_capture_queue_limit_ms": 500,
                 "dropped_clean_frames": self.dropped_clean_frames,
                 "processed_frames": self.processed_frames,
                 "records_to_disk": False,
