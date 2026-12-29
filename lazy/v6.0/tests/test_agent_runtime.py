@@ -39,7 +39,6 @@ def test_start_prevents_concurrent_tasks(monkeypatch):
     controller._thread=RunningThread()
     with pytest.raises(RuntimeError): controller.start("Open Notepad")
 
-
 @pytest.mark.parametrize("kind,coordinates,expected", [
     ("click", {"x": 500, "y": 300}, {"x": 1000, "y": 600}),
     ("move", {"x": 500, "y": 300}, {"x": 1000, "y": 600}),
@@ -89,7 +88,6 @@ def test_agent_run_does_not_act_after_stop_during_planning(monkeypatch):
     controller._run()
     assert executed==[]
     assert controller.status()["state"]=="stopped"
-
 
 @pytest.mark.parametrize("planned,expected", [
     ({"type":"click","x":400,"y":250},{"type":"click","x":800,"y":500}),
@@ -153,7 +151,7 @@ def test_agent_suppresses_repeated_launch_of_same_application(monkeypatch):
     monkeypatch.setattr(agent_runtime, "capture_screen", lambda: "fake-image")
     executed = []
     monkeypatch.setattr(agent_runtime, "execute_action",
-                        lambda action: executed.append(action) or {"status": "launched"})
+                        lambda action: executed.append(action) or {"status": "launched" if action["type"] == "launch" else "typed"})
     controller = agent_runtime.AgentController("http://127.0.0.1:11434", "qwen2.5vl:3b")
     plans = iter([
         {"action": {"type": "launch", "application": "notepad"}, "reason": "Open Notepad."},
@@ -162,6 +160,7 @@ def test_agent_suppresses_repeated_launch_of_same_application(monkeypatch):
         {"action": {"type": "finish"}, "reason": "Text entered."},
     ])
     monkeypatch.setattr(controller, "_plan", lambda screenshot: next(plans))
+    monkeypatch.setattr(controller._stop, "wait", lambda timeout: False)
     controller._run()
     assert executed == [
         {"type": "launch", "application": "notepad"},
@@ -186,3 +185,38 @@ def test_agent_types_identical_requested_text_only_once(monkeypatch):
     assert executed == [{"type": "type", "text": "Open Notepad and type this once."}]
     assert controller.status()["state"] == "completed"
     assert controller.status()["last_action"]["result"]["status"] == "duplicate_text_suppressed"
+
+@pytest.mark.parametrize("task,application,expected", [
+    ("Open Notepad and type Hello, this is LAZY.", "notepad", "Hello, this is LAZY."),
+    ('Please open notepad and type "Hello once."', "notepad", "Hello once."),
+])
+def test_extract_simple_type_request(task, application, expected):
+    assert agent_runtime.extract_simple_type_request(task, application) == expected
+
+def test_extract_simple_type_request_rejects_mismatched_or_non_ascii():
+    assert agent_runtime.extract_simple_type_request("Open Paint and type hello", "notepad") is None
+    assert agent_runtime.extract_simple_type_request("Open Notepad and type café", "notepad") is None
+
+def test_agent_fast_types_after_launch_without_second_vision_round(monkeypatch):
+    monkeypatch.setattr(agent_runtime, "capture_screen", lambda: "fake-image")
+    executed = []
+    monkeypatch.setattr(agent_runtime, "execute_action",
+                        lambda action: executed.append(action) or {"status": "launched" if action["type"] == "launch" else "typed", "characters": len(action.get("text", ""))})
+    controller = agent_runtime.AgentController("http://127.0.0.1:11434", "qwen2.5vl:3b")
+    calls = []
+    def one_plan_only(screenshot):
+        calls.append(screenshot)
+        if len(calls) > 1:
+            raise AssertionError("Fast path should not request another vision-model plan.")
+        return {"action": {"type": "launch", "application": "notepad"}, "reason": "Open Notepad."}
+    monkeypatch.setattr(controller, "_plan", one_plan_only)
+    monkeypatch.setattr(controller._stop, "wait", lambda timeout: False)
+    controller._task = "Open Notepad and type Hello, this is LAZY testing."
+    controller._run()
+    assert calls == ["fake-image"]
+    assert executed == [
+        {"type": "launch", "application": "notepad"},
+        {"type": "type", "text": "Hello, this is LAZY testing."},
+    ]
+    assert controller.status()["state"] == "completed"
+    assert controller.status()["steps"] == 2
