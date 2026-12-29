@@ -106,6 +106,8 @@ def test_homepage_displays_installed_version():
     assert "<h1>LAZY 6.0.19 <small>Development</small></h1>" in response.text
     assert "length>6" in response.text
     assert "height:calc(100dvh - 132px)" in response.text
+    assert ".panel:first-child{height:66.7%" in response.text
+    assert ".panel:first-child{height:auto;max-height:none" in response.text
 
 def test_always_on_voice_waits_three_seconds_of_silence_before_sending_chat():
     with TestClient(app.app) as client:
