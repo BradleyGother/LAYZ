@@ -16,12 +16,12 @@ import threading
 import time
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
-from voice_engine import SAMPLE_RATE, resolve_model_path
+from voice_engine import SAMPLE_RATE, resolve_model_path, LocalVoiceAudioPipeline
 from desktop_agent import execute_action
 
 
 class ContinuousVoiceListener:
-    def __init__(self):
+    def __init__(self, voice=None, pipeline_factory=None):
         self.lock = threading.Lock()
         self.stop_event = threading.Event()
         self.pause_event = threading.Event()
@@ -31,10 +31,16 @@ class ContinuousVoiceListener:
         self.state = "off"
         self.message = "Always-on microphone is off."
         self.model = None
+        self.voice = voice
+        self.pipeline_factory = pipeline_factory or LocalVoiceAudioPipeline
+        self.pipeline = None
 
     def status(self):
         with self.lock:
-            return {"state": self.state, "message": self.message, "sequence": self.sequence}
+            result = {"state": self.state, "message": self.message, "sequence": self.sequence}
+        if self.pipeline is not None:
+            result.update(self.pipeline.status())
+        return result
 
     def start(self):
         with self.lock:
@@ -45,125 +51,157 @@ class ContinuousVoiceListener:
                 raise RuntimeError("No valid local Vosk model was found.")
             self.stop_event.clear()
             self.pause_event.clear()
+            self.events_buffer.clear()
+            # Keep the sequence cursor monotonic across stop/restart cycles so
+            # the browser's existing polling cursor never skips later events.
             self.state = "starting"
-            self.message = "Starting local microphone."
+            self.message = "Starting local echo cancellation and Hush filtering."
             self.worker = threading.Thread(target=self._run, args=(model_path,), daemon=True)
             self.worker.start()
-            return {"state": "starting", "message": "Starting local microphone."}
+            return {"state": "starting", "message": "Starting local echo cancellation and Hush filtering."}
 
     def pause(self):
         self.pause_event.set()
+        pipeline = self.pipeline
+        if pipeline is not None:
+            pipeline.clear_pending_audio()
 
     def resume(self):
+        pipeline = self.pipeline
+        if pipeline is not None:
+            pipeline.clear_pending_audio()
         self.pause_event.clear()
 
     def stop(self):
         self.stop_event.set()
         worker = self.worker
         if worker and worker.is_alive() and worker is not threading.current_thread():
-            worker.join(timeout=3)
+            worker.join(timeout=8)
         with self.lock:
             if not worker or not worker.is_alive():
                 self.state = "off"
-                self.message = "Always-on microphone is off."
+                self.message = "Always-on microphone is off. Temporary audio buffers cleared."
+                self.events_buffer.clear()
             return {"state": self.state, "message": self.message}
 
     def events(self, after=0):
         with self.lock:
-            return {"events": [e for e in self.events_buffer if e["sequence"] > after],
-                    "sequence": self.sequence, "state": self.state, "message": self.message}
+            delivered = [e for e in self.events_buffer if e["sequence"] > after]
+            if delivered:
+                last_delivered = delivered[-1]["sequence"]
+                while self.events_buffer and self.events_buffer[0]["sequence"] <= last_delivered:
+                    self.events_buffer.popleft()
+            else:
+                while self.events_buffer and self.events_buffer[0]["sequence"] <= after:
+                    self.events_buffer.popleft()
+            return {"events": delivered, "sequence": self.sequence,
+                    "state": self.state, "message": self.message}
 
     @staticmethod
     def _process_audio_chunk(recognizer, chunk):
-        """Return endpoint text or partial text without force-finalising the recognizer."""
+        """Return Vosk endpoint text or partial text from already-cleaned PCM16 audio."""
         if recognizer.AcceptWaveform(chunk):
             return True, json.loads(recognizer.Result()).get("text", "").strip()
         partial = json.loads(recognizer.PartialResult()).get("partial", "").strip()
         return False, partial
 
-    def _publish_activity(self):
+    def _publish_activity(self, barge_in=False):
         with self.lock:
             self.sequence += 1
-            self.events_buffer.append({"sequence": self.sequence, "type": "speech_activity"})
+            self.events_buffer.append({
+                "sequence": self.sequence,
+                "type": "barge_in" if barge_in else "speech_activity",
+            })
+
+    def _handle_partial_speech(self):
+        """Stop current TTS on the first cleaned partial from the user's microphone."""
+        interrupted = bool(self.voice and self.voice.is_speaking())
+        if interrupted:
+            self.voice.stop_speaking(preserve_remainder=True)
+        self._publish_activity(barge_in=interrupted)
+        return interrupted
 
     def _publish(self, phrase):
         phrase = phrase.strip()
         if not phrase:
             return
+        # Text-only handoff, capped independently of the audio pipeline.
+        phrase = phrase[:4000]
         with self.lock:
             self.sequence += 1
             self.events_buffer.append({"sequence": self.sequence, "type": "phrase", "text": phrase})
 
     def _run(self, model_path):
-        audio_queue = queue.Queue(maxsize=24)
-        def callback(indata, frames, timing, status):
-            chunk = bytes(indata)
-            try:
-                audio_queue.put_nowait(chunk)
-            except queue.Full:
-                try:
-                    audio_queue.get_nowait()
-                except queue.Empty:
-                    pass
-                try:
-                    audio_queue.put_nowait(chunk)
-                except queue.Full:
-                    pass
+        pipeline = self.pipeline_factory()
+        self.pipeline = pipeline
         try:
-            import sounddevice as sd
             from vosk import KaldiRecognizer, Model
+
             if self.model is None:
                 self.model = Model(str(model_path))
+            pipeline.start()
             recognizer = KaldiRecognizer(self.model, SAMPLE_RATE)
             with self.lock:
                 self.state = "listening"
-                self.message = "Listening locally. Microphone audio is not saved."
+                self.message = "Listening locally with echo cancellation and Hush noise filtering. Audio is never recorded."
             speech_active = False
-            with sd.RawInputStream(samplerate=SAMPLE_RATE, blocksize=4000, dtype="int16",
-                                   channels=1, callback=callback):
-                while not self.stop_event.is_set():
-                    if self.pause_event.is_set():
-                        while True:
-                            try:
-                                audio_queue.get_nowait()
-                            except queue.Empty:
-                                break
-                        recognizer = KaldiRecognizer(self.model, SAMPLE_RATE)
-                        speech_active = False
-                        time.sleep(0.1)
-                        continue
-                    try:
-                        chunk = audio_queue.get(timeout=0.2)
-                    except queue.Empty:
-                        continue
-                    accepted, text = self._process_audio_chunk(recognizer, chunk)
-                    del chunk
-                    if accepted:
-                        speech_active = False
-                        if text:
-                            self._publish(text)
-                    elif text and not speech_active:
-                        # Notify the browser as soon as Vosk detects speech, not only
-                        # after it later emits a final phrase. This resets the reply timer
-                        # immediately when the user starts speaking again.
-                        self._publish_activity()
+            last_activity_publish = 0.0
+            while not self.stop_event.is_set():
+                if self.pause_event.is_set():
+                    pipeline.clear_pending_audio()
+                    recognizer = KaldiRecognizer(self.model, SAMPLE_RATE)
+                    speech_active = False
+                    last_activity_publish = 0.0
+                    self.stop_event.wait(0.05)
+                    continue
+                pcm = pipeline.read_pcm(timeout=0.2)
+                if pcm is None:
+                    continue
+                accepted, text = self._process_audio_chunk(recognizer, pcm)
+                del pcm
+                if accepted:
+                    speech_active = False
+                    last_activity_publish = 0.0
+                    if text:
+                        self._publish(text)
+                    del text
+                elif text:
+                    now = time.monotonic()
+                    if not speech_active:
+                        # First cleaned partial interrupts LAZY immediately.
+                        self._handle_partial_speech()
                         speech_active = True
-                    elif not text:
-                        speech_active = False
+                        last_activity_publish = now
+                    elif now - last_activity_publish >= 0.35:
+                        # Keep the silence timer alive while the user continues
+                        # speaking, without flooding the text-only event buffer.
+                        self._publish_activity()
+                        last_activity_publish = now
+                    del text
+                else:
+                    speech_active = False
+                    last_activity_publish = 0.0
             with self.lock:
                 self.state = "off"
-                self.message = "Always-on microphone is off."
+                self.message = "Always-on microphone is off. Temporary audio buffers cleared."
         except Exception as exc:
             with self.lock:
                 self.state = "error"
-                self.message = f"Local microphone error: {exc}"
+                self.message = f"Local echo cancellation / Hush / Vosk error: {exc}"
+        finally:
+            pipeline.close()
+            self.pipeline = None
+            # Never retain pending speech events or audio after listener shutdown.
+            if self.stop_event.is_set():
+                with self.lock:
+                    self.events_buffer.clear()
 
     def shutdown(self):
         self.stop()
 
 
 def install_voice_controls(app, voice):
-    listener = ContinuousVoiceListener()
+    listener = ContinuousVoiceListener(voice=voice)
     router = APIRouter()
 
     @router.post("/api/voice/always-on")
@@ -209,16 +247,12 @@ def install_voice_controls(app, voice):
 
     app.include_router(router)
 
-    original_speak = voice.speak
     original_start = voice.start
     original_stop = voice.stop
-    def speak_without_microphone_loopback(text):
-        listener.pause()
-        try:
-            return original_speak(text)
-        finally:
-            listener.resume()
     def pause_continuous_for_dictation():
+        # Push-to-talk remains available as a separate mode. Stop any current
+        # TTS first; always-on mode itself stays live during normal TTS playback.
+        voice.stop_speaking(preserve_remainder=True)
         listener.pause()
         try:
             return original_start()
@@ -230,7 +264,6 @@ def install_voice_controls(app, voice):
             return original_stop(*args, **kwargs)
         finally:
             listener.resume()
-    voice.speak = speak_without_microphone_loopback
     voice.start = pause_continuous_for_dictation
     voice.stop = resume_continuous_after_dictation
 
@@ -246,8 +279,10 @@ def install_voice_controls(app, voice):
                             media_type=response.media_type)
         ui = r"""
 <div id="alwaysVoicePanel" style="display:grid;grid-template-columns:minmax(220px,auto) minmax(180px,auto) minmax(180px,auto) minmax(260px,1fr);align-items:center;gap:8px 18px;margin-top:12px;padding:12px;border:1px solid #536b82;background:#111a26">
-<label style="display:flex;align-items:center;gap:10px"><input id="alwaysVoiceToggle" type="checkbox" style="width:auto"> Always-on microphone (local/offline)</label>
-<div id="alwaysVoiceStatus" class="muted" style="margin-top:6px">Microphone off. Audio is never saved.</div>
+<label style="display:flex;align-items:center;gap:10px"><input id="alwaysVoiceToggle" type="checkbox" style="width:auto"> Always-on voice chat (local/offline, interruptible)</label>
+<div id="alwaysVoiceStatus" class="muted" style="margin-top:6px">AEC + Hush noise filtering ready. No audio recordings are stored.</div>
+<div class="muted" style="margin-top:6px">Short in-memory buffers only: up to 0.5 seconds for AEC capture and 120 ms of cleaned audio. No audio cache files are written.</div>
+<div class="muted" style="margin-top:6px">Talk over LAZY to interrupt him. He pauses and waits until you finish.</div>
 <div class="muted" style="margin-top:6px">Time until LAZY responds (resets when you speak): <span id="alwaysVoiceCountdown" aria-live="polite" style="font-weight:600;font-variant-numeric:tabular-nums"></span></div>
 <div class="muted" style="margin-top:0">Voice commands: start recording, stop recording, cancel recording, run task, stop task, refresh screen preview, expand task diagnostics, copy task diagnostics, paste clipboard, check for updates, install update and restart, turn voice replies on or off.</div>
 </div>
@@ -259,15 +294,17 @@ def install_voice_controls(app, voice):
  let sequence=0, pollTimer=null, speechTimer=null, speechDeadline=0, pendingSpeech=[], lastCommand='', lastCommandAt=0;
  async function post(url,data={}){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw Error(d.detail||'Request failed');return d}
  function armSpeechTimer(){if(speechTimer)clearInterval(speechTimer);speechDeadline=Date.now()+SPEECH_END_SILENCE_MS;countdown.textContent='Reply in 3…';speechTimer=setInterval(async()=>{const remaining=speechDeadline-Date.now();const seconds=Math.max(0,Math.ceil(remaining/1000));countdown.textContent=seconds>0?('Reply in '+seconds+'…'):'Reply in 0';if(remaining<=0){clearInterval(speechTimer);speechTimer=null;countdown.textContent='Reply in 0';const utterance=pendingSpeech.join(' ').trim();pendingSpeech=[];speechDeadline=0;if(utterance)await command(utterance)}},100)}
- function queueSpeech(raw){if(!raw||!raw.trim())return;pendingSpeech.push(raw.trim());armSpeechTimer()}
- function noteSpeechActivity(){if(pendingSpeech.length)armSpeechTimer()}
+ function queueSpeech(raw){if(!raw||!raw.trim())return;pendingSpeech.push(raw.trim());let size=pendingSpeech.reduce((n,x)=>n+x.length,0);while(size>4000&&pendingSpeech.length){size-=pendingSpeech.shift().length}if(pendingSpeech.length>32)pendingSpeech=pendingSpeech.slice(-32);if(!speechTimer)armSpeechTimer()}
+ function noteSpeechActivity(){armSpeechTimer()}
  async function enable(on){try{const d=await post('/api/voice/always-on',{enabled:on});status.textContent=d.message||'Microphone state changed.';if(on)poll();else{if(pollTimer)clearTimeout(pollTimer);if(speechTimer)clearInterval(speechTimer);pollTimer=null;speechTimer=null;speechDeadline=0;pendingSpeech=[];countdown.textContent=''}}catch(e){toggle.checked=false;status.textContent=e.message}}
  toggle.addEventListener('change',()=>enable(toggle.checked));
  async function command(raw){
   const t=raw.toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
   if(!t||(t===lastCommand&&Date.now()-lastCommandAt<1200))return;lastCommand=t;lastCommandAt=Date.now();status.textContent='Heard: '+raw;
+  if(/^(continue|carry on|go on|keep going|finish that|finish your answer)$/.test(t)){const d=await post('/api/voice/continue');status.textContent=d.status==='spoken'?'Continuing the interrupted reply.':'There is no interrupted reply waiting to continue.';return}
+  if(/^(stop|stop talking|stop speaking|be quiet|stay quiet)$/.test(t)){await post('/api/voice/discard-interrupted');status.textContent='Okay. I will stay quiet until you speak again.';return}
   if(/^(start|begin) (the )?(microphone|recording|dictation)$/.test(t)){await post('/api/voice/start');status.textContent='Recording started.';return}
-  if(/^(stop|finish|end) (the )?(recording|dictation|speaking)$/.test(t)){if(typeof finishDictation==='function')await finishDictation();return}
+  if(/^(stop|finish|end) (the )?(recording|dictation)$/.test(t)){if(typeof finishDictation==='function')await finishDictation();return}
   if(/^(cancel|discard) (the )?(recording|dictation)$/.test(t)){if(typeof cancelDictation==='function')await cancelDictation();return}
   if(/^(run|start|execute) (the )?(desktop )?task$/.test(t)){if(pendingDesktopTask)await confirmDesktopTask(true);else if(typeof start==='function')await start();return}
   if(/^(stop|cancel) (the )?(desktop )?task$/.test(t)){if(typeof stop==='function')await stop();return}
@@ -290,7 +327,7 @@ def install_voice_controls(app, voice):
   // Unmatched speech is conversation only; it never directly executes a desktop task.
   if(typeof sendChat==='function')await sendChat(raw);
  }
- async function poll(){if(!toggle.checked)return;try{const r=await fetch('/api/voice/always-on/events?after='+sequence);const d=await r.json();if(!r.ok)throw Error(d.detail||'Voice polling failed');for(const e of d.events||[]){sequence=e.sequence;if(e.type==='speech_activity')noteSpeechActivity();else queueSpeech(e.text)}if(d.state==='error'){toggle.checked=false;status.textContent=d.message;return}else if(!pendingSpeech.length)status.textContent=d.message||'Listening locally.'}catch(e){status.textContent=e.message}pollTimer=setTimeout(poll,350)}
+ async function poll(){if(!toggle.checked)return;try{const r=await fetch('/api/voice/always-on/events?after='+sequence);const d=await r.json();if(!r.ok)throw Error(d.detail||'Voice polling failed');for(const e of d.events||[]){sequence=e.sequence;if(e.type==='speech_activity')noteSpeechActivity();else if(e.type==='barge_in'){noteSpeechActivity();status.textContent='You interrupted LAZY. Listening to you…'}else queueSpeech(e.text)}if(d.state==='error'){toggle.checked=false;status.textContent=d.message;return}else if(!pendingSpeech.length)status.textContent=d.message||'Listening locally.'}catch(e){status.textContent=e.message}pollTimer=setTimeout(poll,350)}
  window.addEventListener('beforeunload',()=>{if(pollTimer)clearTimeout(pollTimer);if(speechTimer)clearInterval(speechTimer);if(toggle.checked)navigator.sendBeacon('/api/voice/always-on',new Blob([JSON.stringify({enabled:false})],{type:'application/json'}))});
 })();
 </script>
@@ -314,7 +351,7 @@ CHAT_SYSTEM_PROMPT=("You are LAZY, a helpful local conversational assistant. Ret
 "For the latest user message, set desktop_task to the exact latest user message when it clearly and explicitly asks you to perform an action on this Windows desktop, such as opening an application, navigating a browser, typing text, or interacting with the desktop. Preserve the wording and any quoted text exactly; do not invent extra actions. "
 "Set desktop_task to null for questions, explanations, recommendations, brainstorming, ordinary writing requests, or vague/ambiguous mentions that do not explicitly ask for a desktop action. "
 "When desktop_task is not null, reply naturally and ask: Would you like me to run that as a desktop task? Never claim the task has already been performed. A desktop task is only started after the user confirms. Conversation itself is never permission to control the desktop.")
-app=FastAPI(title="LAZY 6.0 Autonomous Assistant",version="6.0.15")
+app=FastAPI(title="LAZY 6.0 Autonomous Assistant",version="6.0.16")
 agent=AgentController(OLLAMA_URL,VISION_MODEL)
 voice=VoiceEngine(on_stop=agent.stop)
 install_voice_controls(app, voice)
@@ -375,7 +412,7 @@ function isYes(text){return /^(yes|yeah|yep|sure|do it|run it|go ahead|please do
 function isNo(text){return /^(no|no thanks|not now|cancel|leave it|just chat)[.!\\s]*$/i.test(text.trim())}
 function historyWithinLimits(messages){return messages.length<=40&&messages.reduce((total,item)=>total+item.content.length,0)<=12000}
 function prepareChatHistory(message){let next=[...chatHistory,{role:'user',content:message}];if(historyWithinLimits(next))return next;let trimmed=[...next],removed=0;while(!historyWithinLimits(trimmed)){trimmed.shift();removed++}if(!confirm('This conversation has reached LAZY’s local chat limit. To continue, LAZY needs to remove '+removed+' older message(s) from the model context. They will remain visible in the chat window, but the local model will no longer receive them. Do you want to continue?'))return null;return trimmed}
-async function sendChat(text){let input=document.getElementById('chatInput');let message=(text??input.value).trim();if(!message)return;if(pendingDesktopTask&&isYes(message)){input.value='';addMessage('user',message);await confirmDesktopTask(true);return 'confirmed'}if(pendingDesktopTask&&isNo(message)){input.value='';addMessage('user',message);await confirmDesktopTask(false);return 'declined'}if(pendingDesktopTask)pendingDesktopTask=null;let nextHistory=prepareChatHistory(message);if(!nextHistory)return 'history-clear-declined';input.value='';chatHistory=nextHistory;addMessage('user',message);input.disabled=true;try{let d=await api('/api/chat',{messages:chatHistory});chatHistory.push({role:'assistant',content:d.reply});addMessage('assistant',d.reply,d.desktop_task||null);if(voiceReplies){try{await api('/api/voice/speak',{text:d.reply.slice(0,5000)})}catch(e){document.getElementById('voice').textContent=e.message}}return d.desktop_task?'confirmation-pending':'sent'}catch(e){chatHistory.pop();addMessage('assistant','I could not reach the local chat model: '+e.message);return 'error'}finally{input.disabled=false;input.focus()}}
+async function sendChat(text){let input=document.getElementById('chatInput');if(text===undefined){if(speechTimer)clearInterval(speechTimer);speechTimer=null;speechDeadline=0;pendingSpeech=[];countdown.textContent=''}let message=(text??input.value).trim();if(!message)return;if(pendingDesktopTask&&isYes(message)){input.value='';addMessage('user',message);await confirmDesktopTask(true);return 'confirmed'}if(pendingDesktopTask&&isNo(message)){input.value='';addMessage('user',message);await confirmDesktopTask(false);return 'declined'}if(pendingDesktopTask)pendingDesktopTask=null;let nextHistory=prepareChatHistory(message);if(!nextHistory)return 'history-clear-declined';input.value='';chatHistory=nextHistory;addMessage('user',message);input.disabled=true;try{let d=await api('/api/chat',{messages:chatHistory});chatHistory.push({role:'assistant',content:d.reply});addMessage('assistant',d.reply,d.desktop_task||null);if(voiceReplies){try{await api('/api/voice/speak',{text:d.reply.slice(0,5000)})}catch(e){document.getElementById('voice').textContent=e.message}}return d.desktop_task?'confirmation-pending':'sent'}catch(e){chatHistory.pop();addMessage('assistant','I could not reach the local chat model: '+e.message);return 'error'}finally{input.disabled=false;input.focus()}}
 document.getElementById('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat()}});
 function toggleSpeech(){voiceReplies=!voiceReplies;document.getElementById('speech').textContent=voiceReplies?'Voice replies: on':'Voice replies: off'}
 async function listen(){try{await api('/api/voice/start',{});document.getElementById('voice').textContent='Listening locally. Speak naturally, then select Finish speaking.'}catch(e){document.getElementById('voice').textContent=e.message}}
@@ -405,6 +442,7 @@ async def chat(request: Request,payload: dict):
         total+=len(content)
         safe.append({"role":item["role"],"content":content})
     if total>12000: raise HTTPException(422,detail="Conversation context is too large; start a new conversation.")
+    voice.discard_interrupted_remainder()
     try:
         async with httpx.AsyncClient(timeout=90.0) as client:
             response=await client.post(OLLAMA_URL+"/api/chat",json={"model":CHAT_MODEL,"stream":False,"format":"json","messages":[{"role":"system","content":CHAT_SYSTEM_PROMPT},*safe]})
@@ -487,6 +525,27 @@ async def voice_speak(request: Request,payload: dict):
         return {"status":"spoken"}
     except RuntimeError as exc:
         raise HTTPException(503,detail=str(exc)) from exc
+
+@app.post("/api/voice/continue")
+async def voice_continue(request: Request):
+    require_local(request)
+    remainder = voice.take_interrupted_remainder()
+    if not remainder:
+        return {"status": "nothing_to_continue"}
+    try:
+        await asyncio.to_thread(voice.speak, remainder)
+        return {"status": "spoken"}
+    except RuntimeError as exc:
+        raise HTTPException(503, detail=str(exc)) from exc
+
+
+@app.post("/api/voice/discard-interrupted")
+async def voice_discard_interrupted(request: Request):
+    require_local(request)
+    voice.stop_speaking(preserve_remainder=False)
+    voice.discard_interrupted_remainder()
+    return {"status": "cleared"}
+
 
 @app.post("/api/voice/cancel")
 async def voice_cancel(request: Request):
