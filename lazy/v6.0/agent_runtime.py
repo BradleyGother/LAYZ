@@ -60,14 +60,14 @@ def extract_chrome_image_request(task: str) -> str | None:
 def extract_chrome_search_request(task: str) -> str | None:
     """Return a fixed Google Search URL for a clear Chrome web-search request."""
     match = re.fullmatch(
-        r"\\s*(?:please\\s+)?open(?:\\s+up)?\\s+(?:google\\s+)?chrome\\b.*?"
-        r"\\bsearch\\s+(?:for\\s+)?(?P<query>.+?)\\s*[.!?]?\\s*",
+        r"\s*(?:please\s+)?open(?:\s+up)?\s+(?:google\s+)?chrome\b.*?"
+        r"\bsearch\s+(?:for\s+)?(?P<query>.+?)\s*[.!?]?\s*",
         task,
         flags=re.IGNORECASE | re.DOTALL,
     )
     if not match:
         return None
-    query = match.group("query").strip(" \\t.,!?;:")
+    query = match.group("query").strip(" \t.,!?;:")
     if not query or len(query) > 120 or any(ord(char) < 32 for char in query):
         return None
     return "https://www.google.com/search?q=" + quote_plus(query)
