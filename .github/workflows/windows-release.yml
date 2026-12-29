@@ -8,6 +8,7 @@ on:
         required: true
         type: choice
         options:
+          - "6.0.13"
           - "6.0.12"
           - "6.0.11"
           - "6.0.10"
@@ -19,6 +20,7 @@ on:
     branches:
       - "release/lazy-6.0.8"
       - "release/lazy-6.0.9"
+      - "release/lazy-6.0.13"
       - "release/lazy-6.0.12"
       - "release/lazy-6.0.11"
       - "release/lazy-6.0.10"
@@ -50,6 +52,11 @@ jobs:
           }
 
           switch ($version) {
+            "6.0.13" {
+              $source = "lazy/v6.0"
+              $releaseName = "LAZY 6.0.13 for Windows (Public Preview)"
+              $releaseNotes = "Public preview of LAZY 6.0.13. Fixes the Windows startup message so it displays the actual installed LAZY version and updates the launcher message after application updates. No supporting software or dependencies are upgraded."
+            }
             "6.0.12" {
               $source = "lazy/v6.0"
               $releaseName = "LAZY 6.0.12 for Windows (Public Preview)"
