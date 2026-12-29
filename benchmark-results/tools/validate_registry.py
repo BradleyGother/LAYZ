@@ -68,6 +68,11 @@ def validate(path: Path):
     if application is not None:
         if not isinstance(application, dict):
             fail(path, "application_metrics must be an object")
+        lazy_version = data.get("software", {}).get("lazy_version")
+        if not isinstance(lazy_version, str) or not lazy_version.strip() or lazy_version.strip().lower() == "unknown":
+            fail(path, "application benchmark requires an exact, non-empty software.lazy_version; unversioned application results are not accepted")
+        if application.get("lazy_version_source") != "GET /health -> version":
+            fail(path, "application benchmark must record its LAZY version source")
         for key in ("lazy_health_latency_seconds", "desktop_status_latency_seconds", "chat_round_trip_seconds"):
             value = application.get(key)
             if value is not None and (not isinstance(value, (int, float)) or value < 0):
