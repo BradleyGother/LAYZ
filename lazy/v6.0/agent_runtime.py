@@ -275,7 +275,7 @@ class AgentController:
                     return
                 launch_action = {"type": "launch", "application": application}
                 launch_result = execute_action(launch_action)
-                if launch_result.get("status") != "launched":
+                if launch_result.get("status") not in {"launched", "search_launched"}:
                     raise RuntimeError(f"Could not launch {application}: {launch_result}")
                 last_action = {"planned": launch_action, "result": launch_result}
                 steps = 1
