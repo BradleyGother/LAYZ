@@ -23,6 +23,7 @@ def valid_model(path: Path) -> bool:
 
 
 def install_model(name: str, url: str) -> bool:
+    MODELS.mkdir(parents=True, exist_ok=True)
     destination = MODELS / name
     if valid_model(destination):
         print(f"{name} already installed.")
