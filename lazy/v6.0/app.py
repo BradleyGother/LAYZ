@@ -235,9 +235,11 @@ def install_voice_controls(app, voice):
 (()=>{
  const toggle=document.getElementById('alwaysVoiceToggle'), status=document.getElementById('alwaysVoiceStatus');
  if(!toggle||!status)return;
- let sequence=0, timer=null, lastCommand='', lastCommandAt=0;
+ const SPEECH_END_SILENCE_MS=3000;
+ let sequence=0, pollTimer=null, speechTimer=null, pendingSpeech=[], lastCommand='', lastCommandAt=0;
  async function post(url,data={}){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw Error(d.detail||'Request failed');return d}
- async function enable(on){try{const d=await post('/api/voice/always-on',{enabled:on});status.textContent=d.message||'Microphone state changed.';if(on)poll();else if(timer)clearTimeout(timer)}catch(e){toggle.checked=false;status.textContent=e.message}}
+ function queueSpeech(raw){if(!raw||!raw.trim())return;pendingSpeech.push(raw.trim());if(speechTimer)clearTimeout(speechTimer);status.textContent='Speech captured. Waiting for 3 seconds of silence…';speechTimer=setTimeout(async()=>{const utterance=pendingSpeech.join(' ').replace(/\\s+/g,' ').trim();pendingSpeech=[];speechTimer=null;if(utterance)await command(utterance)},SPEECH_END_SILENCE_MS)}
+ async function enable(on){try{const d=await post('/api/voice/always-on',{enabled:on});status.textContent=d.message||'Microphone state changed.';if(on)poll();else{if(pollTimer)clearTimeout(pollTimer);if(speechTimer)clearTimeout(speechTimer);pollTimer=null;speechTimer=null;pendingSpeech=[]}}catch(e){toggle.checked=false;status.textContent=e.message}}
  toggle.addEventListener('change',()=>enable(toggle.checked));
  async function command(raw){
   const t=raw.toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
@@ -266,8 +268,8 @@ def install_voice_controls(app, voice):
   // Unmatched speech is conversation only; it never directly executes a desktop task.
   if(typeof sendChat==='function')await sendChat(raw);
  }
- async function poll(){if(!toggle.checked)return;try{const r=await fetch('/api/voice/always-on/events?after='+sequence);const d=await r.json();if(!r.ok)throw Error(d.detail||'Voice polling failed');for(const e of d.events||[]){sequence=e.sequence;await command(e.text)}if(d.state==='error'){toggle.checked=false;status.textContent=d.message;return}else status.textContent=d.message||'Listening locally.'}catch(e){status.textContent=e.message}timer=setTimeout(poll,350)}
- window.addEventListener('beforeunload',()=>{if(toggle.checked)navigator.sendBeacon('/api/voice/always-on',new Blob([JSON.stringify({enabled:false})],{type:'application/json'}))});
+ async function poll(){if(!toggle.checked)return;try{const r=await fetch('/api/voice/always-on/events?after='+sequence);const d=await r.json();if(!r.ok)throw Error(d.detail||'Voice polling failed');for(const e of d.events||[]){sequence=e.sequence;queueSpeech(e.text)}if(d.state==='error'){toggle.checked=false;status.textContent=d.message;return}else if(!pendingSpeech.length)status.textContent=d.message||'Listening locally.'}catch(e){status.textContent=e.message}pollTimer=setTimeout(poll,350)}
+ window.addEventListener('beforeunload',()=>{if(pollTimer)clearTimeout(pollTimer);if(speechTimer)clearTimeout(speechTimer);if(toggle.checked)navigator.sendBeacon('/api/voice/always-on',new Blob([JSON.stringify({enabled:false})],{type:'application/json'}))});
 })();
 </script>
 """
@@ -290,7 +292,7 @@ CHAT_SYSTEM_PROMPT=("You are LAZY, a helpful local conversational assistant. Ret
 "For the latest user message, set desktop_task to the exact latest user message when it clearly and explicitly asks you to perform an action on this Windows desktop, such as opening an application, navigating a browser, typing text, or interacting with the desktop. Preserve the wording and any quoted text exactly; do not invent extra actions. "
 "Set desktop_task to null for questions, explanations, recommendations, brainstorming, ordinary writing requests, or vague/ambiguous mentions that do not explicitly ask for a desktop action. "
 "When desktop_task is not null, reply naturally and ask: Would you like me to run that as a desktop task? Never claim the task has already been performed. A desktop task is only started after the user confirms. Conversation itself is never permission to control the desktop.")
-app=FastAPI(title="LAZY 6.0 Autonomous Assistant",version="6.0.13")
+app=FastAPI(title="LAZY 6.0 Autonomous Assistant",version="6.0.14")
 agent=AgentController(OLLAMA_URL,VISION_MODEL)
 voice=VoiceEngine(on_stop=agent.stop)
 install_voice_controls(app, voice)
