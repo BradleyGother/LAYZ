@@ -1,0 +1,143 @@
+"""Validated, local Windows desktop primitives for LAZY 6.0."""
+from __future__ import annotations
+import base64, io, subprocess, time
+from typing import Any
+import pyautogui
+from PIL import Image
+
+pyautogui.FAILSAFE = True
+pyautogui.PAUSE = 0.12
+
+ALLOWED_APPS = {
+    "notepad": ["notepad.exe"],
+    "calculator": ["calc.exe"],
+    "file explorer": ["explorer.exe"],
+    "paint": ["mspaint.exe"],
+}
+# Exact, reviewed end-user application names only; arbitrary Start-menu queries
+# can resolve to administrative utilities through aliases.
+ALLOWED_SEARCH_APPS = {
+    "google chrome": "Google Chrome",
+    "microsoft edge": "Microsoft Edge",
+    "mozilla firefox": "Mozilla Firefox",
+    "visual studio code": "Visual Studio Code",
+    "word": "Word",
+    "excel": "Excel",
+    "powerpoint": "PowerPoint",
+}
+
+def screen_size() -> dict[str, int]:
+    w, h = pyautogui.size()
+    return {"width": int(w), "height": int(h)}
+
+def capture_screen(max_width: int = 1440) -> str:
+    image = pyautogui.screenshot().convert("RGB")
+    if image.width > max_width:
+        image = image.resize((max_width, round(image.height * max_width / image.width)), Image.Resampling.LANCZOS)
+    out = io.BytesIO()
+    image.save(out, format="JPEG", quality=75, optimize=True)
+    return base64.b64encode(out.getvalue()).decode("ascii")
+
+def execute_action(action: dict[str, Any]) -> dict[str, Any]:
+    """Execute one strictly validated action. No shell, scripts, paths or arbitrary commands."""
+    if not isinstance(action, dict) or set(action) - {"type", "application", "x", "y", "x1", "y1", "x2", "y2", "button", "text", "key", "amount", "seconds"}:
+        raise ValueError("Action contains unsupported fields.")
+    kind = action.get("type")
+    fields_by_action = {
+        "launch": {"type", "application"},
+        "launch_search": {"type", "application"},
+        "move": {"type", "x", "y"},
+        "drag": {"type", "x1", "y1", "x2", "y2"},
+        "click": {"type", "x", "y", "button"},
+        "type": {"type", "text"},
+        "press": {"type", "key"},
+        "hotkey": {"type", "text"},
+        "scroll": {"type", "amount"},
+        "wait": {"type", "seconds"},
+        "finish": {"type"},
+    }
+    if kind not in fields_by_action or set(action) - fields_by_action[kind]:
+        raise ValueError("Action contains fields that are not valid for its action type.")
+    if kind == "launch":
+        name = str(action.get("application", "")).strip().lower()
+        command = ALLOWED_APPS.get(name)
+        if not command:
+            raise ValueError("Application is not on the approved launch list.")
+        subprocess.Popen(command, shell=False)
+        return {"status": "launched", "application": name}
+    if kind == "launch_search":
+        name=action.get("application")
+        if not isinstance(name,str) or not name.strip() or len(name)>80:
+            raise ValueError("Application search must contain 1–80 characters.")
+        normalized=" ".join(name.lower().split())
+        approved=ALLOWED_SEARCH_APPS.get(normalized)
+        if not approved:
+            raise ValueError("Application is not on the approved Start-menu search list.")
+        pyautogui.press("win")
+        time.sleep(0.35)
+        pyautogui.write(approved,interval=0.04)
+        time.sleep(0.8)
+        pyautogui.press("enter")
+        return {"status":"search_launched","application":approved}
+    if kind == "move":
+        x,y=action.get("x"),action.get("y")
+        size=screen_size()
+        if type(x) is not int or type(y) is not int or not (0<=x<size["width"] and 0<=y<size["height"]):
+            raise ValueError("Move coordinates must be integers within the screen.")
+        pyautogui.moveTo(x,y,duration=0.2)
+        return {"status":"moved","x":x,"y":y}
+    if kind == "drag":
+        x1,y1,x2,y2=(action.get(k) for k in ("x1","y1","x2","y2"))
+        size=screen_size()
+        if any(type(v) is not int for v in (x1,y1,x2,y2)) or not all(0<=x<size["width"] and 0<=y<size["height"] for x,y in ((x1,y1),(x2,y2))):
+            raise ValueError("Drag coordinates must be integers within the screen.")
+        pyautogui.moveTo(x1,y1,duration=0.15)
+        pyautogui.dragTo(x2,y2,duration=0.45,button="left")
+        return {"status":"dragged","from":[x1,y1],"to":[x2,y2]}
+    if kind == "click":
+        x, y = action.get("x"), action.get("y")
+        if type(x) is not int or type(y) is not int:
+            raise ValueError("Click coordinates must be integers.")
+        size = screen_size()
+        if not (0 <= x < size["width"] and 0 <= y < size["height"]):
+            raise ValueError("Click coordinates are outside the screen.")
+        button = action.get("button", "left")
+        if button not in {"left", "right", "middle"}:
+            raise ValueError("Unsupported mouse button.")
+        pyautogui.click(x=x, y=y, button=button)
+        return {"status": "clicked", "x": x, "y": y, "button": button}
+    if kind == "type":
+        value = action.get("text")
+        if not isinstance(value, str) or not value or len(value) > 500 or not value.isascii():
+            raise ValueError("Typed text must be 1–500 ASCII characters.")
+        pyautogui.write(value, interval=0.01)
+        return {"status": "typed", "characters": len(value)}
+    if kind == "press":
+        key = action.get("key")
+        allowed = {"enter", "tab", "esc", "escape", "space", "backspace", "up", "down", "left", "right", "home", "end", "ctrl", "alt", "shift", "win"}
+        if not isinstance(key, str) or key.lower() not in allowed:
+            raise ValueError("Key is not on the approved key list.")
+        pyautogui.press("esc" if key.lower() == "escape" else key.lower())
+        return {"status": "key_pressed", "key": key.lower()}
+    if kind == "hotkey":
+        keys = action.get("text")
+        allowed = {"ctrl+c", "ctrl+a", "ctrl+f", "alt+tab", "win+e"}
+        if not isinstance(keys, str) or keys.lower() not in allowed:
+            raise ValueError("Shortcut is not on the approved shortcut list.")
+        pyautogui.hotkey(*keys.lower().split("+"))
+        return {"status": "shortcut_pressed", "shortcut": keys.lower()}
+    if kind == "scroll":
+        amount = action.get("amount")
+        if type(amount) is not int or amount == 0 or not -8 <= amount <= 8:
+            raise ValueError("Scroll amount must be between -8 and 8, excluding zero.")
+        pyautogui.scroll(amount)
+        return {"status": "scrolled", "amount": amount}
+    if kind == "wait":
+        seconds = action.get("seconds", 1)
+        if type(seconds) not in {int, float} or not 0 <= seconds <= 3:
+            raise ValueError("Wait must be between 0 and 3 seconds.")
+        time.sleep(seconds)
+        return {"status": "waited", "seconds": seconds}
+    if kind == "finish":
+        return {"status": "finished"}
+    raise ValueError("Unknown action type.")

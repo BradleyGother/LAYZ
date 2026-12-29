@@ -1,0 +1,76 @@
+import pytest
+import desktop_agent
+
+def test_launch_rejects_unapproved_app():
+    with pytest.raises(ValueError): desktop_agent.execute_action({"type":"launch","application":"cmd"})
+
+def test_action_rejects_unknown_fields():
+    with pytest.raises(ValueError): desktop_agent.execute_action({"type":"type","text":"hello","command":"whoami"})
+
+def test_type_rejects_non_ascii():
+    with pytest.raises(ValueError): desktop_agent.execute_action({"type":"type","text":"password 🔑"})
+
+def test_type_rejects_empty_text():
+    with pytest.raises(ValueError): desktop_agent.execute_action({"type":"type","text":""})
+
+def test_press_rejects_unapproved_key():
+    with pytest.raises(ValueError): desktop_agent.execute_action({"type":"press","key":"f12"})
+
+def test_hotkey_rejects_unapproved_shortcut():
+    with pytest.raises(ValueError): desktop_agent.execute_action({"type":"hotkey","text":"win+r"})
+
+def test_scroll_rejects_out_of_bounds():
+    with pytest.raises(ValueError): desktop_agent.execute_action({"type":"scroll","amount":99})
+
+def test_finish_is_safe():
+    assert desktop_agent.execute_action({"type":"finish"})=={"status":"finished"}
+
+def test_press_rejects_delete_key():
+    with pytest.raises(ValueError):
+        desktop_agent.execute_action({"type":"press","key":"delete"})
+
+def test_hotkey_rejects_paste_shortcut():
+    with pytest.raises(ValueError):
+        desktop_agent.execute_action({"type":"hotkey","text":"ctrl+v"})
+
+def test_launch_search_uses_start_menu_without_shell(monkeypatch):
+    calls=[]
+    monkeypatch.setattr(desktop_agent.pyautogui,"press",lambda key:calls.append(("press",key)))
+    monkeypatch.setattr(desktop_agent.pyautogui,"write",lambda text,interval:calls.append(("write",text)))
+    monkeypatch.setattr(desktop_agent.time,"sleep",lambda seconds:None)
+    result=desktop_agent.execute_action({"type":"launch_search","application":"Google Chrome"})
+    assert result["status"]=="search_launched"
+    assert ("write","Google Chrome") in calls
+    assert calls[0]==("press","win")
+
+@pytest.mark.parametrize("name",["cmd","PowerShell","Windows Terminal","Registry Editor","Task Manager","Settings"])
+def test_launch_search_blocks_system_and_command_tools(name):
+    with pytest.raises(ValueError):
+        desktop_agent.execute_action({"type":"launch_search","application":name})
+
+@pytest.mark.parametrize("name",[
+    "terminal", "windows terminal", "cmd.exe", "command", "administrator",
+    "device manager", "event viewer", "control panel", "services.msc",
+    "taskmgr", "regedit.exe", "Windows Tools", "some random application",
+])
+def test_launch_search_rejects_unlisted_names_and_aliases(name):
+    with pytest.raises(ValueError):
+        desktop_agent.execute_action({"type":"launch_search","application":name})
+
+
+def test_launch_search_normalizes_spacing_for_approved_name(monkeypatch):
+    calls=[]
+    monkeypatch.setattr(desktop_agent.pyautogui,"press",lambda key:calls.append(("press",key)))
+    monkeypatch.setattr(desktop_agent.pyautogui,"write",lambda text,interval:calls.append(("write",text)))
+    monkeypatch.setattr(desktop_agent.time,"sleep",lambda seconds:None)
+    result=desktop_agent.execute_action({"type":"launch_search","application":"  GOOGLE   CHROME "})
+    assert result=={"status":"search_launched","application":"Google Chrome"}
+    assert ("write","Google Chrome") in calls
+
+def test_hotkey_rejects_save_shortcut_pending_confirmation_flow():
+    with pytest.raises(ValueError):
+        desktop_agent.execute_action({"type":"hotkey","text":"ctrl+s"})
+
+def test_action_rejects_fields_not_valid_for_its_action_type():
+    with pytest.raises(ValueError):
+        desktop_agent.execute_action({"type":"type","text":"hello","x":100,"y":100})

@@ -1,0 +1,188 @@
+import json
+import pytest
+import agent_runtime
+
+class FakeResponse:
+    def raise_for_status(self): pass
+    def json(self):
+        return {"message":{"content":json.dumps({"action":{"type":"finish"},"reason":"Task completed."})}}
+
+class FakeClient:
+    def __init__(self,*a,**k): pass
+    def __enter__(self): return self
+    def __exit__(self,*a): pass
+    def post(self,*a,**k): return FakeResponse()
+
+def test_planner_accepts_strict_finish_envelope(monkeypatch):
+    monkeypatch.setattr(agent_runtime.httpx,"Client",FakeClient)
+    controller=agent_runtime.AgentController("http://127.0.0.1:11434","qwen2.5vl:3b")
+    result=controller._plan("image")
+    assert result["action"]=={"type":"finish"}
+
+def test_planner_rejects_invalid_envelope(monkeypatch):
+    class BadResponse(FakeResponse):
+        def json(self): return {"message":{"content":'{"action":"shell","reason":"bad","extra":1}'}}
+    class BadClient(FakeClient):
+        def post(self,*a,**k): return BadResponse()
+    monkeypatch.setattr(agent_runtime.httpx,"Client",BadClient)
+    controller=agent_runtime.AgentController("http://127.0.0.1:11434","qwen2.5vl:3b")
+    with pytest.raises(ValueError): controller._plan("image")
+
+def test_start_rejects_empty_task():
+    controller=agent_runtime.AgentController("http://127.0.0.1:11434","qwen2.5vl:3b")
+    with pytest.raises(ValueError): controller.start(" ")
+
+def test_start_prevents_concurrent_tasks(monkeypatch):
+    controller=agent_runtime.AgentController("http://127.0.0.1:11434","qwen2.5vl:3b")
+    class RunningThread:
+        def is_alive(self): return True
+    controller._thread=RunningThread()
+    with pytest.raises(RuntimeError): controller.start("Open Notepad")
+
+
+@pytest.mark.parametrize("kind,coordinates,expected", [
+    ("click", {"x": 500, "y": 300}, {"x": 1000, "y": 600}),
+    ("move", {"x": 500, "y": 300}, {"x": 1000, "y": 600}),
+    ("drag", {"x1": 100, "y1": 200, "x2": 500, "y2": 600},
+     {"x1": 200, "y1": 400, "x2": 1000, "y2": 1200}),
+])
+def test_pointer_coordinates_scale_to_native_display(kind, coordinates, expected):
+    action = agent_runtime.scale_action({"type": kind, **coordinates},
+                                        {"width": 2880, "height": 1800})
+    assert {key: action[key] for key in expected} == expected
+
+def test_pointer_coordinates_keep_native_scale_on_standard_display():
+    action = agent_runtime.scale_action(
+        {"type": "move", "x": 500, "y": 300},
+        {"width": 1280, "height": 720},
+    )
+    assert (action["x"], action["y"]) == (500, 300)
+
+def test_non_pointer_action_is_not_scaled():
+    action = {"type": "type", "text": "hello"}
+    assert agent_runtime.scale_action(action, {"width": 2880, "height": 1800}) is action
+
+def test_agent_run_executes_validated_action_then_finishes(monkeypatch):
+    monkeypatch.setattr(agent_runtime, "capture_screen", lambda: "fake-image")
+    executed=[]
+    monkeypatch.setattr(agent_runtime, "execute_action", lambda action: executed.append(action) or {"status":"typed","characters":2})
+    controller=agent_runtime.AgentController("http://127.0.0.1:11434","qwen2.5vl:3b")
+    plans=iter([
+        {"action":{"type":"type","text":"hi"},"reason":"Enter a short test string."},
+        {"action":{"type":"finish"},"reason":"The task is complete."},
+    ])
+    monkeypatch.setattr(controller,"_plan",lambda screenshot: next(plans))
+    controller._run()
+    assert executed==[{"type":"type","text":"hi"}]
+    assert controller.status()["state"]=="completed"
+    assert controller.status()["steps"]==1
+
+def test_agent_run_does_not_act_after_stop_during_planning(monkeypatch):
+    monkeypatch.setattr(agent_runtime, "capture_screen", lambda: "fake-image")
+    executed=[]
+    monkeypatch.setattr(agent_runtime, "execute_action", lambda action: executed.append(action))
+    controller=agent_runtime.AgentController("http://127.0.0.1:11434","qwen2.5vl:3b")
+    def stop_during_plan(screenshot):
+        controller._stop.set()
+        return {"action":{"type":"type","text":"should not type"},"reason":"Test stop."}
+    monkeypatch.setattr(controller,"_plan",stop_during_plan)
+    controller._run()
+    assert executed==[]
+    assert controller.status()["state"]=="stopped"
+
+
+@pytest.mark.parametrize("planned,expected", [
+    ({"type":"click","x":400,"y":250},{"type":"click","x":800,"y":500}),
+    ({"type":"move","x":400,"y":250},{"type":"move","x":800,"y":500}),
+    ({"type":"drag","x1":100,"y1":100,"x2":400,"y2":250},
+     {"type":"drag","x1":200,"y1":200,"x2":800,"y2":500}),
+])
+def test_agent_scales_every_pointer_action_before_execution(monkeypatch, planned, expected):
+    monkeypatch.setattr(agent_runtime, "capture_screen", lambda: "fake-image")
+    monkeypatch.setattr(agent_runtime, "screen_size", lambda: {"width":2880,"height":1800})
+    executed=[]
+    monkeypatch.setattr(agent_runtime, "execute_action",
+                        lambda action: executed.append(action) or {"status":"ok"})
+    controller=agent_runtime.AgentController("http://127.0.0.1:11434","qwen2.5vl:3b")
+    plans=iter([
+        {"action":planned,"reason":"Perform the pointer operation."},
+        {"action":{"type":"finish"},"reason":"Done."},
+    ])
+    monkeypatch.setattr(controller,"_plan",lambda screenshot: next(plans))
+    controller._run()
+    assert executed == [expected]
+
+def test_planner_accepts_direct_action_object(monkeypatch):
+    class DirectResponse(FakeResponse):
+        def json(self):
+            return {"message":{"content":json.dumps({"type":"launch","application":"notepad"})}}
+    class DirectClient(FakeClient):
+        def post(self,*a,**k): return DirectResponse()
+    monkeypatch.setattr(agent_runtime.httpx,"Client",DirectClient)
+    controller=agent_runtime.AgentController("http://127.0.0.1:11434","qwen2.5vl:3b")
+    result=controller._plan("image")
+    assert result["action"]=={"type":"launch","application":"notepad"}
+    assert isinstance(result["reason"],str)
+
+def test_planner_keeps_nested_action_envelope(monkeypatch):
+    class ExtraResponse(FakeResponse):
+        def json(self):
+            return {"message":{"content":json.dumps({
+                "action":{"type":"finish"},"reason":"Done.","confidence":0.9
+            })}}
+    class ExtraClient(FakeClient):
+        def post(self,*a,**k): return ExtraResponse()
+    monkeypatch.setattr(agent_runtime.httpx,"Client",ExtraClient)
+    controller=agent_runtime.AgentController("http://127.0.0.1:11434","qwen2.5vl:3b")
+    result=controller._plan("image")
+    assert result["action"]=={"type":"finish"}
+    assert result["reason"]=="Done."
+
+def test_planner_rejects_response_without_action(monkeypatch):
+    class MissingResponse(FakeResponse):
+        def json(self):
+            return {"message":{"content":json.dumps({"reason":"No action"})}}
+    class MissingClient(FakeClient):
+        def post(self,*a,**k): return MissingResponse()
+    monkeypatch.setattr(agent_runtime.httpx,"Client",MissingClient)
+    controller=agent_runtime.AgentController("http://127.0.0.1:11434","qwen2.5vl:3b")
+    with pytest.raises(ValueError, match="no action object or action type"):
+        controller._plan("image")
+
+def test_agent_suppresses_repeated_launch_of_same_application(monkeypatch):
+    monkeypatch.setattr(agent_runtime, "capture_screen", lambda: "fake-image")
+    executed = []
+    monkeypatch.setattr(agent_runtime, "execute_action",
+                        lambda action: executed.append(action) or {"status": "launched"})
+    controller = agent_runtime.AgentController("http://127.0.0.1:11434", "qwen2.5vl:3b")
+    plans = iter([
+        {"action": {"type": "launch", "application": "notepad"}, "reason": "Open Notepad."},
+        {"action": {"type": "launch", "application": "notepad"}, "reason": "Try opening Notepad again."},
+        {"action": {"type": "type", "text": "Hello from LAZY."}, "reason": "Enter the requested text."},
+        {"action": {"type": "finish"}, "reason": "Text entered."},
+    ])
+    monkeypatch.setattr(controller, "_plan", lambda screenshot: next(plans))
+    controller._run()
+    assert executed == [
+        {"type": "launch", "application": "notepad"},
+        {"type": "type", "text": "Hello from LAZY."},
+    ]
+    assert controller.status()["state"] == "completed"
+    assert controller.status()["steps"] == 3
+
+def test_agent_types_identical_requested_text_only_once(monkeypatch):
+    monkeypatch.setattr(agent_runtime, "capture_screen", lambda: "fake-image")
+    executed = []
+    monkeypatch.setattr(agent_runtime, "execute_action",
+                        lambda action: executed.append(action) or {"status": "typed", "characters": len(action["text"])})
+    controller = agent_runtime.AgentController("http://127.0.0.1:11434", "qwen2.5vl:3b")
+    plans = iter([
+        {"action": {"type": "type", "text": "Open Notepad and type this once."}, "reason": "Enter the user request."},
+        {"action": {"type": "type", "text": "Open Notepad and type this once."}, "reason": "Repeat the request."},
+        {"action": {"type": "finish"}, "reason": "Done."},
+    ])
+    monkeypatch.setattr(controller, "_plan", lambda screenshot: next(plans))
+    controller._run()
+    assert executed == [{"type": "type", "text": "Open Notepad and type this once."}]
+    assert controller.status()["state"] == "completed"
+    assert controller.status()["last_action"]["result"]["status"] == "duplicate_text_suppressed"
