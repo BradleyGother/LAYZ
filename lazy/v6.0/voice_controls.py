@@ -219,6 +219,9 @@ def install_voice_controls(app, voice):
   if(/^(turn|switch) (the )?always on microphone on$/.test(t)){toggle.checked=true;await enable(true);return}
   if(/^(turn|switch) (the )?always on microphone off$/.test(t)||t==='stop listening'){toggle.checked=false;await enable(false);return}
   if(/^(send|submit) (that|message)$/.test(t)){if(typeof sendChat==='function')await sendChat();return}
+  if(/^(paste|paste clipboard|paste it)$/.test(t)){await post('/api/voice/paste');status.textContent='Pasted clipboard contents into the active window.';return}
+  if(/^(turn|switch) (voice replies|spoken replies) on$/.test(t)){if(!voiceReplies&&typeof toggleSpeech==='function')toggleSpeech();return}
+  if(/^(turn|switch) (voice replies|spoken replies) off$/.test(t)){if(voiceReplies&&typeof toggleSpeech==='function')toggleSpeech();return}
   if(/^(clear|reset) (the )?(conversation|chat)$/.test(t)){if(confirm('Clear this conversation?')){document.getElementById('chatlog').innerHTML='';chatHistory=[];pendingDesktopTask=null}return}
   // Unmatched speech is conversation only; it never directly executes a desktop task.
   if(typeof sendChat==='function')await sendChat(raw);
