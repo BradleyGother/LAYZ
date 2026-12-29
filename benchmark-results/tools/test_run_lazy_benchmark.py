@@ -85,7 +85,7 @@ class BenchmarkRunnerTests(unittest.TestCase):
         with patch.object(runner, "timed_request", side_effect=timed), \
              patch.object(runner, "request_json", return_value={"models": []}):
             with self.assertRaisesRegex(RuntimeError, "Required local model"):
-                runner.run_benchmark("http://lazy", "http://ollama", 1)
+                runner.run_benchmark("http://127.0.0.1:8766", "http://127.0.0.1:11434", 1)
 
 
 if __name__ == "__main__":
