@@ -94,8 +94,16 @@ def main() -> int:
             run(["git", "checkout", "-b", branch], cwd=clone)
             run(["git", "add", str(destination.relative_to(clone))], cwd=clone)
             run(["git", "commit", "-m", f"Submit benchmark {record_id}"], cwd=clone)
-            print("Pushing the submission branch to GitHub...")
-            run(["git", "push", "--set-upstream", "origin", branch], cwd=clone)
+            # Every contributor pushes to their own fork, never to the project owner's repository.
+            print(f"Preparing your personal GitHub fork for @{login}...")
+            try:
+                run(["gh", "api", f"repos/{login}/{REPOSITORY.split('/')[1]}"], capture=True)
+            except RuntimeError:
+                run(["gh", "repo", "fork", REPOSITORY, "--remote=false"], capture=True)
+            fork_remote = "contributor"
+            run(["git", "remote", "add", fork_remote, f"https://github.com/{login}/{REPOSITORY.split('/')[1]}.git"], cwd=clone)
+            print(f"Pushing to your own fork: {login}/{REPOSITORY.split('/')[1]}...")
+            run(["git", "push", "--set-upstream", fork_remote, branch], cwd=clone)
             body = (
                 "Automated community benchmark submission from the LAZY local benchmark uploader.\n\n"
                 f"- Record: `{record_id}`\n- LAZY version: `{version}`\n"
@@ -105,7 +113,7 @@ def main() -> int:
             print("Opening the benchmark submission pull request...")
             pr_url = run([
                 "gh", "pr", "create", "--repo", REPOSITORY,
-                "--base", BASE_BRANCH, "--head", branch,
+                "--base", BASE_BRANCH, "--head", f"{login}:{branch}",
                 "--title", f"Submit LAZY benchmark: {record_id}",
                 "--body", body,
             ], capture=True)
