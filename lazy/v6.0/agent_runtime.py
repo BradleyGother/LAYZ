@@ -74,10 +74,29 @@ class AgentController:
             response=client.post(self.ollama_url+"/api/chat",json=payload); response.raise_for_status()
             data=response.json()
         raw=data.get("message",{}).get("content","")
-        result=json.loads(raw)
-        if not isinstance(result,dict) or set(result) != {"action","reason"} or not isinstance(result["action"],dict) or not isinstance(result["reason"],str):
-            raise ValueError("Vision model returned an invalid action envelope.")
-        return result
+        try:
+            result=json.loads(raw)
+        except (TypeError, json.JSONDecodeError) as exc:
+            raise ValueError("Vision model returned invalid JSON.") from exc
+
+        # Qwen2.5-VL can return either the requested {action, reason}
+        # envelope or a valid action object directly. Normalize both forms;
+        # execute_action remains the strict authority for allowed action
+        # types, fields, coordinates, applications, and input content.
+        if not isinstance(result, dict):
+            raise ValueError("Vision model response must be a JSON object.")
+        if isinstance(result.get("action"), dict):
+            action=result["action"]
+            reason=result.get("reason", "Vision model supplied an action.")
+        elif isinstance(result.get("type"), str):
+            action={key:value for key,value in result.items() if key != "reason"}
+            reason=result.get("reason", "Vision model supplied a direct action.")
+        else:
+            keys=", ".join(sorted(str(key) for key in result.keys()))
+            raise ValueError(f"Vision model response has no action object or action type (keys: {keys or 'none'}).")
+        if not isinstance(reason, str):
+            reason="Vision model supplied an action."
+        return {"action":action,"reason":reason}
     def _run(self):
         try:
             for index in range(self.max_steps):
