@@ -19,6 +19,13 @@ def test_press_rejects_unapproved_key():
 def test_hotkey_rejects_unapproved_shortcut():
     with pytest.raises(ValueError): desktop_agent.execute_action({"type":"hotkey","text":"win+r"})
 
+def test_hotkey_allows_browser_address_bar_shortcut(monkeypatch):
+    calls=[]
+    monkeypatch.setattr(desktop_agent.pyautogui,"hotkey",lambda *keys:calls.append(keys))
+    result=desktop_agent.execute_action({"type":"hotkey","text":"ctrl+l"})
+    assert result=={"status":"shortcut_pressed","shortcut":"ctrl+l"}
+    assert calls==[("ctrl","l")]
+
 def test_scroll_rejects_out_of_bounds():
     with pytest.raises(ValueError): desktop_agent.execute_action({"type":"scroll","amount":99})
 
