@@ -388,3 +388,16 @@ def test_new_chat_invalidates_previous_confirmation(monkeypatch):
     assert first.status_code == 200
     assert second.status_code == 200
     assert stale.status_code == 403
+
+
+def test_chat_composer_send_button_and_enter_preserve_text_on_failure():
+    with TestClient(app.app) as client:
+        response = client.get("/")
+    assert response.status_code == 200
+    html = response.text
+    assert 'id="sendChatButton" type="button"' in html
+    assert "document.getElementById('sendChatButton').addEventListener('click',()=>sendChat())" in html
+    assert "if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat()}" in html
+    assert "if(fromInput)input.value=message" in html
+    assert "chatHistory=previousHistory" in html
+    assert "if(fromInput)input.value='';if(voiceReplies)" in html
