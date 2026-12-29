@@ -8,6 +8,7 @@ on:
         required: true
         type: choice
         options:
+          - "6.0.16"
           - "6.0.15"
           - "6.0.14"
           - "6.0.13"
@@ -22,6 +23,7 @@ on:
     branches:
       - "release/lazy-6.0.8"
       - "release/lazy-6.0.9"
+      - "release/lazy-6.0.16"
       - "release/lazy-6.0.15"
       - "release/lazy-6.0.14"
       - "release/lazy-6.0.13"
@@ -56,6 +58,11 @@ jobs:
           }
 
           switch ($version) {
+            "6.0.16" {
+              $source = "lazy/v6.0"
+              $releaseName = "LAZY 6.0.16 for Windows (Public Preview)"
+              $releaseNotes = "Public preview of LAZY 6.0.16. Adds free local/offline acoustic echo cancellation using Windows WASAPI loopback and WebRTC, Hush background-speaker/noise suppression, bounded temporary microphone buffers, and interruptible Windows speech output. Users can talk over LAZY; it stops speaking, waits for 3 seconds of silence, then resumes the unspoken text on 'carry on' or answers a new request. 'Stop' and 'be quiet' discard the remainder. No audio recordings are saved or sent to a cloud service. New pinned audio packages are installed only when needed, after a compatibility dry run that refuses to replace existing packages."
+            }
             "6.0.15" {
               $source = "lazy/v6.0"
               $releaseName = "LAZY 6.0.15 for Windows (Public Preview)"
