@@ -143,6 +143,8 @@ def test_always_on_voice_ui_supports_barge_in_continue_and_quiet_commands():
         body = client.get("/").text
     assert "interruptible" in body
     assert "Talk over LAZY to interrupt him" in body
+    assert "up to 0.5 seconds for AEC capture and 120 ms of cleaned audio" in body
+    assert "No audio cache files are written" in body
     assert "continue|carry on|go on|keep going" in body
     assert "stop|stop talking|stop speaking|be quiet|stay quiet" in body
     assert "You interrupted LAZY. Listening to you" in body
