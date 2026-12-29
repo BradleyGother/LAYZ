@@ -283,7 +283,10 @@ class AgentController:
                 last_action = {"planned": launch_action, "result": launch_result}
                 steps = 1
                 if requested_text is not None:
-                    if self._stop.wait(0.65):
+                    # Start-menu search needs longer to open and focus an app;
+                    # a directly launched executable still gets a short window-ready pause.
+                    readiness_delay = 2.0 if launch_result.get("status") == "search_launched" else 1.0
+                    if self._stop.wait(readiness_delay):
                         with self._lock:
                             self._state = "stopped"
                             self._last_action = last_action
@@ -291,6 +294,8 @@ class AgentController:
                         return
                     type_action = {"type": "type", "text": requested_text}
                     type_result = execute_action(type_action)
+                    if type_result.get("status") != "typed":
+                        raise RuntimeError(f"Could not enter the requested text in {application}: {type_result}")
                     last_action = {"planned": type_action, "result": type_result}
                     steps = 2
                 with self._lock:

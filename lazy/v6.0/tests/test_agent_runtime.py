@@ -461,3 +461,35 @@ def test_extract_simple_open_request_accepts_generic_apps_and_exe_paths():
 def test_extract_simple_open_request_accepts_bare_exe_name():
     assert agent_runtime.extract_simple_open_request("Open notepad.exe") == ("notepad.exe", None)
     assert agent_runtime.extract_simple_open_request("Please open cmd.exe") == ("cmd.exe", None)
+
+
+def test_agent_waits_for_notepad_and_checks_text_entry_result(monkeypatch):
+    executed = []
+    waits = []
+    monkeypatch.setattr(agent_runtime, "execute_action", lambda action: executed.append(action) or (
+        {"status": "launched", "application": r"C:\\Windows\\System32\\notepad.exe"}
+        if action["type"] == "launch" else {"status": "typed", "characters": len(action["text"])}
+    ))
+    controller = agent_runtime.AgentController("http://127.0.0.1:11434", "qwen2.5vl:3b")
+    monkeypatch.setattr(controller._stop, "wait", lambda seconds: waits.append(seconds) or False)
+    controller._task = "open notepad and type 'my guy'"
+    controller._run()
+    assert executed == [
+        {"type": "launch", "application": "notepad"},
+        {"type": "type", "text": "my guy"},
+    ]
+    assert waits == [1.0]
+    assert controller.status()["state"] == "completed"
+    assert controller.status()["last_action"]["result"]["status"] == "typed"
+
+
+def test_agent_reports_failed_text_entry_instead_of_claiming_success(monkeypatch):
+    monkeypatch.setattr(agent_runtime, "execute_action", lambda action: (
+        {"status": "launched"} if action["type"] == "launch" else {"status": "error"}
+    ))
+    controller = agent_runtime.AgentController("http://127.0.0.1:11434", "qwen2.5vl:3b")
+    monkeypatch.setattr(controller._stop, "wait", lambda seconds: False)
+    controller._task = "open notepad and type 'my guy'"
+    controller._run()
+    assert controller.status()["state"] == "error"
+    assert "Could not enter the requested text" in controller.status()["error"]

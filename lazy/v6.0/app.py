@@ -73,13 +73,26 @@ class ContinuousVoiceListener:
             return {"events": [e for e in self.events_buffer if e["sequence"] > after],
                     "sequence": self.sequence, "state": self.state, "message": self.message}
 
+    @staticmethod
+    def _process_audio_chunk(recognizer, chunk):
+        """Return endpoint text or partial text without force-finalising the recognizer."""
+        if recognizer.AcceptWaveform(chunk):
+            return True, json.loads(recognizer.Result()).get("text", "").strip()
+        partial = json.loads(recognizer.PartialResult()).get("partial", "").strip()
+        return False, partial
+
+    def _publish_activity(self):
+        with self.lock:
+            self.sequence += 1
+            self.events_buffer.append({"sequence": self.sequence, "type": "speech_activity"})
+
     def _publish(self, phrase):
         phrase = phrase.strip()
         if not phrase:
             return
         with self.lock:
             self.sequence += 1
-            self.events_buffer.append({"sequence": self.sequence, "text": phrase})
+            self.events_buffer.append({"sequence": self.sequence, "type": "phrase", "text": phrase})
 
     def _run(self, model_path):
         audio_queue = queue.Queue(maxsize=24)
@@ -105,7 +118,7 @@ class ContinuousVoiceListener:
             with self.lock:
                 self.state = "listening"
                 self.message = "Listening locally. Microphone audio is not saved."
-            last_final = time.monotonic()
+            speech_active = False
             with sd.RawInputStream(samplerate=SAMPLE_RATE, blocksize=4000, dtype="int16",
                                    channels=1, callback=callback):
                 while not self.stop_event.is_set():
@@ -116,21 +129,27 @@ class ContinuousVoiceListener:
                             except queue.Empty:
                                 break
                         recognizer = KaldiRecognizer(self.model, SAMPLE_RATE)
+                        speech_active = False
                         time.sleep(0.1)
                         continue
                     try:
                         chunk = audio_queue.get(timeout=0.2)
                     except queue.Empty:
                         continue
-                    accepted = recognizer.AcceptWaveform(chunk)
+                    accepted, text = self._process_audio_chunk(recognizer, chunk)
                     del chunk
                     if accepted:
-                        self._publish(json.loads(recognizer.Result()).get("text", ""))
-                        last_final = time.monotonic()
-                    elif time.monotonic() - last_final > 1.15:
-                        self._publish(json.loads(recognizer.FinalResult()).get("text", ""))
-                        recognizer = KaldiRecognizer(self.model, SAMPLE_RATE)
-                        last_final = time.monotonic()
+                        speech_active = False
+                        if text:
+                            self._publish(text)
+                    elif text and not speech_active:
+                        # Notify the browser as soon as Vosk detects speech, not only
+                        # after it later emits a final phrase. This resets the reply timer
+                        # immediately when the user starts speaking again.
+                        self._publish_activity()
+                        speech_active = True
+                    elif not text:
+                        speech_active = False
             with self.lock:
                 self.state = "off"
                 self.message = "Always-on microphone is off."
@@ -239,7 +258,9 @@ def install_voice_controls(app, voice):
  const SPEECH_END_SILENCE_MS=3000;
  let sequence=0, pollTimer=null, speechTimer=null, speechDeadline=0, pendingSpeech=[], lastCommand='', lastCommandAt=0;
  async function post(url,data={}){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw Error(d.detail||'Request failed');return d}
- function queueSpeech(raw){if(!raw||!raw.trim())return;pendingSpeech.push(raw.trim());if(speechTimer)clearInterval(speechTimer);speechDeadline=Date.now()+SPEECH_END_SILENCE_MS;countdown.textContent='Reply in 3…';speechTimer=setInterval(async()=>{const remaining=speechDeadline-Date.now();const seconds=Math.max(0,Math.ceil(remaining/1000));countdown.textContent=seconds>0?('Reply in '+seconds+'…'):'Reply in 0';if(remaining<=0){clearInterval(speechTimer);speechTimer=null;countdown.textContent='Reply in 0';const utterance=pendingSpeech.join(' ').trim();pendingSpeech=[];speechDeadline=0;if(utterance)await command(utterance)}},100)}
+ function armSpeechTimer(){if(speechTimer)clearInterval(speechTimer);speechDeadline=Date.now()+SPEECH_END_SILENCE_MS;countdown.textContent='Reply in 3…';speechTimer=setInterval(async()=>{const remaining=speechDeadline-Date.now();const seconds=Math.max(0,Math.ceil(remaining/1000));countdown.textContent=seconds>0?('Reply in '+seconds+'…'):'Reply in 0';if(remaining<=0){clearInterval(speechTimer);speechTimer=null;countdown.textContent='Reply in 0';const utterance=pendingSpeech.join(' ').trim();pendingSpeech=[];speechDeadline=0;if(utterance)await command(utterance)}},100)}
+ function queueSpeech(raw){if(!raw||!raw.trim())return;pendingSpeech.push(raw.trim());armSpeechTimer()}
+ function noteSpeechActivity(){if(pendingSpeech.length)armSpeechTimer()}
  async function enable(on){try{const d=await post('/api/voice/always-on',{enabled:on});status.textContent=d.message||'Microphone state changed.';if(on)poll();else{if(pollTimer)clearTimeout(pollTimer);if(speechTimer)clearInterval(speechTimer);pollTimer=null;speechTimer=null;speechDeadline=0;pendingSpeech=[];countdown.textContent=''}}catch(e){toggle.checked=false;status.textContent=e.message}}
  toggle.addEventListener('change',()=>enable(toggle.checked));
  async function command(raw){
@@ -269,7 +290,7 @@ def install_voice_controls(app, voice):
   // Unmatched speech is conversation only; it never directly executes a desktop task.
   if(typeof sendChat==='function')await sendChat(raw);
  }
- async function poll(){if(!toggle.checked)return;try{const r=await fetch('/api/voice/always-on/events?after='+sequence);const d=await r.json();if(!r.ok)throw Error(d.detail||'Voice polling failed');for(const e of d.events||[]){sequence=e.sequence;queueSpeech(e.text)}if(d.state==='error'){toggle.checked=false;status.textContent=d.message;return}else if(!pendingSpeech.length)status.textContent=d.message||'Listening locally.'}catch(e){status.textContent=e.message}pollTimer=setTimeout(poll,350)}
+ async function poll(){if(!toggle.checked)return;try{const r=await fetch('/api/voice/always-on/events?after='+sequence);const d=await r.json();if(!r.ok)throw Error(d.detail||'Voice polling failed');for(const e of d.events||[]){sequence=e.sequence;if(e.type==='speech_activity')noteSpeechActivity();else queueSpeech(e.text)}if(d.state==='error'){toggle.checked=false;status.textContent=d.message;return}else if(!pendingSpeech.length)status.textContent=d.message||'Listening locally.'}catch(e){status.textContent=e.message}pollTimer=setTimeout(poll,350)}
  window.addEventListener('beforeunload',()=>{if(pollTimer)clearTimeout(pollTimer);if(speechTimer)clearInterval(speechTimer);if(toggle.checked)navigator.sendBeacon('/api/voice/always-on',new Blob([JSON.stringify({enabled:false})],{type:'application/json'}))});
 })();
 </script>
@@ -293,7 +314,7 @@ CHAT_SYSTEM_PROMPT=("You are LAZY, a helpful local conversational assistant. Ret
 "For the latest user message, set desktop_task to the exact latest user message when it clearly and explicitly asks you to perform an action on this Windows desktop, such as opening an application, navigating a browser, typing text, or interacting with the desktop. Preserve the wording and any quoted text exactly; do not invent extra actions. "
 "Set desktop_task to null for questions, explanations, recommendations, brainstorming, ordinary writing requests, or vague/ambiguous mentions that do not explicitly ask for a desktop action. "
 "When desktop_task is not null, reply naturally and ask: Would you like me to run that as a desktop task? Never claim the task has already been performed. A desktop task is only started after the user confirms. Conversation itself is never permission to control the desktop.")
-app=FastAPI(title="LAZY 6.0 Autonomous Assistant",version="6.0.14")
+app=FastAPI(title="LAZY 6.0 Autonomous Assistant",version="6.0.15")
 agent=AgentController(OLLAMA_URL,VISION_MODEL)
 voice=VoiceEngine(on_stop=agent.stop)
 install_voice_controls(app, voice)

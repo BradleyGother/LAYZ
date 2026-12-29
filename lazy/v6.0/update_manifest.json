@@ -1,14 +1,18 @@
 {
-  "version": "6.0.14",
-  "notes": "LAZY 6.0.14 waits for 3 seconds of silence after the last recognised speech before sending the combined utterance to chat. The interface displays a visible 3, 2, 1, 0 countdown, which resets to 3 whenever more speech is detected. Local/offline speech recognition and all existing voice controls are preserved; no supporting software or dependencies are upgraded.",
+  "version": "6.0.15",
+  "notes": "LAZY 6.0.15 removes premature forced Vosk phrase finalisation. Always-on listening now waits for Vosk's normal speech endpoint before publishing a phrase, preventing the listener from splitting ongoing speech after an arbitrary 1.15-second interval. The visible 3-second countdown still resets when a new recognised phrase arrives. Notepad launches directly from the Windows executable, waits for the editor to become ready, and reports an error if requested text entry fails. All recognition remains local/offline; no supporting software or dependencies are upgraded.",
   "files": [
     {
       "name": "app.py",
-      "git_blob_sha": "4799d770ef16b06556f16429c69413c75989a2c3"
+      "git_blob_sha": "ad29af0c99fbe67d264f897934ff08068f89e339"
     },
     {
       "name": "run_lazy.py",
       "git_blob_sha": "e27f8eeb05db57f601c21d05dea218181e45542d"
+    },
+    {
+      "name": "desktop_agent.py",
+      "git_blob_sha": "425ead4a5a874775617225bb0d14ee138facf9fc"
     }
   ]
 }

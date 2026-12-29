@@ -188,3 +188,19 @@ def test_launch_bare_exe_falls_back_to_start_menu_search(monkeypatch):
     result=desktop_agent.execute_action({"type":"launch","application":"SomeInstalledApp.exe"})
     assert result=={"status":"search_launched","application":"SomeInstalledApp"}
     assert ("write","SomeInstalledApp") in calls
+
+
+def test_notepad_launches_directly_from_windows_system_directory(monkeypatch, tmp_path):
+    system_root = tmp_path / "Windows"
+    system32 = system_root / "System32"
+    system32.mkdir(parents=True)
+    notepad = system32 / "notepad.exe"
+    notepad.write_bytes(b"test")
+    calls = []
+    monkeypatch.setenv("WINDIR", str(system_root))
+    monkeypatch.setattr(desktop_agent.subprocess, "Popen",
+                        lambda command, **kwargs: calls.append((command, kwargs)))
+    result = desktop_agent.execute_action({"type": "launch", "application": "notepad"})
+    assert result["status"] == "launched"
+    assert calls[0][0] == [str(notepad.resolve())]
+    assert calls[0][1]["shell"] is False
