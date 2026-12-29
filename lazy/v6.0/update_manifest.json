@@ -1,14 +1,10 @@
 {
-  "version": "6.0.13",
-  "notes": "LAZY 6.0.13 displays the actual installed application version in the Windows startup message and keeps the launcher text synchronized after updates. No supporting software, dependencies, Python packages, Ollama, or local models are upgraded.",
+  "version": "6.0.14",
+  "notes": "LAZY 6.0.14 waits for 3 seconds without another recognised speech segment before sending the complete spoken turn to local chat. Speech recognition and chat remain local/offline. No supporting software, dependencies, Python packages, Ollama, or local models are upgraded.",
   "files": [
     {
       "name": "app.py",
-      "git_blob_sha": "f2e731ce72c03a16faa5633ffc530f07d8d49797"
-    },
-    {
-      "name": "run_lazy.py",
-      "git_blob_sha": "e27f8eeb05db57f601c21d05dea218181e45542d"
+      "git_blob_sha": "c2b12d14cd03d7d179e099453f56987c487aecff"
     }
   ]
 }
