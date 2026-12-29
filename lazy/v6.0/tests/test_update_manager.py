@@ -5,7 +5,7 @@ import update_manager
 
 
 def git_blob_sha(payload: bytes) -> str:
-    return hashlib.sha1(f"blob {len(payload)}\\0".encode("ascii") + payload).hexdigest()
+    return hashlib.sha1(f"blob {len(payload)}\0".encode("ascii") + payload).hexdigest()
 
 
 def test_version_comparison_accepts_development_suffix():
