@@ -513,7 +513,8 @@ def test_every_ui_service_call_has_a_registered_local_api_route():
 
     with TestClient(app.app) as client:
         html = client.get("/").text
-    called = set(re.findall(r"""(?:api|post)\(['"](/api/[^'"]+)['"]""", html))
+    called = set(re.findall(r"""(?:api|post|fetch|sendBeacon)\(['"](/api/[^'"]+)['"]""", html))
+    called = {path.split("?", 1)[0] for path in called}
     # OpenAPI includes routes added through APIRouter, even when the
     # application also wraps or injects route groups.
     registered = set(app.app.openapi().get("paths", {}))
